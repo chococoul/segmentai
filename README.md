@@ -58,6 +58,7 @@ Sales prioritization
 Business intelligence
 Client reactivation campaigns
 
+<img width="3152" height="2268" alt="image" src="https://github.com/user-attachments/assets/d1005117-9a08-48b0-9b31-f5206fcc902d" />
 
 Author
 Sayon Coulibaly
