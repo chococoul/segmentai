@@ -57,7 +57,8 @@ CRM optimization
 Sales prioritization
 Business intelligence
 Client reactivation campaigns
+
+
 Author
 Sayon Coulibaly
-
 Frontend Developer | Data Analyst | AI Enthusiast
