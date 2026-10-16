@@ -1,0 +1,1169 @@
+import pandas as pd
+import requests
+
+from fastapi import APIRouter
+from app.services.db_service import( load_db_data, load_tenders)
+from sqlalchemy import text
+from app.database import engine
+from app.services.sync_service import run_sync
+from client_score import (
+    get_client_scores,
+    get_segments,
+    get_risks,
+    get_recommendations,
+    get_alerts
+)
+from client_score import build_client_scores
+from predict_churn import predict_clients
+from pydantic import BaseModel
+
+class ReactivationAction(BaseModel):
+
+    organisation: str
+    channel: str
+    result: str
+    notes: str
+    
+    
+    
+router = APIRouter()
+@router.get("/client-reactivation")
+def client_reactivation():
+
+    query = """
+    SELECT *
+    FROM client_reactivation_priority
+    ORDER BY score_reactivation DESC
+    LIMIT 300
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+    
+@router.get(
+    "/client-reactivation/{organisation}"
+)
+def client_details(
+    organisation: str
+):
+
+    query = """
+    SELECT *
+    FROM client_reactivation_priority
+    WHERE organisation = :organisation
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    def generate_insight(client):
+
+        insight = (
+        f"{client['organisation']} représente une opportunité de "
+        f"réactivation {client['priorite'].lower()}. "
+
+        f"L'organisation totalise "
+        f"{client['total_interactions']} interactions historiques "
+        f"sur Malibaara "
+        f"({client['total_jobs']} Jobs et "
+        f"{client['total_tenders']} AO). "
+
+        f"La dernière activité remonte au "
+        f"{client['derniere_activite']}, "
+        f"soit {client['jours_inactivite']} jours d'inactivité. "
+
+        f"Compte tenu de son historique important "
+        f"et de sa période d'absence prolongée, "
+        f"une action de reconquête est recommandée. "
+
+        f"Action suggérée : {client['action']}."
+    )
+
+        return insight
+
+    result = df.iloc[0].to_dict()
+
+    result["insight"] = generate_insight(
+        result
+    )
+
+    return result
+
+@router.get("/client-history/{organisation}")
+def client_history(organisation: str):
+
+    query = """
+    WITH jobs AS (
+
+        SELECT
+            EXTRACT(
+                YEAR FROM date_publication_date
+            ) AS annee,
+
+            COUNT(*) AS jobs
+
+        FROM publications_archive
+
+        WHERE nom_entreprise = :organisation
+
+        GROUP BY annee
+
+    ),
+
+    tenders AS (
+
+        SELECT
+            EXTRACT(
+                YEAR FROM date_publication_date
+            ) AS annee,
+
+            COUNT(*) AS tenders
+
+        FROM tenders_archive
+
+        WHERE organisation = :organisation
+
+        GROUP BY annee
+
+    )
+
+    SELECT
+
+        COALESCE(
+            jobs.annee,
+            tenders.annee
+        ) AS annee,
+
+        COALESCE(
+            jobs.jobs,
+            0
+        ) AS jobs,
+
+        COALESCE(
+            tenders.tenders,
+            0
+        ) AS tenders
+
+    FROM jobs
+
+    FULL OUTER JOIN tenders
+
+    ON jobs.annee = tenders.annee
+
+    ORDER BY annee
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    # Supprime tous les NaN
+    df = df.fillna(0)
+
+    # Conversion explicite
+    df["annee"] = df["annee"].astype(int)
+    df["jobs"] = df["jobs"].astype(int)
+    df["tenders"] = df["tenders"].astype(int)
+
+    print(df)
+
+    return df.to_dict(
+        orient="records"
+    )
+
+
+class ReactivationAction(BaseModel):
+
+    organisation: str
+    channel: str
+    result: str
+    notes: str
+
+
+@router.post("/client-reactivation-history")
+def add_reactivation_history(
+    payload: ReactivationAction
+):
+
+    query = """
+    INSERT INTO client_reactivation_history
+    (
+        organisation,
+        channel,
+        result,
+        notes
+    )
+    VALUES
+    (
+        :organisation,
+        :channel,
+        :result,
+        :notes
+    )
+    """
+
+    with engine.begin() as conn:
+
+        conn.execute(
+            text(query),
+            payload.dict()
+        )
+
+    return {
+        "message": "Action enregistrée"
+    }
+
+@router.get("/client-recent-activity/{organisation}")
+def client_recent_activity(organisation: str):
+
+    query = """
+    SELECT
+        titre,
+        date_publication_date,
+        'Job' AS type
+
+    FROM publications_archive
+
+    WHERE nom_entreprise = :organisation
+
+    UNION ALL
+
+    SELECT
+        titre,
+        date_publication_date,
+        'AO' AS type
+
+    FROM tenders_archive
+
+    WHERE organisation = :organisation
+
+    ORDER BY date_publication_date DESC
+
+    LIMIT 20
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+@router.get("/dormant-clients")
+def dormant_clients():
+
+    query = """
+    SELECT *
+    FROM dormant_clients_priority
+    ORDER BY score_reactivation DESC
+    LIMIT 100
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine
+    )
+
+    df["action"] = df["priorite"].map(
+        {
+            "Critique": "Appel immédiat",
+            "Haute": "Relance commerciale",
+            "Normale": "Campagne email",
+            "Faible": "Surveillance",
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+
+@router.get("/executive-overview")
+def executive_overview():
+
+    query = """
+    SELECT
+        COUNT(*) AS organisations,
+        SUM(total_jobs) AS total_jobs,
+        SUM(total_tenders) AS total_tenders,
+        SUM(total_interactions) AS total_interactions
+    FROM client_interactions
+    """
+
+    return pd.read_sql(
+        text(query),
+        engine
+    ).iloc[0].to_dict()
+    
+@router.get("/top-opportunities")
+def top_opportunities():
+
+    query = """
+    SELECT
+        organisation,
+        score_reactivation,
+        priorite,
+        action
+    FROM client_reactivation_priority
+    ORDER BY score_reactivation DESC
+    LIMIT 5
+    """
+
+    return pd.read_sql(
+        text(query),
+        engine
+    ).to_dict(
+        orient="records"
+    )
+
+@router.get("/interaction-history")
+def interaction_history():
+
+    query = """
+    WITH jobs AS (
+
+        SELECT
+            EXTRACT(
+                YEAR FROM date_publication_date
+            ) AS annee,
+
+            COUNT(*) AS jobs
+
+        FROM publications_archive
+
+        WHERE date_publication_date IS NOT NULL
+
+        GROUP BY annee
+
+    ),
+
+    tenders AS (
+
+        SELECT
+            EXTRACT(
+                YEAR FROM date_publication_date
+            ) AS annee,
+
+            COUNT(*) AS tenders
+
+        FROM tenders_archive
+
+        WHERE date_publication_date IS NOT NULL
+
+        GROUP BY annee
+
+    )
+
+    SELECT
+
+        COALESCE(
+            jobs.annee,
+            tenders.annee
+        ) AS annee,
+
+        COALESCE(
+            jobs.jobs,
+            0
+        ) AS jobs,
+
+        COALESCE(
+            tenders.tenders,
+            0
+        ) AS tenders
+
+    FROM jobs
+
+    FULL OUTER JOIN tenders
+
+    ON jobs.annee = tenders.annee
+
+    ORDER BY annee
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine
+    )
+
+    df = df.fillna(0)
+
+    df["annee"] = df["annee"].astype(int)
+    df["jobs"] = df["jobs"].astype(int)
+    df["tenders"] = df["tenders"].astype(int)
+
+    return df.to_dict(
+        orient="records"
+    )
+
+@router.get("/executive-insight")
+def executive_insight():
+
+    query = """
+    WITH jobs AS (
+
+        SELECT
+            EXTRACT(
+                YEAR FROM date_publication_date
+            ) AS annee,
+
+            COUNT(*) AS jobs
+
+        FROM publications_archive
+
+        WHERE date_publication_date IS NOT NULL
+
+        GROUP BY annee
+
+    ),
+
+    tenders AS (
+
+        SELECT
+            EXTRACT(
+                YEAR FROM date_publication_date
+            ) AS annee,
+
+            COUNT(*) AS tenders
+
+        FROM tenders_archive
+
+        WHERE date_publication_date IS NOT NULL
+
+        GROUP BY annee
+
+    )
+
+    SELECT
+
+        COALESCE(
+            jobs.annee,
+            tenders.annee
+        ) AS annee,
+
+        COALESCE(
+            jobs.jobs,
+            0
+        ) AS jobs,
+
+        COALESCE(
+            tenders.tenders,
+            0
+        ) AS tenders
+
+    FROM jobs
+
+    FULL OUTER JOIN tenders
+
+    ON jobs.annee = tenders.annee
+
+    ORDER BY annee
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine
+    )
+
+    df["total"] = (
+        df["jobs"] +
+        df["tenders"]
+    )
+    total_interactions = int(
+        df["total"].sum()
+    )
+    organisations = pd.read_sql(
+        text("""
+            SELECT COUNT(*)
+            AS total
+            FROM client_interactions
+        """),
+        engine
+    ).iloc[0]["total"]
+    best_year = int(
+        df.loc[
+            df["total"].idxmax(),
+            "annee"
+        ]
+    )
+
+    best_total = int(
+        df["total"].max()
+    )
+
+    insight = (
+        f"L'année {best_year} représente le pic historique "
+        f"d'activité avec {best_total} interactions. "
+        f"L'écosystème compte actuellement "
+        f"{organisations} organisations "
+        f"pour {total_interactions} interactions historiques. "
+        f"Les appels d'offres ont fortement progressé depuis 2022 "
+        f"tandis que les offres d'emploi demeurent le principal "
+        f"moteur d'activité de la plateforme."
+    )
+
+    return {
+        "insight": insight
+    }
+
+
+@router.get("/automation-workflows")
+def automation_workflows():
+
+    response = requests.get(
+        "http://localhost:5678/api/v1/workflows",
+        headers={
+            "X-N8N-API-KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4Yzc4MGE3NS03MTdjLTQyYjUtOWU3Zi1lYjk0MGM3ZDdlNDUiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwianRpIjoiMDdhYzc4MTAtNDJjNS00Y2E3LTkyMzYtYjYxMDE4MGE2ODI2IiwiaWF0IjoxNzkxNTM4MDY2fQ.xUmUqYPK0dCYW-MKT68lUtt-LUFp9KT6d9I0idsVakM"
+        }
+    )
+
+    workflows = []
+
+    for wf in response.json()["data"]:
+
+        workflows.append({
+            "id": wf["id"],
+            "nom": wf["name"],
+            "statut": (
+                "Actif"
+                if wf["active"]
+                else "Inactif"
+            ),
+            "created_at": wf["createdAt"],
+            "updated_at": wf["updatedAt"],
+        })
+
+    return workflows
+
+
+@router.get(
+    "/client-reactivation-history/{organisation}"
+)
+def client_reactivation_history(
+    organisation: str
+):
+
+    query = """
+    SELECT *
+    FROM client_reactivation_history
+    WHERE organisation = :organisation
+    ORDER BY action_date DESC
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+
+@router.get(
+    "/client-loss-history/{organisation}"
+)
+def client_loss_history(
+    organisation: str
+):
+
+    query = """
+    SELECT *
+    FROM client_loss_history
+    WHERE organisation = :organisation
+    ORDER BY loss_date DESC
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+@router.get(
+    "/client-campaigns/{organisation}"
+)
+def client_campaigns(
+    organisation: str
+):
+
+    query = """
+    SELECT *
+    FROM client_campaigns
+    WHERE organisation = :organisation
+    ORDER BY send_date DESC
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+@router.get(
+    "/client-notes/{organisation}"
+)
+def client_notes(
+    organisation: str
+):
+
+    query = """
+    SELECT *
+    FROM client_notes
+    WHERE organisation = :organisation
+    ORDER BY note_date DESC
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "organisation": organisation
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+    
+
+from pydantic import BaseModel
+
+class ClientNote(BaseModel):
+
+    organisation: str
+    auteur: str
+    note: str
+    
+
+@router.post("/client-notes")
+def add_client_note(
+    payload: ClientNote
+):
+
+    query = """
+    INSERT INTO client_notes
+    (
+        organisation,
+        auteur,
+        note
+    )
+    VALUES
+    (
+        :organisation,
+        :auteur,
+        :note
+    )
+    """
+
+    with engine.begin() as conn:
+
+        conn.execute(
+            text(query),
+            payload.dict()
+        )
+
+    return {
+        "message": "Note ajoutée"
+    }
+
+
+
+
+@router.get("/alerts")
+def alerts():
+    return get_alerts()
+@router.get("/today-actions")
+def today_actions():
+    alerts = get_alerts()
+    return alerts[:5]
+@router.get("/churn-predictions")
+def churn_predictions():
+
+    df = predict_clients()
+
+    return (
+        df[
+            [
+                "nom_entreprise",
+                "rfm_score",
+                "predicted_churn"
+            ]
+        ]
+        .rename(
+            columns={
+                "nom_entreprise":
+                "organisation"
+            }
+        )
+        .sort_values(
+            "predicted_churn",
+            ascending=False
+        )
+        .to_dict(orient="records")
+    )
+@router.get("/churn-summary")
+def churn_summary():
+
+    df = build_client_scores()
+
+    risque_eleve = (
+        df["churn_probability"] >= 60
+    ).sum()
+
+    vip = (
+        df["segment"] == "VIP"
+    ).sum()
+
+    churn_moyen = round(
+        df["churn_probability"].mean(),
+        1
+    )
+
+    actions = len(df)
+
+    return {
+        "risque_eleve": int(risque_eleve),
+        "vip": int(vip),
+        "churn_moyen": churn_moyen,
+        "actions": int(actions)
+    }
+@router.get("/client-segments")
+def client_segments():
+    return get_segments()
+
+
+@router.get("/client-risk")
+def client_risk():
+    return get_risks()
+
+
+@router.get("/recommendations")
+def recommendations():
+    return get_recommendations()
+@router.get("/client-scores")
+def client_scores():
+    return get_client_scores()
+@router.get("/tenders-dashboard")
+def tenders_dashboard():
+
+    df = load_tenders()
+
+    return {
+        "total": len(df),
+        "organisations": df["organization"].nunique(),
+        "villes": df["city"].nunique(),
+        "categories": df["category"].nunique()
+    }
+
+@router.get("/dashboard")
+def dashboard():
+
+    df = load_db_data()
+
+    organisations = df["nom_entreprise"].nunique()
+
+    publications = len(df)
+
+    premium = (
+        df.groupby("nom_entreprise")
+        .size()
+        .reset_index(name="publications")
+        .query("publications >= 5")
+        .shape[0]
+    )
+
+    actives = (
+        df.groupby("nom_entreprise")
+        .size()
+        .reset_index(name="publications")
+        .query("publications >= 2 and publications < 5")
+        .shape[0]
+    )
+
+    occasionnelles = (
+        df.groupby("nom_entreprise")
+        .size()
+        .reset_index(name="publications")
+        .query("publications < 2")
+        .shape[0]
+    )
+
+    appels_offres = (
+        (df["type_publication"] == "appel_offre")
+        .mean() * 100
+    )
+
+    return {
+        "organisations": organisations,
+        "publications": publications,
+        "premium": premium,
+        "actives": actives,
+        "occasionnelles": occasionnelles,
+        "taux_appels_offres": round(appels_offres, 1)
+    }
+
+@router.get("/organisations")
+def organisations():
+
+    df = load_db_data()
+
+    result = (
+        df.groupby("nom_entreprise")
+        .size()
+        .reset_index(name="publications")
+        .sort_values("publications", ascending=False)
+        .head(20)
+    )
+
+    return result.to_dict(orient="records")
+
+@router.get("/publications")
+def publications():
+
+    df = load_db_data()
+
+    return (
+        df
+        .sort_values(
+            "date_publication",
+            ascending=False
+        )
+        .head(100)
+        .to_dict(orient="records")
+    )
+
+
+@router.get("/secteurs")
+def secteurs():
+
+    df = load_db_data()
+
+    result = (
+        df.groupby("secteur")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    return result.to_dict(orient="records")
+
+@router.get("/villes")
+def villes():
+
+    df = load_db_data()
+
+    result = (
+        df.groupby("ville")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    return result.to_dict(orient="records")
+
+@router.get("/insights")
+def insights():
+
+    df = load_db_data()
+
+    organisations = (
+        df.groupby("nom_entreprise")
+        .size()
+        .reset_index(name="publications")
+        .sort_values("publications", ascending=False)
+    )
+
+    top_org = organisations.iloc[0]
+
+    secteurs = (
+        df.groupby("secteur")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    top_secteur = secteurs.iloc[0]
+
+    villes = (
+        df.dropna(subset=["ville"])
+        .groupby("ville")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    if len(villes) > 0:
+        top_ville = villes.iloc[0]
+
+        top_ville_name = top_ville["ville"]
+        top_ville_total = int(top_ville["total"])
+
+    else:
+        top_ville_name = "Non disponible"
+        top_ville_total = 0
+
+
+    return {
+        "top_organisation": top_org["nom_entreprise"],
+        "top_publications": int(top_org["publications"]),
+
+        "top_secteur": top_secteur["secteur"],
+        "top_secteur_total": int(top_secteur["total"]),
+
+        "top_ville": top_ville_name,
+        "top_ville_total": top_ville_total
+    }
+
+@router.get("/activity-summary")
+def activity_summary():
+
+    jobs = load_db_data()
+    tenders = load_tenders()
+
+    return {
+        "offres_emploi": len(jobs),
+        "appels_offres": len(tenders)
+    }
+@router.get("/sql-publications")
+def sql_publications():
+
+    with engine.connect() as conn:
+
+        result = conn.execute(
+            text(
+                """
+                SELECT *
+                FROM publications
+                LIMIT 50
+                """
+            )
+        )
+
+        rows = [
+            dict(row._mapping)
+            for row in result
+        ]
+
+    return rows
+
+@router.get("/top-employers")
+def top_employers():
+
+    with engine.connect() as conn:
+
+        result = conn.execute(
+            text("""
+                SELECT
+                    nom_entreprise,
+                    COUNT(*) as publications
+                FROM publications
+                GROUP BY nom_entreprise
+                ORDER BY publications DESC
+                LIMIT 10
+            """)
+        )
+
+        return [
+            dict(row._mapping)
+            for row in result
+        ]
+@router.get("/stats")
+def stats():
+
+    with engine.connect() as conn:
+
+        total_publications = conn.execute(
+            text(
+                "SELECT COUNT(*) FROM publications"
+            )
+        ).scalar()
+
+        total_companies = conn.execute(
+            text(
+                """
+                SELECT COUNT(DISTINCT nom_entreprise)
+                FROM publications
+                """
+            )
+        ).scalar()
+
+    return {
+        "publications": total_publications,
+        "organisations": total_companies
+    }
+
+@router.post("/sync")
+def sync():
+
+    return run_sync()
+
+@router.get("/last-sync")
+def last_sync():
+
+    with engine.connect() as conn:
+
+        result = conn.execute(
+            text("""
+                SELECT
+                    sync_date,
+                    records,
+                    status
+                FROM sync_logs
+                ORDER BY id DESC
+                LIMIT 1
+            """)
+        )
+
+        row = result.fetchone()
+
+        if row:
+            return dict(row._mapping)
+
+        return {}
+    
+@router.get("/business-metrics")
+def business_metrics():
+
+    df = load_db_data()
+
+    PRIX_OFFRE_HT = 55000
+    TVA_OFFRE = 9900
+    PRIX_OFFRE_TTC = 64900
+
+    PRIX_APPEL_HT = 95000
+    TVA_APPEL = 17100
+    PRIX_APPEL_TTC = 112100
+
+    offres = (
+        df["type_publication"] == "offre_emploi"
+    ).sum()
+
+    appels = (
+        df["type_publication"] == "appel_offre"
+    ).sum()
+
+    ca_ht = (
+        offres * PRIX_OFFRE_HT
+        + appels * PRIX_APPEL_HT
+    )
+
+    tva = (
+        offres * TVA_OFFRE
+        + appels * TVA_APPEL
+    )
+
+    ca_ttc = (
+        offres * PRIX_OFFRE_TTC
+        + appels * PRIX_APPEL_TTC
+    )
+
+    return {
+        "offres": int(offres),
+        "appels_offres": int(appels),
+        "ca_ht": int(ca_ht),
+        "tva": int(tva),
+        "ca_ttc": int(ca_ttc)
+    }
+
+@router.get("/trends")
+def trends():
+
+    df = load_db_data()
+
+    result = (
+        df.groupby("date_publication")
+        .size()
+        .reset_index(name="publications")
+    )
+
+    return result.to_dict(orient="records")
+
+@router.get("/tenders-cities")
+def tenders_cities():
+
+    df = load_tenders()
+
+    result = (
+        df.groupby("city")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    return result.to_dict(orient="records")
+@router.get("/tenders-categories")
+def tenders_categories():
+
+    df = load_tenders()
+
+    result = (
+        df.groupby("category")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    return result.to_dict(orient="records")
+
+@router.get("/tenders-organizations")
+def tenders_organizations():
+
+    df = load_tenders()
+
+    result = (
+        df.groupby("organization")
+        .size()
+        .reset_index(name="total")
+        .sort_values("total", ascending=False)
+    )
+
+    return result.to_dict(orient="records")
+
+@router.get("/tenders")
+def tenders():
+
+    df = load_tenders()
+
+    return (
+        df.sort_values(
+            "publication_date",
+            ascending=False
+        )
+        .to_dict(orient="records")
+    )
+    

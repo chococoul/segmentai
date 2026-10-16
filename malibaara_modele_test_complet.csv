@@ -1,0 +1,558 @@
+nom_entreprise,date_publication,type_publication,montant_fcfa,secteur,ville
+Islamic Relief Mali,2024-09-07,offre_emploi,64900,Institution,Bamako
+Islamic Relief Mali,2025-11-23,offre_emploi,64900,Services,Bamako
+Islamic Relief Mali,2025-08-27,offre_emploi,64900,ONG,Bamako
+Islamic Relief Mali,2024-08-11,offre_emploi,64900,Services,Bamako
+Islamic Relief Mali,2025-07-28,offre_emploi,64900,Institution,Gao
+Islamic Relief Mali,2025-07-12,offre_emploi,64900,Industrie,Mopti
+Islamic Relief Mali,2024-10-11,appel_offre,110000,ONG,Kayes
+Islamic Relief Mali,2025-12-15,offre_emploi,64900,Mines,Kayes
+Islamic Relief Mali,2024-08-08,appel_offre,110000,Mines,Bamako
+Islamic Relief Mali,2024-04-04,offre_emploi,64900,Mines,Sikasso
+Islamic Relief Mali,2025-09-10,offre_emploi,64900,ONG,Gao
+Islamic Relief Mali,2025-04-15,offre_emploi,64900,Industrie,Bamako
+Islamic Relief Mali,2025-07-19,offre_emploi,64900,Institution,Mopti
+Islamic Relief Mali,2026-06-01,offre_emploi,64900,RH,Gao
+Islamic Relief Mali,2024-03-12,offre_emploi,64900,RH,Sikasso
+Islamic Relief Mali,2024-03-22,appel_offre,110000,ONG,Segou
+Islamic Relief Mali,2024-10-11,offre_emploi,64900,Mines,Kayes
+Islamic Relief Mali,2025-01-14,offre_emploi,64900,Institution,Sikasso
+Islamic Relief Mali,2025-12-19,appel_offre,110000,Institution,Bamako
+Islamic Relief Mali,2025-09-15,offre_emploi,64900,Services,Gao
+Islamic Relief Mali,2024-09-07,offre_emploi,64900,Industrie,Sikasso
+Islamic Relief Mali,2025-10-17,offre_emploi,64900,RH,Gao
+Islamic Relief Mali,2024-11-28,appel_offre,110000,ONG,Kayes
+Islamic Relief Mali,2026-04-21,offre_emploi,64900,Mines,Segou
+Islamic Relief Mali,2024-10-01,offre_emploi,64900,Services,Gao
+Islamic Relief Mali,2024-11-18,offre_emploi,64900,Industrie,Segou
+Islamic Relief Mali,2025-10-20,offre_emploi,64900,Mines,Kayes
+Islamic Relief Mali,2024-09-09,offre_emploi,64900,Services,Sikasso
+Islamic Relief Mali,2026-02-03,offre_emploi,64900,Services,Segou
+Islamic Relief Mali,2025-01-05,offre_emploi,64900,RH,Mopti
+Islamic Relief Mali,2025-05-20,offre_emploi,64900,ONG,Bamako
+Islamic Relief Mali,2024-06-05,offre_emploi,64900,Institution,Segou
+Islamic Relief Mali,2025-09-02,offre_emploi,64900,Industrie,Mopti
+Islamic Relief Mali,2025-04-24,offre_emploi,64900,Services,Bamako
+Islamic Relief Mali,2025-11-27,offre_emploi,64900,Institution,Mopti
+Islamic Relief Mali,2026-02-07,offre_emploi,64900,Institution,Sikasso
+Islamic Relief Mali,2024-04-24,offre_emploi,64900,RH,Segou
+Islamic Relief Mali,2024-01-04,appel_offre,110000,Institution,Sikasso
+Islamic Relief Mali,2025-05-27,appel_offre,110000,Services,Bamako
+Islamic Relief Mali,2026-06-10,offre_emploi,64900,Institution,Mopti
+Islamic Relief Mali,2025-09-15,offre_emploi,64900,Mines,Kayes
+Islamic Relief Mali,2025-07-06,appel_offre,110000,Services,Bamako
+FHI360,2025-01-06,appel_offre,110000,Mines,Kayes
+FHI360,2024-02-29,offre_emploi,64900,Services,Bamako
+FHI360,2024-03-28,offre_emploi,64900,ONG,Mopti
+FHI360,2026-02-23,offre_emploi,64900,Institution,Segou
+FHI360,2025-07-16,offre_emploi,64900,Services,Mopti
+FHI360,2025-03-09,appel_offre,110000,Services,Gao
+FHI360,2025-12-07,offre_emploi,64900,Mines,Segou
+FHI360,2025-11-18,offre_emploi,64900,Industrie,Mopti
+FHI360,2025-04-07,offre_emploi,64900,RH,Bamako
+FHI360,2024-12-12,offre_emploi,64900,Services,Kayes
+FHI360,2025-08-25,offre_emploi,64900,ONG,Gao
+FHI360,2025-10-08,offre_emploi,64900,ONG,Bamako
+FHI360,2026-05-30,offre_emploi,64900,Services,Kayes
+FHI360,2024-10-12,offre_emploi,64900,RH,Mopti
+FHI360,2024-05-15,offre_emploi,64900,Services,Mopti
+FHI360,2025-04-29,offre_emploi,64900,Industrie,Segou
+FHI360,2024-07-13,offre_emploi,64900,Institution,Segou
+FHI360,2024-12-28,offre_emploi,64900,Industrie,Gao
+FHI360,2024-02-25,offre_emploi,64900,Institution,Bamako
+FHI360,2024-03-03,offre_emploi,64900,Mines,Bamako
+FHI360,2024-09-11,offre_emploi,64900,Services,Segou
+FHI360,2024-05-23,offre_emploi,64900,Mines,Segou
+FHI360,2024-09-12,appel_offre,110000,ONG,Segou
+FHI360,2026-04-07,appel_offre,110000,Services,Bamako
+FHI360,2024-02-21,offre_emploi,64900,Services,Bamako
+FHI360,2024-04-05,appel_offre,110000,RH,Kayes
+FHI360,2025-02-20,offre_emploi,64900,RH,Segou
+FHI360,2024-03-01,offre_emploi,64900,ONG,Segou
+FHI360,2024-09-28,appel_offre,110000,Industrie,Sikasso
+FHI360,2025-03-09,offre_emploi,64900,Institution,Mopti
+FHI360,2025-11-08,offre_emploi,64900,RH,Kayes
+FHI360,2024-10-30,offre_emploi,64900,ONG,Mopti
+FHI360,2026-01-23,offre_emploi,64900,Institution,Sikasso
+FHI360,2024-02-28,offre_emploi,64900,Industrie,Mopti
+FHI360,2026-05-23,offre_emploi,64900,ONG,Mopti
+FHI360,2024-03-23,appel_offre,110000,ONG,Mopti
+FHI360,2024-03-10,offre_emploi,64900,RH,Segou
+FHI360,2024-05-02,appel_offre,110000,Services,Kayes
+FHI360,2025-08-15,offre_emploi,64900,Services,Bamako
+FHI360,2025-03-05,offre_emploi,64900,Services,Mopti
+FHI360,2024-11-19,appel_offre,110000,RH,Gao
+FHI360,2026-01-03,offre_emploi,64900,Mines,Segou
+FHI360,2024-05-14,offre_emploi,64900,Mines,Segou
+FHI360,2024-11-19,appel_offre,110000,ONG,Bamako
+FHI360,2025-04-14,offre_emploi,64900,Services,Bamako
+FHI360,2024-03-16,offre_emploi,64900,Services,Sikasso
+FHI360,2024-05-15,appel_offre,110000,ONG,Kayes
+FHI360,2025-01-13,offre_emploi,64900,Industrie,Mopti
+FHI360,2025-12-21,offre_emploi,64900,Institution,Mopti
+FHI360,2024-01-09,offre_emploi,64900,Services,Sikasso
+FHI360,2025-11-10,offre_emploi,64900,RH,Sikasso
+FHI360,2024-04-28,appel_offre,110000,Institution,Mopti
+FHI360,2024-06-08,offre_emploi,64900,Services,Kayes
+FHI360,2026-01-04,offre_emploi,64900,Institution,Gao
+FHI360,2026-05-23,offre_emploi,64900,Industrie,Sikasso
+Humanite et Inclusion,2026-04-29,offre_emploi,64900,ONG,Sikasso
+Humanite et Inclusion,2026-02-28,offre_emploi,64900,Mines,Kayes
+Humanite et Inclusion,2026-01-29,offre_emploi,64900,Institution,Segou
+Humanite et Inclusion,2025-07-28,offre_emploi,64900,ONG,Gao
+Humanite et Inclusion,2024-06-01,offre_emploi,64900,Mines,Mopti
+Humanite et Inclusion,2025-07-19,offre_emploi,64900,RH,Bamako
+Humanite et Inclusion,2024-11-11,offre_emploi,64900,ONG,Sikasso
+Humanite et Inclusion,2024-08-03,offre_emploi,64900,Institution,Bamako
+Humanite et Inclusion,2024-12-28,appel_offre,110000,Industrie,Mopti
+Humanite et Inclusion,2026-02-06,offre_emploi,64900,RH,Kayes
+Humanite et Inclusion,2026-03-30,appel_offre,110000,Industrie,Bamako
+Humanite et Inclusion,2024-07-02,offre_emploi,64900,Mines,Segou
+Humanite et Inclusion,2026-04-01,offre_emploi,64900,Institution,Kayes
+Humanite et Inclusion,2024-09-30,offre_emploi,64900,Institution,Bamako
+Humanite et Inclusion,2025-01-26,appel_offre,110000,Industrie,Kayes
+Humanite et Inclusion,2024-07-23,appel_offre,110000,Industrie,Sikasso
+Humanite et Inclusion,2024-11-08,appel_offre,110000,RH,Kayes
+Humanite et Inclusion,2024-01-25,offre_emploi,64900,Industrie,Sikasso
+Humanite et Inclusion,2024-10-12,appel_offre,110000,Mines,Sikasso
+Humanite et Inclusion,2025-10-18,offre_emploi,64900,Institution,Mopti
+Humanite et Inclusion,2024-12-05,appel_offre,110000,ONG,Sikasso
+Humanite et Inclusion,2024-07-01,offre_emploi,64900,Mines,Bamako
+Humanite et Inclusion,2024-04-21,offre_emploi,64900,Mines,Gao
+Humanite et Inclusion,2026-03-16,offre_emploi,64900,Services,Mopti
+Humanite et Inclusion,2024-04-28,offre_emploi,64900,Services,Kayes
+Humanite et Inclusion,2024-09-17,offre_emploi,64900,Industrie,Bamako
+Humanite et Inclusion,2025-06-16,appel_offre,110000,Services,Gao
+Humanite et Inclusion,2026-01-06,appel_offre,110000,Institution,Gao
+Humanite et Inclusion,2024-07-20,offre_emploi,64900,ONG,Gao
+Humanite et Inclusion,2024-12-04,offre_emploi,64900,Institution,Bamako
+Humanite et Inclusion,2026-01-07,appel_offre,110000,Services,Sikasso
+Humanite et Inclusion,2025-11-13,offre_emploi,64900,Industrie,Gao
+Humanite et Inclusion,2024-10-29,offre_emploi,64900,RH,Segou
+Humanite et Inclusion,2025-11-11,appel_offre,110000,Institution,Gao
+Humanite et Inclusion,2024-06-27,offre_emploi,64900,Mines,Segou
+Humanite et Inclusion,2025-07-15,appel_offre,110000,Mines,Sikasso
+Humanite et Inclusion,2024-08-03,offre_emploi,64900,Services,Mopti
+Humanite et Inclusion,2025-11-01,offre_emploi,64900,Industrie,Segou
+UNFPA,2024-06-22,offre_emploi,64900,Mines,Mopti
+UNFPA,2025-11-10,offre_emploi,64900,Mines,Bamako
+UNFPA,2026-04-18,appel_offre,110000,RH,Gao
+UNFPA,2024-11-13,offre_emploi,64900,RH,Kayes
+UNFPA,2024-01-26,offre_emploi,64900,Industrie,Mopti
+UNFPA,2026-05-20,appel_offre,110000,Industrie,Segou
+UNFPA,2025-10-06,offre_emploi,64900,Institution,Gao
+UNFPA,2025-01-28,offre_emploi,64900,RH,Kayes
+UNFPA,2025-11-02,offre_emploi,64900,ONG,Segou
+UNFPA,2024-08-12,offre_emploi,64900,Institution,Mopti
+UNFPA,2025-04-20,offre_emploi,64900,RH,Bamako
+UNFPA,2025-04-12,offre_emploi,64900,Industrie,Gao
+UNFPA,2025-06-27,appel_offre,110000,Services,Sikasso
+UNFPA,2026-02-12,appel_offre,110000,Services,Gao
+UNFPA,2025-05-31,offre_emploi,64900,Services,Segou
+UNFPA,2024-06-11,offre_emploi,64900,Industrie,Segou
+UNFPA,2024-09-22,appel_offre,110000,Institution,Sikasso
+UNFPA,2026-02-23,appel_offre,110000,Industrie,Gao
+UNFPA,2024-09-01,offre_emploi,64900,ONG,Gao
+UNFPA,2024-10-19,offre_emploi,64900,Mines,Sikasso
+UNFPA,2025-07-07,offre_emploi,64900,RH,Kayes
+UNFPA,2025-01-27,offre_emploi,64900,Institution,Kayes
+UNFPA,2024-03-06,offre_emploi,64900,Mines,Mopti
+UNFPA,2025-04-22,offre_emploi,64900,RH,Segou
+UNFPA,2025-02-02,appel_offre,110000,Services,Gao
+UNFPA,2024-01-21,appel_offre,110000,Services,Segou
+UNFPA,2025-05-03,offre_emploi,64900,Mines,Sikasso
+UNFPA,2026-02-10,offre_emploi,64900,Industrie,Mopti
+UNFPA,2026-02-04,offre_emploi,64900,Services,Kayes
+UNFPA,2025-05-14,offre_emploi,64900,Industrie,Segou
+UNFPA,2024-01-30,offre_emploi,64900,Institution,Gao
+UNFPA,2026-03-28,offre_emploi,64900,RH,Segou
+UNFPA,2024-05-10,appel_offre,110000,Services,Bamako
+UNFPA,2025-02-07,offre_emploi,64900,Institution,Bamako
+UNFPA,2024-03-26,offre_emploi,64900,RH,Segou
+UNFPA,2024-07-05,offre_emploi,64900,Industrie,Sikasso
+UNFPA,2024-08-04,offre_emploi,64900,Mines,Segou
+UNFPA,2024-10-11,appel_offre,110000,Industrie,Sikasso
+UNFPA,2026-05-04,offre_emploi,64900,ONG,Gao
+UNFPA,2025-07-06,offre_emploi,64900,Mines,Kayes
+UNFPA,2025-10-27,offre_emploi,64900,Institution,Bamako
+UNFPA,2026-02-11,offre_emploi,64900,RH,Kayes
+UNFPA,2026-05-09,offre_emploi,64900,RH,Kayes
+UNFPA,2024-05-09,offre_emploi,64900,ONG,Mopti
+UNFPA,2024-08-11,offre_emploi,64900,Mines,Sikasso
+UNFPA,2024-06-20,offre_emploi,64900,Institution,Gao
+UNFPA,2024-04-27,appel_offre,110000,RH,Sikasso
+UNFPA,2024-04-20,offre_emploi,64900,Mines,Mopti
+World Vision,2024-03-18,offre_emploi,64900,Institution,Kayes
+World Vision,2024-04-14,offre_emploi,64900,Mines,Gao
+World Vision,2025-09-06,appel_offre,110000,Services,Bamako
+World Vision,2024-12-21,offre_emploi,64900,Institution,Sikasso
+World Vision,2024-03-11,offre_emploi,64900,Mines,Bamako
+World Vision,2026-05-19,offre_emploi,64900,Industrie,Bamako
+World Vision,2025-03-19,appel_offre,110000,Institution,Segou
+World Vision,2025-12-25,offre_emploi,64900,RH,Gao
+World Vision,2025-06-18,appel_offre,110000,Mines,Mopti
+World Vision,2026-04-07,appel_offre,110000,Industrie,Segou
+World Vision,2025-03-22,appel_offre,110000,Services,Sikasso
+World Vision,2024-11-26,appel_offre,110000,ONG,Sikasso
+World Vision,2025-04-06,offre_emploi,64900,Industrie,Mopti
+World Vision,2025-09-16,offre_emploi,64900,Mines,Bamako
+World Vision,2025-05-21,appel_offre,110000,RH,Segou
+World Vision,2024-08-05,offre_emploi,64900,Mines,Sikasso
+World Vision,2024-10-13,appel_offre,110000,Institution,Sikasso
+World Vision,2025-07-23,offre_emploi,64900,RH,Bamako
+World Vision,2024-09-04,offre_emploi,64900,Industrie,Mopti
+World Vision,2026-02-15,offre_emploi,64900,Industrie,Gao
+World Vision,2025-12-29,offre_emploi,64900,ONG,Bamako
+World Vision,2024-10-28,offre_emploi,64900,Institution,Kayes
+World Vision,2024-11-09,offre_emploi,64900,Mines,Segou
+World Vision,2025-07-20,offre_emploi,64900,Industrie,Gao
+World Vision,2025-07-17,offre_emploi,64900,Institution,Segou
+World Vision,2024-10-04,offre_emploi,64900,RH,Bamako
+World Vision,2026-01-08,offre_emploi,64900,ONG,Gao
+World Vision,2025-07-02,appel_offre,110000,Institution,Kayes
+World Vision,2024-07-15,offre_emploi,64900,Industrie,Sikasso
+World Vision,2026-01-11,offre_emploi,64900,Services,Mopti
+World Vision,2024-10-16,appel_offre,110000,RH,Sikasso
+World Vision,2024-08-20,offre_emploi,64900,Mines,Bamako
+World Vision,2025-12-26,offre_emploi,64900,Mines,Bamako
+World Vision,2024-02-25,offre_emploi,64900,Institution,Kayes
+World Vision,2025-10-15,appel_offre,110000,Industrie,Bamako
+World Vision,2026-06-12,offre_emploi,64900,Mines,Segou
+World Vision,2025-05-05,offre_emploi,64900,RH,Bamako
+World Vision,2024-09-15,appel_offre,110000,Industrie,Bamako
+World Vision,2026-04-21,offre_emploi,64900,Industrie,Bamako
+World Vision,2025-08-13,offre_emploi,64900,ONG,Kayes
+World Vision,2024-06-01,appel_offre,110000,Mines,Bamako
+World Vision,2024-09-11,offre_emploi,64900,Industrie,Mopti
+World Vision,2025-09-02,appel_offre,110000,RH,Mopti
+World Vision,2025-01-24,offre_emploi,64900,Industrie,Sikasso
+World Vision,2026-05-30,offre_emploi,64900,Industrie,Sikasso
+World Vision,2025-08-05,offre_emploi,64900,Services,Gao
+World Vision,2024-04-11,appel_offre,110000,RH,Gao
+World Vision,2024-08-04,offre_emploi,64900,ONG,Kayes
+World Vision,2024-09-02,offre_emploi,64900,ONG,Kayes
+World Vision,2024-01-03,offre_emploi,64900,Institution,Mopti
+World Vision,2025-04-26,offre_emploi,64900,RH,Sikasso
+World Vision,2025-12-24,offre_emploi,64900,Industrie,Bamako
+World Vision,2025-12-04,offre_emploi,64900,Mines,Gao
+World Vision,2025-08-26,offre_emploi,64900,RH,Segou
+World Vision,2024-04-27,offre_emploi,64900,Institution,Kayes
+World Vision,2024-09-29,appel_offre,110000,ONG,Bamako
+World Vision,2024-06-18,appel_offre,110000,Services,Gao
+World Vision,2026-04-24,offre_emploi,64900,Mines,Segou
+World Vision,2024-05-07,offre_emploi,64900,Mines,Gao
+Save the Children,2025-05-20,offre_emploi,64900,Services,Bamako
+Save the Children,2025-03-18,offre_emploi,64900,Services,Sikasso
+Save the Children,2024-01-27,offre_emploi,64900,Institution,Mopti
+Save the Children,2025-08-24,appel_offre,110000,Institution,Sikasso
+Save the Children,2025-08-13,offre_emploi,64900,RH,Segou
+Save the Children,2025-06-15,offre_emploi,64900,Mines,Kayes
+Save the Children,2025-08-22,offre_emploi,64900,Industrie,Bamako
+Save the Children,2025-04-26,offre_emploi,64900,Mines,Sikasso
+Save the Children,2025-11-17,offre_emploi,64900,RH,Sikasso
+Save the Children,2025-02-25,offre_emploi,64900,Mines,Gao
+Save the Children,2025-02-14,appel_offre,110000,Services,Bamako
+Save the Children,2025-04-10,offre_emploi,64900,Mines,Sikasso
+Save the Children,2024-04-28,appel_offre,110000,Industrie,Mopti
+Save the Children,2026-04-24,appel_offre,110000,Institution,Mopti
+Save the Children,2025-04-18,offre_emploi,64900,RH,Mopti
+Save the Children,2025-01-05,offre_emploi,64900,Industrie,Gao
+Save the Children,2025-03-28,appel_offre,110000,RH,Sikasso
+Save the Children,2025-07-16,offre_emploi,64900,Mines,Segou
+Save the Children,2025-12-16,offre_emploi,64900,ONG,Gao
+Save the Children,2025-09-15,appel_offre,110000,Institution,Kayes
+Save the Children,2024-11-14,offre_emploi,64900,Services,Segou
+Save the Children,2024-04-05,offre_emploi,64900,ONG,Segou
+Save the Children,2024-04-30,offre_emploi,64900,RH,Segou
+Save the Children,2026-01-03,offre_emploi,64900,Institution,Sikasso
+Save the Children,2025-03-01,appel_offre,110000,Industrie,Kayes
+Save the Children,2025-04-12,offre_emploi,64900,Industrie,Kayes
+Save the Children,2025-09-05,offre_emploi,64900,RH,Bamako
+Save the Children,2024-10-09,appel_offre,110000,Industrie,Sikasso
+Save the Children,2026-03-17,offre_emploi,64900,ONG,Sikasso
+Save the Children,2026-01-13,offre_emploi,64900,Services,Mopti
+Save the Children,2025-11-06,offre_emploi,64900,RH,Segou
+Save the Children,2025-07-05,offre_emploi,64900,Mines,Mopti
+Save the Children,2026-02-20,offre_emploi,64900,Industrie,Sikasso
+Save the Children,2026-06-09,offre_emploi,64900,Institution,Kayes
+Save the Children,2025-08-08,offre_emploi,64900,Industrie,Bamako
+Save the Children,2024-11-21,offre_emploi,64900,Institution,Segou
+Save the Children,2025-01-30,appel_offre,110000,Institution,Kayes
+Save the Children,2025-05-22,appel_offre,110000,RH,Mopti
+Save the Children,2025-08-27,offre_emploi,64900,ONG,Segou
+Save the Children,2024-04-12,offre_emploi,64900,Industrie,Bamako
+Save the Children,2026-01-09,offre_emploi,64900,Institution,Kayes
+Save the Children,2024-03-17,offre_emploi,64900,Mines,Sikasso
+Save the Children,2025-09-30,offre_emploi,64900,Institution,Bamako
+Save the Children,2026-05-22,offre_emploi,64900,Institution,Mopti
+Save the Children,2025-01-24,appel_offre,110000,Institution,Gao
+Save the Children,2026-02-16,offre_emploi,64900,Services,Bamako
+Save the Children,2025-09-24,offre_emploi,64900,Institution,Gao
+Save the Children,2024-10-21,appel_offre,110000,Institution,Bamako
+Save the Children,2025-03-20,appel_offre,110000,Institution,Gao
+Save the Children,2026-06-12,offre_emploi,64900,RH,Gao
+Save the Children,2024-11-02,appel_offre,110000,ONG,Sikasso
+Save the Children,2026-03-26,offre_emploi,64900,Mines,Sikasso
+Save the Children,2025-03-17,offre_emploi,64900,Services,Segou
+Save the Children,2025-08-02,offre_emploi,64900,RH,Kayes
+Save the Children,2024-06-28,offre_emploi,64900,Industrie,Mopti
+Save the Children,2025-11-30,offre_emploi,64900,Services,Kayes
+Save the Children,2024-08-25,offre_emploi,64900,Mines,Segou
+Save the Children,2024-09-18,offre_emploi,64900,Industrie,Sikasso
+Save the Children,2025-11-24,offre_emploi,64900,ONG,Segou
+Save the Children,2024-12-19,appel_offre,110000,Mines,Gao
+International Rescue Committee,2026-05-15,offre_emploi,64900,Industrie,Segou
+International Rescue Committee,2024-04-19,offre_emploi,64900,Services,Sikasso
+International Rescue Committee,2025-08-11,offre_emploi,64900,Institution,Sikasso
+International Rescue Committee,2024-01-23,appel_offre,110000,Institution,Segou
+International Rescue Committee,2024-10-08,offre_emploi,64900,Institution,Gao
+International Rescue Committee,2024-02-20,appel_offre,110000,Institution,Segou
+International Rescue Committee,2026-05-02,appel_offre,110000,Mines,Kayes
+International Rescue Committee,2025-09-13,appel_offre,110000,RH,Gao
+International Rescue Committee,2024-07-13,offre_emploi,64900,Institution,Gao
+International Rescue Committee,2026-02-24,offre_emploi,64900,RH,Gao
+International Rescue Committee,2024-04-09,appel_offre,110000,Institution,Bamako
+International Rescue Committee,2024-11-12,appel_offre,110000,ONG,Mopti
+International Rescue Committee,2025-01-08,offre_emploi,64900,ONG,Sikasso
+International Rescue Committee,2024-11-30,offre_emploi,64900,RH,Kayes
+International Rescue Committee,2024-05-15,appel_offre,110000,Mines,Mopti
+International Rescue Committee,2025-05-28,appel_offre,110000,RH,Sikasso
+International Rescue Committee,2026-04-24,appel_offre,110000,Mines,Gao
+International Rescue Committee,2026-06-10,offre_emploi,64900,ONG,Segou
+International Rescue Committee,2024-03-18,offre_emploi,64900,RH,Gao
+International Rescue Committee,2026-01-11,offre_emploi,64900,Industrie,Mopti
+International Rescue Committee,2025-01-09,offre_emploi,64900,Industrie,Bamako
+International Rescue Committee,2024-09-27,offre_emploi,64900,Industrie,Sikasso
+International Rescue Committee,2025-11-19,offre_emploi,64900,Mines,Mopti
+International Rescue Committee,2025-01-25,appel_offre,110000,Mines,Bamako
+International Rescue Committee,2025-11-22,offre_emploi,64900,ONG,Mopti
+International Rescue Committee,2025-07-28,offre_emploi,64900,Services,Kayes
+International Rescue Committee,2025-10-25,offre_emploi,64900,Industrie,Gao
+International Rescue Committee,2024-11-05,offre_emploi,64900,ONG,Kayes
+International Rescue Committee,2024-02-16,appel_offre,110000,Mines,Segou
+International Rescue Committee,2024-04-28,offre_emploi,64900,Services,Kayes
+International Rescue Committee,2025-02-01,offre_emploi,64900,Institution,Gao
+International Rescue Committee,2025-12-14,appel_offre,110000,Industrie,Mopti
+International Rescue Committee,2026-01-30,offre_emploi,64900,Industrie,Gao
+International Rescue Committee,2024-04-11,appel_offre,110000,Services,Segou
+International Rescue Committee,2024-10-13,offre_emploi,64900,Mines,Kayes
+International Rescue Committee,2025-03-30,offre_emploi,64900,RH,Sikasso
+International Rescue Committee,2024-04-11,appel_offre,110000,Mines,Mopti
+International Rescue Committee,2025-10-22,offre_emploi,64900,Industrie,Sikasso
+International Rescue Committee,2024-07-13,appel_offre,110000,Industrie,Bamako
+International Rescue Committee,2025-11-09,offre_emploi,64900,Institution,Mopti
+International Rescue Committee,2024-01-22,offre_emploi,64900,Mines,Kayes
+International Rescue Committee,2024-05-08,appel_offre,110000,RH,Bamako
+International Rescue Committee,2026-04-29,appel_offre,110000,RH,Mopti
+International Rescue Committee,2024-08-09,appel_offre,110000,RH,Sikasso
+International Rescue Committee,2026-03-03,offre_emploi,64900,Services,Bamako
+International Rescue Committee,2024-10-10,appel_offre,110000,RH,Kayes
+International Rescue Committee,2025-07-07,offre_emploi,64900,RH,Bamako
+International Rescue Committee,2025-11-07,appel_offre,110000,RH,Bamako
+International Rescue Committee,2025-01-01,appel_offre,110000,RH,Mopti
+International Rescue Committee,2024-11-27,offre_emploi,64900,Mines,Bamako
+International Rescue Committee,2024-05-09,offre_emploi,64900,Services,Bamako
+International Rescue Committee,2026-02-02,offre_emploi,64900,Industrie,Sikasso
+International Rescue Committee,2025-06-09,offre_emploi,64900,Industrie,Mopti
+International Rescue Committee,2024-08-14,appel_offre,110000,ONG,Gao
+International Rescue Committee,2026-03-13,appel_offre,110000,Institution,Mopti
+International Rescue Committee,2024-11-04,offre_emploi,64900,ONG,Bamako
+International Rescue Committee,2025-05-05,appel_offre,110000,Industrie,Gao
+International Rescue Committee,2024-04-20,offre_emploi,64900,Industrie,Bamako
+International Rescue Committee,2024-03-23,offre_emploi,64900,RH,Bamako
+International Rescue Committee,2024-05-09,offre_emploi,64900,Institution,Mopti
+International Rescue Committee,2025-07-15,offre_emploi,64900,Industrie,Mopti
+International Rescue Committee,2025-06-27,offre_emploi,64900,Services,Mopti
+Cabinet CEI,2024-04-27,appel_offre,110000,Institution,Mopti
+Cabinet CEI,2026-01-08,appel_offre,110000,Industrie,Segou
+Cabinet CEI,2024-08-21,offre_emploi,64900,Industrie,Segou
+Cabinet CEI,2025-03-01,offre_emploi,64900,Mines,Segou
+Cabinet CEI,2024-11-16,offre_emploi,64900,Mines,Kayes
+Cabinet CEI,2025-12-04,appel_offre,110000,ONG,Bamako
+Cabinet CEI,2026-05-01,offre_emploi,64900,Industrie,Bamako
+Cabinet CEI,2026-02-01,offre_emploi,64900,RH,Mopti
+Cabinet CEI,2024-03-02,offre_emploi,64900,Services,Mopti
+Cabinet CEI,2024-12-03,offre_emploi,64900,Industrie,Sikasso
+Cabinet CEI,2026-06-13,offre_emploi,64900,Industrie,Gao
+Cabinet CEI,2024-02-22,appel_offre,110000,Services,Sikasso
+Cabinet CEI,2024-12-26,offre_emploi,64900,Services,Kayes
+BRAMALI,2026-05-17,offre_emploi,64900,Services,Sikasso
+BRAMALI,2024-04-27,appel_offre,110000,Services,Kayes
+BRAMALI,2026-04-06,offre_emploi,64900,Services,Mopti
+BRAMALI,2025-09-20,offre_emploi,64900,Services,Bamako
+BRAMALI,2025-09-15,appel_offre,110000,Institution,Sikasso
+BRAMALI,2024-01-30,offre_emploi,64900,Institution,Sikasso
+BRAMALI,2024-12-13,offre_emploi,64900,RH,Kayes
+BRAMALI,2025-08-02,offre_emploi,64900,ONG,Kayes
+BRAMALI,2026-01-28,offre_emploi,64900,ONG,Bamako
+BRAMALI,2026-02-03,offre_emploi,64900,Industrie,Segou
+BRAMALI,2025-04-09,offre_emploi,64900,Mines,Sikasso
+BRAMALI,2026-01-08,offre_emploi,64900,Services,Mopti
+BRAMALI,2024-03-27,appel_offre,110000,RH,Kayes
+BRAMALI,2026-02-11,offre_emploi,64900,Institution,Bamako
+BRAMALI,2024-10-05,offre_emploi,64900,Industrie,Segou
+BRAMALI,2025-09-13,offre_emploi,64900,Mines,Kayes
+BRAMALI,2026-02-12,offre_emploi,64900,Mines,Segou
+BRAMALI,2024-04-23,offre_emploi,64900,Institution,Mopti
+BRAMALI,2025-05-13,offre_emploi,64900,Mines,Bamako
+BRAMALI,2024-08-13,offre_emploi,64900,Services,Bamako
+BRAMALI,2024-01-08,offre_emploi,64900,RH,Kayes
+BRAMALI,2026-02-21,offre_emploi,64900,Mines,Bamako
+UMO Mali,2024-06-28,offre_emploi,64900,Services,Gao
+UMO Mali,2024-08-23,offre_emploi,64900,Institution,Sikasso
+UMO Mali,2024-03-14,offre_emploi,64900,Institution,Bamako
+UMO Mali,2025-03-22,offre_emploi,64900,ONG,Sikasso
+UMO Mali,2025-08-12,offre_emploi,64900,Industrie,Gao
+UMO Mali,2025-10-17,offre_emploi,64900,ONG,Segou
+UMO Mali,2024-01-22,appel_offre,110000,RH,Mopti
+UMO Mali,2025-04-16,appel_offre,110000,Mines,Bamako
+UMO Mali,2025-03-23,appel_offre,110000,RH,Segou
+UMO Mali,2025-08-26,offre_emploi,64900,ONG,Segou
+UMO Mali,2026-06-10,offre_emploi,64900,Mines,Kayes
+UMO Mali,2024-12-07,appel_offre,110000,ONG,Mopti
+UMO Mali,2025-10-10,offre_emploi,64900,Services,Kayes
+UMO Mali,2026-03-05,offre_emploi,64900,Institution,Gao
+UMO Mali,2026-04-14,offre_emploi,64900,ONG,Kayes
+UMO Mali,2024-09-19,offre_emploi,64900,Services,Kayes
+UMO Mali,2026-02-17,appel_offre,110000,ONG,Kayes
+UMO Mali,2026-03-02,offre_emploi,64900,Industrie,Mopti
+UMO Mali,2026-02-17,offre_emploi,64900,Institution,Mopti
+UMO Interim,2024-06-03,offre_emploi,64900,Industrie,Segou
+UMO Interim,2025-10-08,offre_emploi,64900,Mines,Mopti
+UMO Interim,2024-02-27,offre_emploi,64900,ONG,Sikasso
+UMO Interim,2025-04-17,offre_emploi,64900,ONG,Sikasso
+UMO Interim,2026-05-01,offre_emploi,64900,Institution,Bamako
+UMO Interim,2025-09-21,offre_emploi,64900,Industrie,Segou
+UMO Interim,2025-08-17,offre_emploi,64900,Institution,Bamako
+UMO Interim,2025-04-05,appel_offre,110000,Services,Gao
+UMO Interim,2024-07-11,offre_emploi,64900,Industrie,Mopti
+UMO Interim,2024-06-03,appel_offre,110000,Industrie,Bamako
+UMO Interim,2026-04-10,appel_offre,110000,Mines,Gao
+UMO Interim,2024-03-27,offre_emploi,64900,RH,Bamako
+UMO Interim,2024-09-10,offre_emploi,64900,Industrie,Mopti
+UMO Interim,2025-06-19,offre_emploi,64900,Mines,Sikasso
+UMO Interim,2024-10-16,offre_emploi,64900,Mines,Gao
+UMO Interim,2025-09-04,offre_emploi,64900,Institution,Gao
+UMO Interim,2024-12-08,offre_emploi,64900,ONG,Mopti
+UMO Interim,2025-11-25,offre_emploi,64900,Mines,Gao
+UMO Interim,2026-05-22,offre_emploi,64900,Services,Kayes
+UMO Interim,2024-12-07,offre_emploi,64900,Institution,Kayes
+UMO Interim,2024-12-24,offre_emploi,64900,Institution,Gao
+UMO Interim,2025-11-09,offre_emploi,64900,Services,Gao
+UMO Interim,2024-03-27,offre_emploi,64900,Industrie,Gao
+UMO Interim,2026-03-21,offre_emploi,64900,RH,Gao
+UMO Interim,2025-12-20,appel_offre,110000,Institution,Gao
+Welthungerhilfe,2025-03-09,offre_emploi,64900,ONG,Sikasso
+Welthungerhilfe,2024-11-12,offre_emploi,64900,RH,Sikasso
+Welthungerhilfe,2026-02-23,offre_emploi,64900,RH,Kayes
+Welthungerhilfe,2024-06-07,offre_emploi,64900,ONG,Mopti
+Welthungerhilfe,2026-02-28,offre_emploi,64900,Institution,Mopti
+Welthungerhilfe,2024-02-08,offre_emploi,64900,Services,Kayes
+Welthungerhilfe,2025-09-03,offre_emploi,64900,RH,Kayes
+Welthungerhilfe,2026-05-01,offre_emploi,64900,Services,Kayes
+Welthungerhilfe,2026-01-08,offre_emploi,64900,Industrie,Sikasso
+Welthungerhilfe,2025-11-23,offre_emploi,64900,Industrie,Mopti
+Welthungerhilfe,2024-10-18,appel_offre,110000,Industrie,Kayes
+Welthungerhilfe,2025-06-30,offre_emploi,64900,Industrie,Kayes
+Welthungerhilfe,2025-01-11,offre_emploi,64900,Services,Segou
+SONATAM SA,2025-05-29,offre_emploi,64900,RH,Kayes
+SONATAM SA,2026-03-31,offre_emploi,64900,Mines,Bamako
+SONATAM SA,2025-10-18,offre_emploi,64900,Mines,Mopti
+SONATAM SA,2024-04-15,offre_emploi,64900,Services,Bamako
+SONATAM SA,2024-10-18,offre_emploi,64900,RH,Sikasso
+SONATAM SA,2025-04-05,appel_offre,110000,RH,Segou
+SONATAM SA,2024-04-03,appel_offre,110000,RH,Segou
+SONATAM SA,2024-12-23,appel_offre,110000,Industrie,Bamako
+SONATAM SA,2025-02-09,offre_emploi,64900,RH,Segou
+SONATAM SA,2024-03-24,offre_emploi,64900,ONG,Sikasso
+SONATAM SA,2024-04-11,appel_offre,110000,Institution,Sikasso
+SONATAM SA,2026-03-21,offre_emploi,64900,ONG,Sikasso
+SONATAM SA,2026-04-29,offre_emploi,64900,RH,Gao
+SONATAM SA,2025-04-25,offre_emploi,64900,ONG,Bamako
+SONATAM SA,2024-01-20,offre_emploi,64900,RH,Mopti
+SONATAM SA,2026-01-14,offre_emploi,64900,Industrie,Bamako
+SONATAM SA,2026-03-05,offre_emploi,64900,Mines,Bamako
+SONATAM SA,2024-02-18,offre_emploi,64900,Institution,Mopti
+SONATAM SA,2025-04-13,offre_emploi,64900,Industrie,Mopti
+SONATAM SA,2025-07-02,offre_emploi,64900,Services,Mopti
+SONATAM SA,2024-09-04,offre_emploi,64900,Mines,Segou
+SONATAM SA,2024-01-02,offre_emploi,64900,RH,Mopti
+SONATAM SA,2025-03-02,offre_emploi,64900,Institution,Bamako
+SONATAM SA,2025-06-20,appel_offre,110000,ONG,Mopti
+International Medical Corps,2025-07-21,offre_emploi,64900,Industrie,Bamako
+International Medical Corps,2025-10-12,offre_emploi,64900,Mines,Sikasso
+International Medical Corps,2026-02-04,offre_emploi,64900,ONG,Sikasso
+International Medical Corps,2024-09-03,offre_emploi,64900,Institution,Bamako
+International Medical Corps,2026-03-01,offre_emploi,64900,Mines,Kayes
+International Medical Corps,2024-02-15,offre_emploi,64900,Mines,Gao
+International Medical Corps,2024-06-28,appel_offre,110000,Institution,Segou
+International Medical Corps,2025-12-13,offre_emploi,64900,RH,Kayes
+International Medical Corps,2024-03-05,offre_emploi,64900,Industrie,Bamako
+International Medical Corps,2024-10-27,offre_emploi,64900,RH,Bamako
+International Medical Corps,2024-11-19,appel_offre,110000,Services,Segou
+International Medical Corps,2026-04-14,offre_emploi,64900,Mines,Bamako
+International Medical Corps,2026-02-10,offre_emploi,64900,Mines,Sikasso
+International Medical Corps,2026-06-01,appel_offre,110000,Institution,Sikasso
+International Medical Corps,2024-10-06,offre_emploi,64900,Mines,Segou
+International Medical Corps,2025-02-13,offre_emploi,64900,Industrie,Sikasso
+International Medical Corps,2024-07-10,offre_emploi,64900,Industrie,Sikasso
+International Medical Corps,2026-03-27,offre_emploi,64900,ONG,Gao
+International Medical Corps,2025-03-10,offre_emploi,64900,Services,Kayes
+International Medical Corps,2025-07-12,offre_emploi,64900,ONG,Bamako
+CNFA,2025-04-01,offre_emploi,64900,Industrie,Kayes
+CNFA,2025-12-07,offre_emploi,64900,Industrie,Bamako
+CNFA,2026-01-14,appel_offre,110000,Mines,Mopti
+CNFA,2025-03-21,offre_emploi,64900,ONG,Bamako
+CNFA,2025-11-18,offre_emploi,64900,Mines,Mopti
+CNFA,2026-03-31,offre_emploi,64900,RH,Bamako
+DSN Mali SARL,2026-03-11,offre_emploi,64900,RH,Bamako
+DSN Mali SARL,2024-08-29,appel_offre,110000,Mines,Sikasso
+DSN Mali SARL,2025-01-27,appel_offre,110000,ONG,Mopti
+DSN Mali SARL,2024-06-06,offre_emploi,64900,Mines,Sikasso
+DSN Mali SARL,2025-03-30,appel_offre,110000,Services,Kayes
+DSN Mali SARL,2025-06-26,offre_emploi,64900,Mines,Gao
+DSN Mali SARL,2024-10-12,offre_emploi,64900,ONG,Bamako
+DSN Mali SARL,2026-01-23,offre_emploi,64900,Services,Segou
+Mining and Safety Services,2025-12-21,offre_emploi,64900,Services,Sikasso
+Mining and Safety Services,2025-12-11,appel_offre,110000,Industrie,Kayes
+Mining and Safety Services,2024-05-05,offre_emploi,64900,ONG,Segou
+Mining and Safety Services,2024-06-25,appel_offre,110000,Industrie,Bamako
+Mining and Safety Services,2026-04-09,offre_emploi,64900,Mines,Gao
+Mining and Safety Services,2024-12-21,offre_emploi,64900,Services,Mopti
+Residence Kossyam,2025-12-29,offre_emploi,64900,Institution,Gao
+Residence Kossyam,2024-06-27,appel_offre,110000,Services,Kayes
+Residence Kossyam,2024-05-04,appel_offre,110000,RH,Kayes
+Residence Kossyam,2026-03-20,offre_emploi,64900,Mines,Mopti
+Residence Kossyam,2025-08-09,offre_emploi,64900,Services,Kayes
+Residence Kossyam,2025-09-18,appel_offre,110000,ONG,Sikasso
+Residence Kossyam,2025-02-11,appel_offre,110000,Institution,Segou
+Residence Kossyam,2025-06-22,offre_emploi,64900,Industrie,Mopti
+Residence Kossyam,2024-03-16,offre_emploi,64900,Mines,Gao
+Residence Kossyam,2024-03-16,offre_emploi,64900,Institution,Mopti
+ONG MUSO,2025-10-17,offre_emploi,64900,RH,Segou
+ONG MUSO,2025-05-29,appel_offre,110000,ONG,Bamako
+ONG MUSO,2025-06-14,offre_emploi,64900,RH,Kayes
+ONG MUSO,2024-11-26,appel_offre,110000,RH,Sikasso
+ONG MUSO,2025-06-15,appel_offre,110000,ONG,Sikasso
+ONG MUSO,2024-07-20,offre_emploi,64900,Services,Sikasso
+ONG MUSO,2024-05-08,offre_emploi,64900,Services,Mopti
+ONG MUSO,2024-04-05,offre_emploi,64900,RH,Mopti
+ONG MUSO,2025-08-17,offre_emploi,64900,Institution,Mopti
+ONG MUSO,2026-01-07,appel_offre,110000,Mines,Mopti
+Lithium du Mali SA,2024-03-24,offre_emploi,64900,Institution,Mopti
+Lithium du Mali SA,2024-09-28,offre_emploi,64900,Services,Segou
+Lithium du Mali SA,2025-09-24,offre_emploi,64900,Industrie,Gao
+Lithium du Mali SA,2025-07-12,offre_emploi,64900,Mines,Segou
+Lithium du Mali SA,2024-09-07,appel_offre,110000,Institution,Segou
+Lithium du Mali SA,2024-10-31,offre_emploi,64900,Institution,Bamako
+Lithium du Mali SA,2024-06-10,offre_emploi,64900,Industrie,Segou
+Lithium du Mali SA,2024-07-27,offre_emploi,64900,RH,Sikasso
+Lithium du Mali SA,2026-06-01,offre_emploi,64900,Institution,Sikasso
+Lithium du Mali SA,2025-02-12,offre_emploi,64900,Mines,Mopti
+DS-RH,2025-04-22,offre_emploi,64900,Industrie,Kayes
+AJCAD Mali,2025-01-28,appel_offre,110000,Industrie,Kayes
+AJCAD Mali,2026-06-05,appel_offre,110000,Mines,Mopti
+LuxDev,2025-05-25,appel_offre,110000,Industrie,Segou
+Cabinet Optima RH Mali,2025-02-06,offre_emploi,64900,RH,Kayes
+Mobile Com Service,2025-05-21,offre_emploi,64900,Institution,Gao
+Mobile Com Service,2025-04-26,offre_emploi,64900,ONG,Bamako
