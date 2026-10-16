@@ -58,6 +58,34 @@ Sales prioritization
 Business intelligence
 Client reactivation campaigns
 
+## Screenshots
+
+### Analytics Dashboard
+
+Overview of customer activity, segmentation metrics, retention indicators, and business insights.
+
+![SegmentAI Analytics Dashboard](screenshots/dashboard.png)
+
+### Customer Details
+
+Customer profiles and behavioral information for data-driven decision-making.
+
+![SegmentAI Customer Details](screenshots/client-details.png)
+
+### Reactivation Engine
+
+Customer inactivity monitoring and prioritization of reactivation opportunities.
+
+![SegmentAI Reactivation Engine](screenshots/reactivation-clients.png)
+
+### Automation
+
+Automated workflows supporting customer engagement and retention activities.
+
+![SegmentAI Automations](screenshots/automations.png)
+
+
+
 
 Author
 Sayon Coulibaly

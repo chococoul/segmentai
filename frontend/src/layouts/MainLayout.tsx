@@ -18,13 +18,13 @@ export default function MainLayout({
       <aside className="w-72 bg-slate-900 text-white p-6">
         <div className="mb-10 flex items-center gap-3">
           <img
-            src="../../assets/images/logo.png"
-            alt="Malibaara Insights"
+            src="../../assets/images/logo1.png"
+            alt="SegmentAI"
             className="w-24 h-24 object-contain"
           />
           <div>
             <h1 className="text-xl font-bold text-white leading-tight">
-              Malibaara Insights
+              SegmentAI
             </h1>
 
             <p className="text-xs text-slate-400 mt-1">Business Intelligence</p>
