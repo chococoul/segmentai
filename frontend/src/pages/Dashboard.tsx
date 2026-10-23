@@ -273,7 +273,7 @@ export default function Dashboard() {
     },
 
     {
-      name: "Churn",
+      name: "Risque",
 
       sortable: true,
 
@@ -301,7 +301,7 @@ export default function Dashboard() {
       selector: (row: RecommendationItem) => row.segment,
       sortable: true,
       center: true,
-      wrap: true
+      wrap: true,
     },
 
     {

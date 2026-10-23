@@ -29,7 +29,7 @@ def segment_client(score):
     if score >= 5:
         return "À risque"
 
-    return "Churn probable"
+    return "À reconquérir"
 
 
 def action_client(segment, probability):
