@@ -133,6 +133,20 @@ Potential areas for further development include:
 
 *Roadmap items represent potential enhancements and should not be interpreted as existing features.*
 
+## Automation Workflows
+
+### Daily Reactivation Report
+- Top opportunities
+- Reactivation scoring
+- Automated Gmail notifications
+
+### Weekly Executive Report
+- Organizations analyzed
+- Churn overview
+- Top opportunities
+- AI-generated insights
+- Automated Monday email delivery
+
 ## Author
 
 **Sayon Coulibaly**
