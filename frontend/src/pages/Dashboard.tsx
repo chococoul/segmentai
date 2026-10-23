@@ -273,7 +273,7 @@ export default function Dashboard() {
     },
 
     {
-      name: "Churn",
+      name: "Risque",
 
       sortable: true,
 
@@ -301,7 +301,7 @@ export default function Dashboard() {
       selector: (row: RecommendationItem) => row.segment,
       sortable: true,
       center: true,
-      wrap: true
+      wrap: true,
     },
 
     {
@@ -338,7 +338,7 @@ export default function Dashboard() {
   ];
   return (
     <MainLayout>
-      <h1 className="text-5xl font-bold mb-8">Malibaara Insights</h1>
+      <h1 className="text-5xl font-bold mb-8">SegmentAI</h1>
       <p className="text-gray-500 mt-2 mb-8">
         Analyse des organisations, tendances de publication et opportunités
         commerciales.

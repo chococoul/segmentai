@@ -34,7 +34,7 @@ interface ClientDetails {
 
   action: string;
 
-  score_reactivation: number;
+  score: number;
   insight: string;
 }
 
@@ -266,9 +266,7 @@ export default function ClientDetails() {
           <div className="bg-white rounded-2xl p-5 shadow-sm">
             <p className="text-sm text-slate-500">Score</p>
 
-            <p className="text-3xl font-bold text-red-600">
-              {client.score_reactivation}
-            </p>
+            <p className="text-3xl font-bold text-red-600">{client.score}</p>
           </div>
         </div>
 

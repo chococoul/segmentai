@@ -55,17 +55,24 @@ def client_details(
 
     query = """
     SELECT *
-    FROM client_reactivation_priority
-    WHERE organisation = :organisation
+    FROM client_reactivation
+    WHERE organisation ILIKE :organisation
     """
 
     df = pd.read_sql(
         text(query),
         engine,
         params={
-            "organisation": organisation
+            "organisation": f"%{organisation}%"
         }
     )
+
+    if df.empty:
+        return {
+            "organisation": organisation,
+            "insight": "Aucune donnée disponible."
+        }
+
 
     def generate_insight(client):
 
@@ -94,6 +101,13 @@ def client_details(
 
     result = df.iloc[0].to_dict()
 
+    score = (
+        result["total_jobs"]
+        + result["total_tenders"]
+        + result["total_interactions"]
+    )
+
+    result["score"] = score
     result["insight"] = generate_insight(
         result
     )
@@ -115,7 +129,7 @@ def client_history(organisation: str):
 
         FROM publications_archive
 
-        WHERE nom_entreprise = :organisation
+        WHERE nom_entreprise ILIKE :organisation
 
         GROUP BY annee
 
@@ -132,7 +146,7 @@ def client_history(organisation: str):
 
         FROM tenders_archive
 
-        WHERE organisation = :organisation
+        WHERE organisation ILIKE :organisation
 
         GROUP BY annee
 
@@ -168,10 +182,11 @@ def client_history(organisation: str):
         text(query),
         engine,
         params={
-            "organisation": organisation
+            "organisation": f"%{organisation}%"
         }
     )
-
+    if df.empty:
+        return []
     # Supprime tous les NaN
     df = df.fillna(0)
 
@@ -239,7 +254,7 @@ def client_recent_activity(organisation: str):
 
     FROM publications_archive
 
-    WHERE nom_entreprise = :organisation
+    WHERE nom_entreprise ILIKE :organisation
 
     UNION ALL
 
@@ -250,7 +265,7 @@ def client_recent_activity(organisation: str):
 
     FROM tenders_archive
 
-    WHERE organisation = :organisation
+    WHERE organisation ILIKE :organisation
 
     ORDER BY date_publication_date DESC
 
@@ -261,7 +276,7 @@ def client_recent_activity(organisation: str):
         text(query),
         engine,
         params={
-            "organisation": organisation
+            "organisation": f"%{organisation}%"
         }
     )
 
@@ -703,7 +718,14 @@ def add_client_note(
 
 
 
-
+@router.get("/weekly-report")
+def weekly_report():
+    return {
+        "overview": executive_overview(),
+        "churn": churn_summary(),
+        "opportunities": top_opportunities(),
+        "insight": executive_insight()
+    }
 @router.get("/alerts")
 def alerts():
     return get_alerts()
@@ -742,7 +764,7 @@ def churn_summary():
     df = build_client_scores()
 
     risque_eleve = (
-        df["churn_probability"] >= 60
+        df["predicted_churn"] >= 60
     ).sum()
 
     vip = (
@@ -750,7 +772,7 @@ def churn_summary():
     ).sum()
 
     churn_moyen = round(
-        df["churn_probability"].mean(),
+        df["predicted_churn"].mean(),
         1
     )
 
@@ -759,9 +781,11 @@ def churn_summary():
     return {
         "risque_eleve": int(risque_eleve),
         "vip": int(vip),
-        "churn_moyen": churn_moyen,
+        "churn_moyen": float(churn_moyen),
         "actions": int(actions)
     }
+
+
 @router.get("/client-segments")
 def client_segments():
     return get_segments()
