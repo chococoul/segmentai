@@ -4,6 +4,8 @@ import pandas as pd
 import re
 
 from app.database import engine
+from app.services.organisation_identity import canonical_name
+from app.services import tender_titles
 
 
 def run_sync_jobs():
@@ -77,6 +79,10 @@ def run_sync_jobs():
         )
     ]
 
+    # Le site écrit parfois le même client de deux façons : on écrit le nom
+    # canonique à l'import, sinon le doublon revient à chaque synchronisation.
+    df["nom_entreprise"] = df["nom_entreprise"].map(canonical_name)
+
     # Version simple : recharge les emplois
 
     with engine.begin() as conn:
@@ -107,6 +113,8 @@ def run_sync_tenders():
         tenders = pd.read_json(
             "tenders_details.json"
         )
+
+        tenders["organization"] = tenders["organization"].map(canonical_name)
 
         with engine.begin() as conn:
 
@@ -143,6 +151,10 @@ def run_sync():
 
     tenders_count = run_sync_tenders()
 
+    # `tenders_details.json` ne porte pas le titre : sans ce rattrapage, chaque
+    # synchronisation reperdrait les 40 intitulés récupérés depuis l'API.
+    titles = tender_titles.backfill(apply=True)
+
     total = jobs_count + tenders_count
 
     with engine.begin() as conn:
@@ -170,5 +182,6 @@ def run_sync():
         "status": "success",
         "jobs": jobs_count,
         "tenders": tenders_count,
+        "titles_filled": titles["filled"],
         "total": total
     }

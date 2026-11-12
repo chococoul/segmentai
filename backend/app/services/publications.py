@@ -23,6 +23,7 @@ from datetime import date
 from sqlalchemy import text
 
 from app.database import engine
+from app.services.organisation_identity import canonical_name, normalize_key
 
 MOIS = {
     "janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6,
@@ -93,7 +94,7 @@ def unified_publications(limit: int | None = 300) -> list[dict]:
             rows.append(
                 {
                     "id": f"offre-{row['id']}",
-                    "nom_entreprise": row["nom_entreprise"],
+                    "nom_entreprise": canonical_name(row["nom_entreprise"]),
                     "date_publication": row["date_publication"],
                     "date_iso": published.isoformat() if published else None,
                     "type_publication": row["type_publication"] or "offre_emploi",
@@ -112,7 +113,7 @@ def unified_publications(limit: int | None = 300) -> list[dict]:
             text(
                 """
                 SELECT id, url, organization, category, city,
-                       publication_date, deadline
+                       publication_date, deadline, title
                 FROM tenders
                 """
             )
@@ -122,13 +123,13 @@ def unified_publications(limit: int | None = 300) -> list[dict]:
             rows.append(
                 {
                     "id": f"appel-{row['id']}",
-                    "nom_entreprise": row["organization"],
+                    "nom_entreprise": canonical_name(row["organization"]),
                     "date_publication": row["publication_date"],
                     "date_iso": published.isoformat() if published else None,
                     "type_publication": "appel_offre",
                     "secteur": row["category"],
                     "ville": row["city"],
-                    "titre": None,
+                    "titre": row["title"],
                     "montant_fcfa": None,
                     "echeance": row["deadline"],
                     "echeance_iso": echeance.isoformat() if echeance else None,
@@ -173,12 +174,15 @@ def organisation_rows() -> list[dict]:
     organisations: dict[str, dict] = {}
 
     for row in unified_publications(limit=None):
-        name = _label(row["nom_entreprise"])
-        if name is None:
+        name = canonical_name(row["nom_entreprise"])
+        key = normalize_key(name)
+        if key is None:
             continue
 
+        # Regroupement par identité, pas par orthographe : deux graphies de la
+        # même société (casse, espaces, alias confirmé) donnent une seule ligne.
         entry = organisations.setdefault(
-            name,
+            key,
             {
                 "nom_entreprise": name,
                 "offres_emploi": 0,

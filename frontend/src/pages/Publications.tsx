@@ -214,7 +214,17 @@ export default function Publications() {
                   {pub.date_publication || "—"}
                 </td>
 
-                <td className="p-4 font-medium">{pub.nom_entreprise}</td>
+                <td className="p-4 font-medium">
+                  {pub.nom_entreprise}
+                  {pub.titre && (
+                    <span
+                      className="mt-1 block max-w-md text-sm font-normal leading-snug text-slate-500"
+                      title={pub.titre}
+                    >
+                      {pub.titre}
+                    </span>
+                  )}
+                </td>
 
                 <td className="p-4">
                   <span
