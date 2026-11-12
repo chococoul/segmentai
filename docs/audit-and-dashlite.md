@@ -335,6 +335,33 @@ Et dans `client_loss_history`, remplacez le `reason` libre par un code (`fermetu
 
 Sans le dernier nombre, le premier est une opinion.
 
+### Écran « Preuves de veille » — implémenté le 12/11/2026
+
+Plutôt qu'une table d'état (`organisation_status`) **plus** un journal, une seule table : `organisation_verification`, **une ligne = une vérification, une date, une source**. L'état courant d'une organisation est simplement sa dernière ligne (`DISTINCT ON`). Il n'y a donc pas deux sources de vérité à réconcilier.
+
+```sql
+CREATE TABLE organisation_verification (
+    id           serial PRIMARY KEY,
+    organisation text NOT NULL,
+    checked_on   date NOT NULL DEFAULT CURRENT_DATE,
+    source       text NOT NULL,   -- malipage | emploi_mali | linkedin |
+                                  -- facebook | site_web | appel | email
+    result       text NOT NULL,   -- parti_concurrent | publie_ailleurs_site |
+                                  -- actif_ailleurs | ferme | inconnu
+    evidence_url text,
+    confidence   smallint NOT NULL DEFAULT 0 CHECK (confidence BETWEEN 0 AND 100),
+    notes        text,
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+```
+
+- `backend/app/services/verification.py` : `ensure_table()` (idempotent, appelé par le `lifespan` de `main.py`), `create_record`, `list_records`, `daily_summary`, `totals`, `current_status`.
+- Endpoints : `GET /api/verification-meta`, `GET /api/verification-summary`, `GET /api/verification-records`, `POST /api/verification-records` (derrière le middleware `X-API-Key`).
+- Écran `/veille` : KPI (preuves, organisations, jours, partis, à qualifier), fil groupé **par jour**, formulaire de saisie avec lien de preuve et confiance pré-remplie selon le résultat.
+- `backend/verify_destinations.py` produit la liste de travail triée par CA exposé, avec les requêtes de recherche déjà encodées (`backend/exports/`, git-ignoré).
+
+Règle produit tenue dans l'interface : **`inconnu` est une tâche, pas un départ.** Il alimente le KPI « à qualifier » et n'entre jamais dans « partis ». Deux passes espacées de 30 jours avant de conclure quoi que ce soit.
+
 **4. Découper l'action commerciale en deux axes** — récence chez vous, présence ailleurs :
 
 | | Actif ailleurs | Introuvable ailleurs |

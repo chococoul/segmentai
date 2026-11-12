@@ -30,3 +30,5 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+# Etat local de l'outil (ne pas versionner)
+.opencode/
