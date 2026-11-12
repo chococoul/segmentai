@@ -35,6 +35,7 @@ import type { PortfolioHealthData } from "../components/portfolio/PortfolioHealt
 import DormantAccountsTable from "../components/risk/DormantAccountsTable";
 import RiskSummaryCards from "../components/risk/RiskSummaryCards";
 import StructuralLossesCard from "../components/risk/StructuralLossesCard";
+import InfoTooltip from "../components/ui/InfoTooltip";
 import {
   formatCompactFcfa,
   formatDate,
@@ -110,14 +111,20 @@ function Kpi({
   label,
   value,
   detail,
+  hint,
   tone = "light",
 }: {
   icon: LucideIcon;
   label: string;
   value: string | number;
   detail?: string;
+  /** Explication courte affichée au survol du libellé. */
+  hint?: string;
   tone?: "light" | "dark";
 }) {
+  const labelClass =
+    tone === "dark" ? "text-sm text-blue-100" : "text-sm text-slate-500";
+
   return (
     <div
       className={
@@ -132,15 +139,18 @@ function Kpi({
           aria-hidden="true"
           className={tone === "dark" ? "text-blue-200" : "text-slate-400"}
         />
-        <p
-          className={
-            tone === "dark"
-              ? "text-sm text-blue-100"
-              : "text-sm text-slate-500"
-          }
-        >
-          {label}
-        </p>
+
+        {hint ? (
+          <InfoTooltip
+            align="left"
+            label={`Comprendre : ${label}`}
+            trigger={<span className={labelClass}>{label}</span>}
+          >
+            {hint}
+          </InfoTooltip>
+        ) : (
+          <p className={labelClass}>{label}</p>
+        )}
       </div>
 
       <p
@@ -433,6 +443,7 @@ export default function Dashboard() {
             label="Actifs"
             value={activite?.actifs ?? "—"}
             detail="publication récente"
+            hint="Comptes ayant publié une offre ou un appel d'offres il y a 90 jours ou moins."
           />
           <Kpi
             tone="dark"
@@ -440,6 +451,7 @@ export default function Dashboard() {
             label="À relancer"
             value={activite?.a_relancer ?? "—"}
             detail="91 à 365 jours de silence"
+            hint="Comptes encore ouverts dont la dernière publication date de 91 à 365 jours : le silence est installé, mais la relation est récupérable."
           />
           <Kpi
             tone="dark"
@@ -447,6 +459,7 @@ export default function Dashboard() {
             label="Fermés"
             value={activite?.fermes ?? "—"}
             detail="sans publication depuis 12 mois"
+            hint="Aucune publication depuis 12 mois et aucune activité trouvée ailleurs, ou fermeture confirmée par une preuve humaine. Ces comptes sortent des relances."
           />
           <Kpi
             tone="dark"
@@ -454,6 +467,7 @@ export default function Dashboard() {
             label="Valeur estimée"
             value={formatCompactFcfa(riskSummary?.ca_total_estime)}
             detail="CA historique du portefeuille"
+            hint="Chiffre d'affaires estimé à partir de toutes les publications historiques connues, y compris celles des comptes fermés."
           />
         </div>
       </section>
@@ -476,12 +490,14 @@ export default function Dashboard() {
             label="Publications"
             value={dashboard?.publications ?? "—"}
             detail="offres d'emploi et appels d'offres"
+            hint="Total des publications en cours dans le flux : offres d'emploi et appels d'offres confondus."
           />
           <Kpi
             icon={Users}
             label="Organisations"
             value={dashboard?.organisations ?? "—"}
             detail="ayant publié dans ce flux"
+            hint="Nombre d'organisations distinctes qui publient dans le flux actuel. Une même organisation peut publier plusieurs fois."
           />
           <Kpi
             icon={Sparkles}
@@ -494,12 +510,14 @@ export default function Dashboard() {
                 ? `${dashboard.appels_offres} appels sur ${dashboard.publications} publications`
                 : undefined
             }
+            hint="Poids des appels d'offres dans le flux. Un appel d'offres vaut plus cher qu'une offre d'emploi, mais le volume d'offres mesure aussi la vitalité du marché."
           />
           <Kpi
             icon={Building2}
             label="CA estimé"
             value={formatCompactFcfa(metrics?.ca_ht)}
             detail={`TTC ${formatCompactFcfa(metrics?.ca_ttc)}`}
+            hint="CA estimé du flux courant, à partir d'un prix unitaire par type de publication. C'est une estimation, pas une facturation."
           />
         </div>
 
@@ -538,7 +556,17 @@ export default function Dashboard() {
       <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
           <div className="flex items-center justify-between gap-2 text-red-700">
-            <h3 className="font-semibold">Déjà silencieux</h3>
+            <h3 className="font-semibold">
+              <InfoTooltip
+                align="left"
+                label="Comprendre : Déjà silencieux"
+                trigger={<span>Déjà silencieux</span>}
+              >
+                Comptes ouverts sans aucune publication depuis 6 mois ou plus.
+                Le silence est mesuré sur la dernière publication connue, pas
+                sur une absence de réponse.
+              </InfoTooltip>
+            </h3>
             <AlertTriangle size={20} aria-hidden="true" />
           </div>
 
@@ -554,7 +582,17 @@ export default function Dashboard() {
 
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <div className="flex items-center justify-between gap-2 text-amber-700">
-            <h3 className="font-semibold">Actifs mais à risque</h3>
+            <h3 className="font-semibold">
+              <InfoTooltip
+                align="left"
+                label="Comprendre : Actifs mais à risque"
+                trigger={<span>Actifs mais à risque</span>}
+              >
+                Comptes ayant publié dans les 6 derniers mois, mais à volume
+                faible ou en baisse : la relation tient encore, elle se
+                fragilise.
+              </InfoTooltip>
+            </h3>
             <TrendingUp size={20} aria-hidden="true" />
           </div>
 
@@ -569,7 +607,17 @@ export default function Dashboard() {
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
           <div className="flex items-center justify-between gap-2 text-emerald-700">
-            <h3 className="font-semibold">Potentiel de croissance</h3>
+            <h3 className="font-semibold">
+              <InfoTooltip
+                align="left"
+                label="Comprendre : Potentiel de croissance"
+                trigger={<span>Potentiel de croissance</span>}
+              >
+                Comptes encore ouverts qui pourraient rejoindre le segment VIP
+                au vu de leur volume et de leur régularité. Un objectif de
+                développement, pas une promesse.
+              </InfoTooltip>
+            </h3>
             <Sparkles size={20} aria-hidden="true" />
           </div>
 

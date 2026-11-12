@@ -5,6 +5,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 
+import InfoTooltip from "../ui/InfoTooltip";
 import { formatCompactFcfa } from "./formatters";
 import type { RiskSummary } from "./types";
 
@@ -40,6 +41,7 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       title: "Valeur à risque",
       value: formatCompactFcfa(summary.ca_risque),
       detail: `${summary.clients_risque} clients · ${formatPct(summary.part_ca_risque)} du CA`,
+      hint: "CA estimé des comptes encore ouverts dont le score RFM est faible (8/15 ou moins). Les comptes fermés sont exclus.",
       icon: AlertTriangle,
       color: "red" as const,
     },
@@ -47,6 +49,7 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       title: "Grands comptes dormants",
       value: summary.clients_dormants,
       detail: `${formatCompactFcfa(summary.ca_dormant)} · ${formatPct(summary.part_ca_dormant)} du CA`,
+      hint: "Comptes à forte valeur (RFM 9/15 ou plus) sans activité depuis 90 jours. Ce sont les oublis les plus coûteux.",
       icon: Building2,
       color: "orange" as const,
     },
@@ -54,6 +57,7 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       title: "Dormants depuis 6 mois",
       value: summary.dormants_180_plus,
       detail: `sur ${summary.clients_dormants} dormants · ${summary.dormants_90_179} entre 90 et 179 j`,
+      hint: "Parmi les grands comptes dormants, ceux dont le silence atteint 180 jours. Plus le silence dure, plus la reconquête est difficile.",
       icon: Clock,
       color: "amber" as const,
     },
@@ -61,6 +65,7 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       title: "Comptes fermés",
       value: fermes,
       detail: `${formatCompactFcfa(caFerme)} historiques · ${summary.clients_perdus} confirmé${summary.clients_perdus > 1 ? "s" : ""}`,
+      hint: `${summary.clients_fermes} comptes sans publication depuis 12 mois et sans activité trouvée ailleurs, plus ${summary.clients_perdus} fermeture(s) confirmée(s) par une preuve humaine. Ils sortent des relances.`,
       icon: ShieldOff,
       color: "slate" as const,
     },
@@ -77,7 +82,15 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
             className={`rounded-2xl border p-5 ${CARD_STYLES[card.color]}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold">{card.title}</h3>
+              <h3 className="font-semibold">
+                <InfoTooltip
+                  align="left"
+                  label={`Comprendre : ${card.title}`}
+                  trigger={<span>{card.title}</span>}
+                >
+                  {card.hint}
+                </InfoTooltip>
+              </h3>
               <Icon size={20} aria-hidden="true" />
             </div>
 
