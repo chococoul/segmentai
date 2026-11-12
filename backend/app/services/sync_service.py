@@ -33,8 +33,11 @@ def run_sync_jobs():
 
         browser.close()
 
+    # Le titre est la ligne immédiatement avant « Date de Publication ».
+    # `[^\n]*` (et non `.*?` avec DOTALL) évite d'aspirer l'en-tête de page ou
+    # les cartes précédentes dans le premier titre.
     pattern = re.compile(
-        r"(?P<titre>.*?)\n"
+        r"(?P<titre>[^\n]*)\n"
         r"Date de Publication:\s*(?P<date_pub>.*?)\n"
         r"Date Limite:\s*(?P<date_limite>.*?)\n"
         r"(?P<secteur>.*?)\n"
@@ -51,6 +54,12 @@ def run_sync_jobs():
             {
                 "nom_entreprise":
                     match.group("entreprise").strip(),
+
+                # Le titre est lu sur la page : plus fiable que le rapprochement
+                # a posteriori quand un employeur publie plusieurs offres le
+                # même jour (AFRIK EMPLOI en a publié sept le 12/11/2026).
+                "titre":
+                    " ".join(match.group("titre").split()),
 
                 "date_publication":
                     match.group("date_pub").strip(),
@@ -82,8 +91,7 @@ def run_sync_jobs():
     # Pas de dédoublonnage sur (entreprise, date, secteur) : vérifié sur le
     # texte réel, les 32 blocs ont tous un intitulé différent. Sept offres
     # AFRIK EMPLOI le même jour dans le même secteur sont sept postes, pas des
-    # doublons de mise en page. Le titre n'est pas conservé à l'import, donc
-    # c'est le nombre de blocs qui fait foi.
+    # doublons de mise en page.
 
     # Le site écrit parfois le même client de deux façons : on écrit le nom
     # canonique à l'import, sinon le doublon revient à chaque synchronisation.
