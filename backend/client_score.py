@@ -3,13 +3,54 @@ from sqlalchemy import text
 from app.database import engine
 
 PRIX_OFFRE_TTC = 64900
+PRIX_AO_TTC = 112100
+
+# Seuils métier (voir la recommandation "grands comptes dormants").
+INACTIVITE_PLAFOND_JOURS = 180
+DORMANT_RFM_MIN = 9
+DORMANT_INACTIVITE_MIN = 90
+
+# Sources d'activité autorisées. La récence est calculée par défaut sur la vue
+# temps réel, qui inclut les snapshots courants (jobs + appels d'offres).
+SOURCES_ACTIVITE = {
+    "archive": "client_interactions",
+    "realtime": "client_interactions_realtime",
+}
+
+COLONNES_DORMANT = [
+    "organisation",
+    "total_jobs",
+    "total_tenders",
+    "total_interactions",
+    "premiere_activite",
+    "derniere_activite",
+    "jours_depuis_pub",
+    "rfm_score",
+    "segment",
+    "predicted_churn",
+    "priority",
+    "action",
+    "ca_estime",
+    "ca_estime_split",
+    "est_dormant",
+]
 
 
-def load_client_interactions():
+def _resolve_source(source):
+    try:
+        return SOURCES_ACTIVITE[source]
+    except KeyError:
+        raise ValueError(
+            f"Source inconnue: {source}. "
+            f"Valeurs acceptées: {', '.join(SOURCES_ACTIVITE)}"
+        )
 
-    query = """
+
+def load_client_interactions(source="realtime"):
+
+    query = f"""
     SELECT *
-    FROM client_interactions
+    FROM {_resolve_source(source)}
     """
 
     return pd.read_sql(
@@ -63,7 +104,16 @@ def priority(probability):
     return "Faible"
 
 
-def churn_probability(score):
+def churn_probability(score, jours_depuis_pub=None):
+    """Churn heuristique.
+
+    Le mapping RFM reste la base, mais une inactivité de 180 jours ou plus
+    plafonne le risque à 90 : un compte silencieux depuis six mois ne peut plus
+    être considéré comme faiblement à risque, quel que soit son volume passé.
+    """
+
+    if jours_depuis_pub is not None and jours_depuis_pub >= INACTIVITE_PLAFOND_JOURS:
+        return 90
 
     if score >= 13:
         return 5
@@ -77,14 +127,40 @@ def churn_probability(score):
     return 90
 
 
-def build_client_scores():
+def _date_reference():
+    return pd.Timestamp.today().normalize()
 
-    clients = load_client_interactions()
+
+def _load_loss_keys():
+    """Clés normalisées des organisations déclarées perdues."""
+
+    try:
+        losses = pd.read_sql(
+            text("""
+            SELECT lower(trim(organisation)) AS cle
+            FROM client_loss_history
+            """),
+            engine
+        )
+    except Exception:
+        return set()
+
+    return set(losses["cle"].dropna())
+
+
+def _score_frame(clients, source="realtime"):
+    """Applique le scoring à un DataFrame d'activité déjà chargé.
+
+    Utilisé par la liste, les alertes et la fiche client : une seule définition
+    de la priorité pour toute l'application.
+    """
 
     if clients.empty:
         return pd.DataFrame()
 
-    today = pd.Timestamp.today()
+    clients = clients.copy()
+
+    today = _date_reference()
 
     clients["derniere_activite"] = pd.to_datetime(
         clients["derniere_activite"]
@@ -93,6 +169,14 @@ def build_client_scores():
     clients["jours_depuis_pub"] = (
         today - clients["derniere_activite"]
     ).dt.days
+
+    # Une organisation sans date d'activité est traitée comme très ancienne,
+    # jamais comme "récente" (et évite les NaN non sérialisables en JSON).
+    clients["jours_depuis_pub"] = (
+        clients["jours_depuis_pub"]
+        .fillna(9999)
+        .astype(int)
+    )
 
     # =====================
     # RECENCY
@@ -132,9 +216,17 @@ def build_client_scores():
     # MONETARY
     # =====================
 
+    # Le score monétaire conserve la règle historique (tarif offre appliqué à
+    # toutes les interactions) pour rester comparable aux segments existants.
     clients["ca_estime"] = (
         clients["total_interactions"]
         * PRIX_OFFRE_TTC
+    )
+
+    # Estimation plus juste pour l'affichage : tarif réel par type.
+    clients["ca_estime_split"] = (
+        clients["total_jobs"].fillna(0) * PRIX_OFFRE_TTC
+        + clients["total_tenders"].fillna(0) * PRIX_AO_TTC
     )
 
     clients["monetary_score"] = pd.cut(
@@ -166,14 +258,33 @@ def build_client_scores():
         + clients["monetary_score"]
     )
 
-    clients["predicted_churn"] = (
-        clients["rfm_score"]
-        .apply(churn_probability)
-    )
+    clients["predicted_churn"] = [
+        churn_probability(score, jours)
+        for score, jours in zip(
+            clients["rfm_score"],
+            clients["jours_depuis_pub"]
+        )
+    ]
 
     clients["segment"] = (
         clients["rfm_score"]
         .apply(segment_client)
+    )
+
+    # Organisation déclarée perdue : on la sort des cibles de relance.
+    clients["est_perdu"] = (
+        clients["organisation"]
+        .str.lower()
+        .str.strip()
+        .isin(_load_loss_keys())
+    )
+
+    # Grand compte dormant : forte valeur (RFM >= 9) ET silence >= 90 jours.
+    # C'est le segment que le scoring RFM seul ne remonte pas.
+    clients["est_dormant"] = (
+        (clients["rfm_score"] >= DORMANT_RFM_MIN)
+        & (clients["jours_depuis_pub"] >= DORMANT_INACTIVITE_MIN)
+        & (~clients["est_perdu"])
     )
 
     clients["priority"] = (
@@ -189,33 +300,67 @@ def build_client_scores():
         axis=1
     )
 
+    # La priorité traduit l'urgence commerciale, pas seulement la probabilité.
+    # Un grand compte dormant reste une cible critique même si son RFM le
+    # classe "Actif" avec un churn heuristique de 25 %.
+    clients.loc[clients["est_dormant"], "priority"] = "Critique"
+    clients.loc[clients["est_dormant"], "action"] = "Appel immédiat"
+
+    clients["source_activite"] = source
+
+    # Clé de rapprochement tolérante (casse et espaces) pour la fiche client.
+    clients["cle"] = (
+        clients["organisation"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+    )
+
     return clients
 
-def get_recommendations():
 
-    df = build_client_scores()
+def build_client_scores(source="realtime"):
+    """Charge l'activité puis applique le scoring (source temps réel par défaut)."""
+
+    return _score_frame(load_client_interactions(source), source)
+
+
+def get_recommendations(source="realtime"):
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
 
     return (
-        df[
+        df[~df["est_perdu"]][
             [
                 "organisation",
                 "rfm_score",
                 "predicted_churn",
                 "segment",
                 "priority",
-                "action"
+                "action",
+                "jours_depuis_pub",
+                "ca_estime",
+                "ca_estime_split",
+                "est_dormant"
             ]
         ]
         .sort_values(
-            "predicted_churn",
-            ascending=False
+            ["est_dormant", "predicted_churn", "ca_estime_split"],
+            ascending=[False, False, False]
         )
         .to_dict(orient="records")
     )
 
-def get_client_scores():
 
-    df = build_client_scores()
+def get_client_scores(source="realtime"):
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
 
     return (
         df[
@@ -226,7 +371,11 @@ def get_client_scores():
                 "rfm_score",
                 "segment",
                 "priority",
-                "action"
+                "action",
+                "ca_estime_split",
+                "est_dormant",
+                "est_perdu",
+                "source_activite"
             ]
         ]
         .sort_values(
@@ -236,9 +385,13 @@ def get_client_scores():
         .to_dict(orient="records")
     )
 
-def get_segments():
 
-    df = build_client_scores()
+def get_segments(source="realtime"):
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
 
     return (
         df.groupby("segment")
@@ -247,9 +400,13 @@ def get_segments():
         .to_dict(orient="records")
     )
 
-def get_risks():
 
-    df = build_client_scores()
+def get_risks(source="realtime"):
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
 
     def risk(segment):
 
@@ -270,9 +427,13 @@ def get_risks():
         .to_dict(orient="records")
     )
 
-def get_alerts():
 
-    df = build_client_scores()
+def get_alerts(source="realtime"):
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
 
     def alert_level(prob):
 
@@ -292,18 +453,499 @@ def get_alerts():
         .apply(alert_level)
     )
 
+    # Un grand compte dormant est une alerte critique même si son RFM le classe
+    # "Actif" : c'est précisément l'angle mort que l'on corrige.
+    df.loc[df["est_dormant"], "alert_level"] = "Critique"
+
     return (
-        df[
+        df[~df["est_perdu"]][
             [
                 "organisation",
                 "predicted_churn",
                 "alert_level",
-                "action"
+                "action",
+                "rfm_score",
+                "jours_depuis_pub",
+                "ca_estime_split",
+                "est_dormant"
             ]
         ]
         .sort_values(
-            "predicted_churn",
-            ascending=False
+            ["est_dormant", "predicted_churn", "ca_estime_split"],
+            ascending=[False, False, False]
         )
         .to_dict(orient="records")
     )
+
+
+def get_dormant_key_accounts(source="realtime", limit=20):
+    """Grands comptes dormants classés par valeur exposée."""
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
+
+    dormant = df[df["est_dormant"]].sort_values(
+        "ca_estime_split",
+        ascending=False
+    )
+
+    if limit is not None:
+        dormant = dormant.head(limit)
+
+    dormant = dormant.copy()
+
+    for colonne in ("premiere_activite", "derniere_activite"):
+        dormant[colonne] = (
+            pd.to_datetime(dormant[colonne])
+            .dt.strftime("%Y-%m-%d")
+            .fillna("")
+        )
+
+    return dormant[COLONNES_DORMANT].to_dict(orient="records")
+
+
+def get_risk_summary(source="realtime"):
+    """Agrégats pour les widgets de pilotage du risque."""
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return {
+            "clients_total": 0,
+            "ca_total_estime": 0,
+            "clients_risque": 0,
+            "ca_risque": 0,
+            "part_ca_risque": 0.0,
+            "clients_dormants": 0,
+            "ca_dormant": 0,
+            "part_ca_dormant": 0.0,
+            "dormants_90_179": 0,
+            "dormants_180_plus": 0,
+            "clients_perdus": 0,
+            "ca_perdu": 0,
+            "source_activite": source,
+            "date_reference": str(_date_reference().date()),
+        }
+
+    total_ca = float(df["ca_estime_split"].sum())
+    ca_risque = float(
+        df.loc[
+            (df["rfm_score"] <= 8) & (~df["est_perdu"]),
+            "ca_estime_split"
+        ].sum()
+    )
+    dormant = df[df["est_dormant"]]
+    ca_dormant = float(dormant["ca_estime_split"].sum())
+    perdus = df[df["est_perdu"]]
+    ca_perdu = float(perdus["ca_estime_split"].sum())
+
+    def pct(value, total):
+        if total <= 0:
+            return 0.0
+        return round(100.0 * value / total, 1)
+
+    return {
+        "clients_total": int(len(df)),
+        "ca_total_estime": int(round(total_ca)),
+        "clients_risque": int(
+            ((df["rfm_score"] <= 8) & (~df["est_perdu"])).sum()
+        ),
+        "ca_risque": int(round(ca_risque)),
+        "part_ca_risque": pct(ca_risque, total_ca),
+        "clients_dormants": int(len(dormant)),
+        "ca_dormant": int(round(ca_dormant)),
+        "part_ca_dormant": pct(ca_dormant, total_ca),
+        "dormants_90_179": int(
+            (dormant["jours_depuis_pub"] < INACTIVITE_PLAFOND_JOURS).sum()
+        ),
+        "dormants_180_plus": int(
+            (dormant["jours_depuis_pub"] >= INACTIVITE_PLAFOND_JOURS).sum()
+        ),
+        "clients_perdus": int(len(perdus)),
+        "ca_perdu": int(round(ca_perdu)),
+        "source_activite": source,
+        "date_reference": str(_date_reference().date()),
+    }
+
+
+def get_structural_losses(source="realtime"):
+    """Organisations déclarées perdues, avec leur valeur historique estimée."""
+
+    pertes = pd.read_sql(
+        text("""
+        SELECT id, organisation, loss_date, reason
+        FROM client_loss_history
+        ORDER BY loss_date DESC
+        """),
+        engine
+    )
+
+    if pertes.empty:
+        return []
+
+    df = build_client_scores(source)
+
+    valeur = pd.DataFrame({
+        "cle": df["organisation"].str.lower().str.strip(),
+        "total_interactions": df["total_interactions"],
+        "ca_estime_split": df["ca_estime_split"],
+    })
+
+    valeur = (
+        valeur.groupby("cle", as_index=False)
+        .agg(
+            total_interactions=("total_interactions", "sum"),
+            ca_estime=("ca_estime_split", "sum")
+        )
+    )
+
+    pertes["cle"] = pertes["organisation"].str.lower().str.strip()
+    pertes = pertes.merge(valeur, on="cle", how="left")
+
+    pertes["total_interactions"] = (
+        pertes["total_interactions"].fillna(0).astype(int)
+    )
+    pertes["ca_estime"] = (
+        pertes["ca_estime"].fillna(0).astype(int)
+    )
+
+    return (
+        pertes[
+            [
+                "id",
+                "organisation",
+                "loss_date",
+                "reason",
+                "total_interactions",
+                "ca_estime"
+            ]
+        ]
+        .to_dict(orient="records")
+    )
+
+
+# ============================================================================
+# Fiche client 360 — source unique de vérité pour la page /clients/:organisation
+# ============================================================================
+
+
+def _date_str(value):
+    """Formate une date en ISO courte, sans jamais renvoyer NaT."""
+
+    if value is None or pd.isna(value):
+        return ""
+
+    try:
+        return pd.Timestamp(value).strftime("%Y-%m-%d")
+    except Exception:
+        return str(value)
+
+
+def _fmt_fcfa(value):
+    return f"{int(round(float(value))):,}".replace(",", " ") + " FCFA"
+
+
+def _records(df):
+    """DataFrame -> liste de dicts sérialisables en JSON."""
+
+    if df is None or df.empty:
+        return []
+
+    out = df.copy()
+
+    for colonne in out.columns:
+
+        if pd.api.types.is_datetime64_any_dtype(out[colonne]):
+            out[colonne] = (
+                out[colonne]
+                .dt.strftime("%Y-%m-%d %H:%M:%S")
+                .fillna("")
+            )
+
+        elif out[colonne].dtype == object:
+            out[colonne] = out[colonne].apply(
+                lambda v: v.isoformat() if hasattr(v, "isoformat") else v
+            )
+
+    return out.to_dict(orient="records")
+
+
+def _reason_codes(row):
+
+    raisons = [
+        f"Récence : {int(row['jours_depuis_pub'])} jours depuis la dernière publication",
+        (
+            f"Fréquence : {int(row['total_interactions'])} interactions "
+            f"({int(row['total_jobs'])} jobs, {int(row['total_tenders'])} AO)"
+        ),
+        f"Valeur : {_fmt_fcfa(row['ca_estime_split'])} estimés",
+    ]
+
+    if bool(row["est_dormant"]):
+        raisons.append(
+            "Grand compte dormant : RFM ≥ 9 et inactivité ≥ 90 jours"
+        )
+
+    if int(row["jours_depuis_pub"]) >= INACTIVITE_PLAFOND_JOURS:
+        raisons.append(
+            "Inactivité ≥ 180 jours : risque plafonné à 90"
+        )
+
+    if row["segment"] == "VIP":
+        raisons.append("Segment VIP : compte à forte valeur")
+
+    if bool(row["est_perdu"]):
+        raisons.append("Compte déclaré perdu : sorti des relances")
+
+    return raisons
+
+
+def _build_insight(row):
+
+    if bool(row["est_perdu"]):
+        constat = (
+            f"{row['organisation']} est déclaré perdu. "
+            f"Le compte totalise {int(row['total_interactions'])} interactions."
+        )
+        cause = "Une perte a été documentée dans l'historique CRM."
+        recommandation = "Ne pas relancer ; conserver la fiche pour référence."
+        confiance = "Élevée"
+
+    elif bool(row["est_dormant"]):
+        constat = (
+            f"{row['organisation']} est un grand compte dormant : "
+            f"{int(row['total_interactions'])} interactions et "
+            f"{int(row['jours_depuis_pub'])} jours de silence."
+        )
+        cause = (
+            "Forte valeur historique mais récence dégradée : "
+            "le scoring RFM seul ne le remonte pas comme critique."
+        )
+        recommandation = row["action"]
+        confiance = "Élevée"
+
+    else:
+        constat = (
+            f"{row['organisation']} est dans le segment {row['segment']} "
+            f"avec un indice de churn de {int(row['predicted_churn'])}/100."
+        )
+        cause = (
+            f"Dernière activité il y a {int(row['jours_depuis_pub'])} jours ; "
+            f"{int(row['total_interactions'])} interactions historiques."
+        )
+        recommandation = row["action"]
+        confiance = (
+            "Élevée"
+            if int(row["total_interactions"]) >= 20
+            else "Moyenne"
+            if int(row["total_interactions"]) >= 5
+            else "Faible"
+        )
+
+    return {
+        "constat": constat,
+        "cause": cause,
+        "recommandation": recommandation,
+        "confiance": confiance,
+    }
+
+
+def _load_client_crm(cle):
+
+    requetes = {
+        "actions": """
+            SELECT action_date, channel, result, notes
+            FROM client_reactivation_history
+            WHERE lower(trim(organisation)) = :cle
+            ORDER BY action_date DESC
+            LIMIT 50
+        """,
+        "notes": """
+            SELECT note_date, auteur, note
+            FROM client_notes
+            WHERE lower(trim(organisation)) = :cle
+            ORDER BY note_date DESC
+            LIMIT 50
+        """,
+        "campagnes": """
+            SELECT send_date, campaign_name, channel, status, opened, clicked, notes
+            FROM client_campaigns
+            WHERE lower(trim(organisation)) = :cle
+            ORDER BY send_date DESC
+            LIMIT 50
+        """,
+        "pertes": """
+            SELECT loss_date, reason
+            FROM client_loss_history
+            WHERE lower(trim(organisation)) = :cle
+            ORDER BY loss_date DESC
+            LIMIT 50
+        """,
+    }
+
+    resultat = {}
+
+    for nom, requete in requetes.items():
+
+        try:
+            df = pd.read_sql(
+                text(requete),
+                engine,
+                params={"cle": cle}
+            )
+            resultat[nom] = _records(df)
+
+        except Exception:
+            resultat[nom] = []
+
+    return resultat
+
+
+def get_client_360(organisation):
+    """Fiche client agrégée : identité, scoring, valeur, relation et CRM.
+
+    La priorité provient de `_score_frame`, c'est-à-dire exactement du même
+    moteur que la liste de réactivation et le dashboard.
+    """
+
+    df = build_client_scores("realtime")
+
+    if df.empty:
+        return None
+
+    cle = str(organisation).strip().lower()
+
+    lignes = df[df["cle"] == cle]
+
+    if lignes.empty:
+        lignes = df[df["cle"].str.contains(cle, regex=False)]
+
+    if lignes.empty:
+        return None
+
+    # Regroupe les variantes d'orthographe d'une même organisation.
+    if len(lignes) > 1:
+
+        principale = (
+            lignes
+            .sort_values("total_interactions", ascending=False)
+            .iloc[0]
+        )
+
+        brut = pd.DataFrame([{
+            "organisation": principale["organisation"],
+            "total_jobs": lignes["total_jobs"].sum(),
+            "total_tenders": lignes["total_tenders"].sum(),
+            "total_interactions": lignes["total_interactions"].sum(),
+            "premiere_activite": lignes["premiere_activite"].min(),
+            "derniere_activite": lignes["derniere_activite"].max(),
+        }])
+
+        score = _score_frame(brut, "realtime").iloc[0]
+
+    else:
+        score = lignes.iloc[0]
+
+    crm = _load_client_crm(score["cle"])
+
+    actions = crm["actions"]
+    derniere_action = actions[0]["action_date"] if actions else ""
+
+    jours_depuis_contact = None
+
+    if derniere_action:
+        try:
+            jours_depuis_contact = int(
+                (
+                    _date_reference()
+                    - pd.Timestamp(derniere_action).normalize()
+                ).days
+            )
+        except Exception:
+            jours_depuis_contact = None
+
+    aujourd_hui = _date_reference()
+
+    touches_90j = 0
+    reponses = 0
+
+    for action in actions:
+
+        try:
+            date_action = pd.Timestamp(action["action_date"]).normalize()
+        except Exception:
+            continue
+
+        if (aujourd_hui - date_action).days <= 90:
+            touches_90j += 1
+
+        if action.get("result") == "Réponse positive":
+            reponses += 1
+
+    taux_reponse = (
+        round(100.0 * reponses / len(actions), 1)
+        if actions
+        else 0.0
+    )
+
+    part_ao = (
+        round(100.0 * float(score["total_tenders"]) / float(score["total_interactions"]), 1)
+        if float(score["total_interactions"]) > 0
+        else 0.0
+    )
+
+    rang = int(
+        (df["ca_estime_split"] > score["ca_estime_split"]).sum() + 1
+    )
+
+    variantes = sorted(
+        {str(v) for v in lignes["organisation"].tolist()}
+    )
+
+    return {
+        "identite": {
+            "organisation": score["organisation"],
+            "variantes": variantes,
+            "premiere_activite": _date_str(score["premiere_activite"]),
+            "derniere_activite": _date_str(score["derniere_activite"]),
+            "jours_inactivite": int(score["jours_depuis_pub"]),
+            "source": "realtime",
+            "fraicheur": str(_date_reference().date()),
+        },
+        "scoring": {
+            "rfm_score": int(score["rfm_score"]),
+            "recency_score": int(score["recency_score"]),
+            "frequency_score": int(score["frequency_score"]),
+            "monetary_score": int(score["monetary_score"]),
+            "segment": score["segment"],
+            "predicted_churn": int(score["predicted_churn"]),
+            "priority": score["priority"],
+            "action": score["action"],
+            "est_dormant": bool(score["est_dormant"]),
+            "est_perdu": bool(score["est_perdu"]),
+            "raisons": _reason_codes(score),
+        },
+        "valeur": {
+            "ca_estime": int(score["ca_estime_split"]),
+            "part_ao": part_ao,
+            "rang_portefeuille": rang,
+        },
+        "volumes": {
+            "total_jobs": int(score["total_jobs"]),
+            "total_tenders": int(score["total_tenders"]),
+            "total_interactions": int(score["total_interactions"]),
+        },
+        "relation": {
+            "derniere_action": derniere_action,
+            "jours_depuis_contact": jours_depuis_contact,
+            "touches_90j": touches_90j,
+            "taux_reponse": taux_reponse,
+            "prochaine_action": None,
+            "proprietaire": None,
+            "statut": "perdu" if bool(score["est_perdu"]) else "actif",
+        },
+        "crm": crm,
+        "insight": _build_insight(score),
+    }
