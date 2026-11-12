@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import DataTable from "react-data-table-component";
 import { motion } from "framer-motion";
+import InfoTooltip from "../../components/ui/InfoTooltip";
 import {
   formatFcfa,
   formatCompactFcfa,
@@ -44,6 +45,8 @@ interface ClientScoring {
   action: string;
   est_dormant: boolean;
   est_perdu: boolean;
+  est_ferme: boolean;
+  fermeture: string;
   raisons: string[];
 }
 
@@ -513,17 +516,21 @@ export default function ClientDetails() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`${PRIORITE_STYLE[scoring.priority] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
-            >
-              {scoring.priority}
-            </span>
+            {!scoring.est_ferme && (
+              <span
+                className={`${PRIORITE_STYLE[scoring.priority] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
+              >
+                {scoring.priority}
+              </span>
+            )}
 
-            <span
-              className={`${SEGMENT_STYLE[scoring.segment] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
-            >
-              {scoring.segment}
-            </span>
+            {!scoring.est_ferme && (
+              <span
+                className={`${SEGMENT_STYLE[scoring.segment] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
+              >
+                {scoring.segment}
+              </span>
+            )}
 
             {scoring.est_dormant && (
               <span className="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-sm font-semibold">
@@ -531,10 +538,16 @@ export default function ClientDetails() {
               </span>
             )}
 
-            {scoring.est_perdu && (
+            {scoring.est_perdu ? (
               <span className="bg-slate-200 text-slate-700 px-3 py-1 rounded-full text-sm font-semibold">
                 Compte perdu
               </span>
+            ) : (
+              scoring.est_ferme && (
+                <span className="bg-slate-800 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                  Fermé
+                </span>
+              )
             )}
 
             <span className="text-xs text-slate-400">
@@ -544,9 +557,22 @@ export default function ClientDetails() {
           </div>
         </div>
 
+        {scoring.est_ferme && crm.pertes.length === 0 && (
+          <div className="bg-slate-100 border border-slate-300 rounded-2xl p-4 text-slate-700">
+            <p className="font-semibold">Compte fermé</p>
+
+            <p className="text-sm mt-1">
+              {scoring.fermeture}. Aucune relance n'est programmée pour ce
+              compte ; la fiche reste consultable pour référence.
+            </p>
+          </div>
+        )}
+
         {crm.pertes.length > 0 && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-red-700">
-            <p className="font-semibold">Compte déclaré perdu</p>
+            <p className="font-semibold">
+              {scoring.est_ferme ? "Fermeture confirmée" : "Compte déclaré perdu"}
+            </p>
 
             <p className="text-sm mt-1">
               {formatDateFr(crm.pertes[0].loss_date)} —{" "}
@@ -558,12 +584,12 @@ export default function ClientDetails() {
         {/* KPIs d'activité + RFM */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Jobs</p>
+            <p className="text-sm text-slate-500">Offres d'emploi</p>
             <p className="text-3xl font-bold">{volumes.total_jobs}</p>
           </div>
 
           <div className="bg-white rounded-2xl p-5 shadow-sm">
-            <p className="text-sm text-slate-500">AO</p>
+            <p className="text-sm text-slate-500">Appels d'offres</p>
             <p className="text-3xl font-bold">{volumes.total_tenders}</p>
           </div>
 
@@ -575,7 +601,24 @@ export default function ClientDetails() {
           </div>
 
           <div className="bg-white rounded-2xl p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Score RFM</p>
+            <InfoTooltip
+              label="Comprendre le score RFM"
+              trigger={<span className="text-sm text-slate-500">Score RFM</span>}
+            >
+              <span className="block">
+                <b>R</b> — Récence : jours depuis la dernière publication
+              </span>
+              <span className="block">
+                <b>F</b> — Fréquence : nombre d'interactions
+              </span>
+              <span className="block">
+                <b>M</b> — Montant : valeur estimée en FCFA
+              </span>
+              <span className="mt-1 block text-slate-300">
+                Chaque axe est noté de 1 à 5, pour un total de 3 à 15. Plus le
+                score est haut, plus le compte est récent, actif et rentable.
+              </span>
+            </InfoTooltip>
             <p className="text-3xl font-bold">
               {scoring.rfm_score}
               <span className="text-base font-medium text-slate-400">

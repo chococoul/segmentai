@@ -474,3 +474,27 @@ Tant que SegmentAI n'a qu'une source, sa « santé du portefeuille » mesure la 
 9. Navigation complète avec état actif, sidebar mobile, layout route
 10. Coque Tailwind inspirée de DashLite, tokens, accessibilité
 11. Page d'accueil = file d'action ; brancher `client_reactivation_history`
+
+---
+
+## Règle de fermeture et tableau de bord (novembre 2026)
+
+**Règle métier retenue.** Une société qui n'a rien publié sur Malibaara depuis un an — et pour laquelle le robot n'a trouvé aucune publication ailleurs — est marquée **fermée**. C'est une règle de gestion, pas une preuve juridique : elle est donc affichée avec son motif, jamais présentée comme un fait.
+
+Deux statuts distincts, pour ne pas confondre déduction et preuve :
+
+| Champ | Sens | Source |
+|---|---|---|
+| `est_ferme_confirme` | fermeture documentée | `client_loss_history` ou `organisation_verification` (`result='ferme'`, `review='confirme'`) |
+| `est_ferme_auto` | silence ≥ 365 jours **et** aucune preuve d'activité ailleurs dans les 365 derniers jours | `client_score.SILENCE_FERMETURE_JOURS` |
+| `est_perdu` | historique de perte uniquement | `client_loss_history` |
+
+Une annonce récente retrouvée ailleurs (`parti_concurrent`, `publie_ailleurs_site`, `actif_ailleurs`, `annonce_trouvee`, hors preuve rejetée) **annule** la fermeture automatique : le compte n'est ni actif ici, ni fermé, il est « actif ailleurs » (3 comptes au 12/11/2026).
+
+MINUSMA est la première fermeture confirmée par un humain (`record_closures.py`, 12/11/2026, confiance 100). Elle sort des relances et des recommandations ; sa valeur historique reste visible dans `structural-losses`.
+
+**Conséquences sur les chiffres.** Le portefeuille compte 679 organisations, dont 60 actives, 125 à relancer (91–365 jours), 491 fermées et 3 actives ailleurs. Les comptes fermés sortent des dénominateurs de risque : le CA à risque tombe à 5,4 % et les « clients à risque » passent de 607 à 131. La segmentation et le risque de churn ne portent plus que sur les 188 comptes ouverts — sinon 491 comptes fermés écrasent les graphiques.
+
+**Une seule source par chiffre.** `/api/portfolio-health`, `/api/executive-insight` et `/api/risk-summary` lisent tous `build_client_scores` ; `/api/client-reactivation-realtime` applique la même borne (91–365 jours, fermetures exclues) pour que le KPI et la liste affichent le même nombre de comptes. Le flux courant (`/api/dashboard`) reste distinct : 63 publications portées par 35 organisations, à ne pas confondre avec les 679 organisations du portefeuille historique.
+
+**Interface.** Le tableau de bord a été réorganisé en quatre blocs : portefeuille (chiffre de tête + statuts), flux courant, résumé exécutif calculé, puis risque et santé. La barre latérale devient un tiroir sous 1024 px avec fermeture par Échap. Les libellés « Jobs »/« AO » sont remplacés par « Offres d'emploi »/« Appels d'offres », et les pourcentages sont écrits avec la virgule décimale française.

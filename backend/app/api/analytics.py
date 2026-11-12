@@ -484,114 +484,152 @@ def interaction_history():
         orient="records"
     )
 
-@router.get("/executive-insight")
-def executive_insight():
+def _fr_int(value: int | float) -> str:
+    """Sépare les milliers par une espace, comme en français."""
+    return f"{int(value):,}".replace(",", " ")
+
+
+def _fr_pct(value: float) -> str:
+    """Écrit un pourcentage avec la virgule décimale française."""
+    return str(value).replace(".", ",")
+
+
+def _trend_sentence() -> str | None:
+    """Compare les deux dernières années complètes, sans extrapoler l'année en cours."""
 
     query = """
     WITH jobs AS (
-
-        SELECT
-            EXTRACT(
-                YEAR FROM date_publication_date
-            ) AS annee,
-
-            COUNT(*) AS jobs
-
+        SELECT EXTRACT(YEAR FROM date_publication_date)::int AS annee,
+               COUNT(*) AS n
         FROM publications_archive
-
         WHERE date_publication_date IS NOT NULL
-
-        GROUP BY annee
-
+        GROUP BY 1
     ),
-
     tenders AS (
-
-        SELECT
-            EXTRACT(
-                YEAR FROM date_publication_date
-            ) AS annee,
-
-            COUNT(*) AS tenders
-
+        SELECT EXTRACT(YEAR FROM date_publication_date)::int AS annee,
+               COUNT(*) AS n
         FROM tenders_archive
-
         WHERE date_publication_date IS NOT NULL
-
-        GROUP BY annee
-
+        GROUP BY 1
     )
-
-    SELECT
-
-        COALESCE(
-            jobs.annee,
-            tenders.annee
-        ) AS annee,
-
-        COALESCE(
-            jobs.jobs,
-            0
-        ) AS jobs,
-
-        COALESCE(
-            tenders.tenders,
-            0
-        ) AS tenders
-
+    SELECT COALESCE(jobs.annee, tenders.annee) AS annee,
+           COALESCE(jobs.n, 0) AS jobs,
+           COALESCE(tenders.n, 0) AS tenders
     FROM jobs
-
-    FULL OUTER JOIN tenders
-
-    ON jobs.annee = tenders.annee
-
+    FULL OUTER JOIN tenders ON jobs.annee = tenders.annee
     ORDER BY annee
     """
 
-    df = pd.read_sql(
-        text(query),
-        engine
+    df = pd.read_sql(text(query), engine)
+
+    if df.empty:
+        return None
+
+    # Une année incomplète (celle en cours) ne se compare pas : on l'écarte.
+    df = df[df["annee"] < date.today().year].tail(2)
+
+    if len(df) < 2:
+        return None
+
+    precedent, dernier = df.iloc[0], df.iloc[1]
+    ecart = int(dernier["tenders"]) - int(precedent["tenders"])
+
+    if ecart > 0:
+        tendance = f"Les appels d'offres progressent (+{ecart})."
+    elif ecart < 0:
+        tendance = f"Les appels d'offres reculent ({ecart})."
+    else:
+        tendance = "Les appels d'offres sont stables."
+
+    return (
+        f"En {int(dernier['annee'])}, la plateforme comptait "
+        f"{_fr_int(dernier['jobs'])} offres d'emploi et "
+        f"{_fr_int(dernier['tenders'])} appels d'offres, contre "
+        f"{_fr_int(precedent['jobs'])} et {_fr_int(precedent['tenders'])} "
+        f"en {int(precedent['annee'])}. {tendance}"
     )
 
-    df["total"] = (
-        df["jobs"] +
-        df["tenders"]
-    )
-    total_interactions = int(
-        df["total"].sum()
-    )
-    organisations = pd.read_sql(
-        text("""
-            SELECT COUNT(*)
-            AS total
-            FROM client_interactions
-        """),
-        engine
-    ).iloc[0]["total"]
-    best_year = int(
-        df.loc[
-            df["total"].idxmax(),
-            "annee"
-        ]
+
+@router.get("/executive-insight")
+def executive_insight():
+    """Résumé exécutif calculé, jamais rédigé à l'avance.
+
+    L'ancien texte affirmait « les appels d'offres ont fortement progressé
+    depuis 2022 » sans le mesurer, et comptait 678 organisations (archive)
+    quand le portefeuille en affiche 679. Chaque phrase est désormais dérivée
+    des données ; une tendance n'est annoncée que si elle est vérifiée.
+    """
+
+    df = build_client_scores("realtime")
+    counts = type_counts()
+    organisations = organisation_rows()
+    secteurs = secteur_rows()
+    villes = ville_rows()
+    metrics = business_metrics()
+
+    total = int(len(df))
+    jours = df["jours_depuis_pub"]
+
+    if total:
+        actifs = int((jours <= 90).sum())
+        relancer = int(((jours > 90) & (jours <= 365)).sum())
+        fermes = int(df["est_ferme"].sum())
+        ailleurs = int(((jours > 365) & (~df["est_ferme"])).sum())
+    else:
+        actifs = relancer = fermes = ailleurs = 0
+
+    publications = counts["offres_emploi"] + counts["appels_offre"]
+    part_ao = (
+        round(100 * counts["appels_offre"] / publications, 1)
+        if publications
+        else 0.0
     )
 
-    best_total = int(
-        df["total"].max()
-    )
+    phrases = []
 
-    insight = (
-        f"L'année {best_year} représente le pic historique "
-        f"d'activité avec {best_total} interactions. "
-        f"L'écosystème compte actuellement "
-        f"{organisations} organisations "
-        f"pour {total_interactions} interactions historiques. "
-        f"Les appels d'offres ont fortement progressé depuis 2022 "
-        f"tandis que les offres d'emploi demeurent le principal "
-        f"moteur d'activité de la plateforme."
+    portefeuille = (
+        f"Portefeuille : {total} organisations suivies, dont {actifs} actives "
+        f"(moins de 90 jours), {relancer} à relancer (91 à 365 jours) et "
+        f"{fermes} fermées (aucune publication depuis 12 mois)."
     )
+    if ailleurs:
+        portefeuille += (
+            f" {ailleurs} publient ailleurs sans avoir repris ici."
+        )
+    phrases.append(portefeuille)
+
+    if publications:
+        ca = _fr_int(metrics["ca_ht"])
+        phrases.append(
+            f"Flux courant : {publications} publications — "
+            f"{counts['appels_offre']} appels d'offres ({_fr_pct(part_ao)} %) et "
+            f"{counts['offres_emploi']} offres d'emploi — portées par "
+            f"{len(organisations)} organisations, soit {ca} FCFA HT."
+        )
+
+    if secteurs and villes:
+        phrases.append(
+            f"Le secteur le plus actif est {secteurs[0]['secteur']} "
+            f"({secteurs[0]['total']} publications) et la ville, "
+            f"{villes[0]['ville']} ({villes[0]['total']})."
+        )
+
+    tendance = _trend_sentence()
+    if tendance:
+        phrases.append(tendance)
 
     return {
-        "insight": insight
+        "insight": " ".join(phrases),
+        "chiffres": {
+            "organisations": total,
+            "actifs": actifs,
+            "a_relancer": relancer,
+            "fermes": fermes,
+            "publications": int(publications),
+            "appels_offres": int(counts["appels_offre"]),
+            "offres_emploi": int(counts["offres_emploi"]),
+            "ca_ht": int(metrics["ca_ht"]),
+        },
     }
 
 
@@ -958,8 +996,18 @@ def client_reactivation_realtime():
             WHEN score_reactivation >= 40 THEN 'Campagne email'
             ELSE 'Surveillance'
         END AS action
-    FROM client_reactivation_realtime
-    WHERE jours_inactivite >= 90
+    FROM client_reactivation_realtime c
+    WHERE c.jours_inactivite > 90
+      -- Au-delà de 12 mois sans publication, le compte est fermé (règle
+      -- client) : le proposer en relance serait une fausse opportunité.
+      AND c.jours_inactivite <= 365
+      AND NOT EXISTS (
+          SELECT 1
+          FROM organisation_verification v
+          WHERE lower(trim(v.organisation)) = lower(trim(c.organisation))
+            AND v.review = 'confirme'
+            AND v.result = 'ferme'
+      )
     ORDER BY score_reactivation DESC
     LIMIT 300
     """
@@ -1042,60 +1090,68 @@ def dashboard():
 def portfolio_health():
     """Santé d'activité du portefeuille suivi.
 
-    Une seule source : `client_reactivation_realtime`, la vue qui porte déjà
-    `jours_inactivite` et `score_reactivation` pour toutes les organisations.
+    Une seule source de vérité : le scoring (`build_client_scores`), qui porte
+    la règle de fermeture. Lire la vue brute comptait 493 « dormants » dont
+    MINUSMA, fermée depuis 2023, en tête des relances.
     """
 
-    query = """
-    SELECT
-        COUNT(*) AS organisations,
-        COUNT(*) FILTER (
-            WHERE CURRENT_DATE - derniere_activite <= 90
-        ) AS actifs,
-        COUNT(*) FILTER (
-            WHERE CURRENT_DATE - derniere_activite > 90
-              AND CURRENT_DATE - derniere_activite <= 365
-        ) AS a_relancer,
-        COUNT(*) FILTER (
-            WHERE CURRENT_DATE - derniere_activite > 365
-        ) AS dormants,
-        COALESCE(SUM(total_interactions) FILTER (
-            WHERE CURRENT_DATE - derniere_activite > 365
-        ), 0) AS interactions_dormantes,
-        MAX(derniere_activite) AS derniere_activite
-    FROM client_reactivation_realtime
-    """
+    df = build_client_scores("realtime")
 
-    with engine.connect() as conn:
+    if df.empty:
+        return {
+            "organisations": 0,
+            "activite": {
+                "actifs": 0,
+                "a_relancer": 0,
+                "fermes": 0,
+                "actifs_ailleurs": 0,
+            },
+            "interactions_fermees": 0,
+            "derniere_activite": None,
+            "prochaine_relance": None,
+        }
 
-        row = conn.execute(text(query)).mappings().one()
+    jours = df["jours_depuis_pub"]
 
-        next_action = conn.execute(
-            text(
-                """
-                SELECT
-                    organisation,
-                    score_reactivation,
-                    jours_inactivite,
-                    derniere_activite
-                FROM client_reactivation_realtime
-                WHERE jours_inactivite >= 90
-                ORDER BY score_reactivation DESC
-                LIMIT 1
-                """
-            )
-        ).mappings().first()
+    actifs = df[jours <= 90]
+    a_relancer = df[(jours > 90) & (jours <= 365)]
+    fermes = df[df["est_ferme"]]
+    # Silencieux ici, mais une annonce récente a été retrouvée ailleurs : ni
+    # actif sur Malibaara, ni fermé. On le dit au lieu de le ranger de force.
+    actifs_ailleurs = df[(jours > 365) & (~df["est_ferme"])]
+
+    ouverts = df[(~df["est_ferme"]) & (~df["est_perdu"]) & (jours >= 90)]
+    ouverts = ouverts.sort_values(
+        ["est_dormant", "predicted_churn", "ca_estime_split"],
+        ascending=[False, False, False],
+    )
+
+    prochaine = None
+    if not ouverts.empty:
+        top = ouverts.iloc[0]
+        prochaine = {
+            "organisation": top["organisation"],
+            "priority": top["priority"],
+            "jours_inactivite": int(top["jours_depuis_pub"]),
+            "derniere_activite": str(pd.Timestamp(top["derniere_activite"]).date()),
+            "ca_estime": int(top["ca_estime_split"]),
+        }
 
     return {
-        "organisations": int(row["organisations"]),
+        "organisations": int(len(df)),
         "activite": {
-            "actifs": int(row["actifs"]),
-            "a_relancer": int(row["a_relancer"]),
-            "dormants": int(row["dormants"]),
+            "actifs": int(len(actifs)),
+            "a_relancer": int(len(a_relancer)),
+            "fermes": int(len(fermes)),
+            "actifs_ailleurs": int(len(actifs_ailleurs)),
         },
-        "interactions_dormantes": int(row["interactions_dormantes"]),
-        "derniere_activite": row["derniere_activite"],
-        "prochaine_relance": dict(next_action) if next_action else None,
+        "interactions_fermees": int(fermes["total_interactions"].sum()),
+        "derniere_activite": (
+            str(pd.Timestamp(df["derniere_activite"].max()).date())
+            if df["derniere_activite"].notna().any()
+            else None
+        ),
+        "prochaine_relance": prochaine,
     }
 
 

@@ -19,44 +19,55 @@ const CARD_STYLES = {
   slate: "bg-slate-50 border-slate-200 text-slate-700",
 } as const;
 
+/** Les part de CA arrivent en flottant : on les écrit à la française. */
+function formatPct(value: number): string {
+  return `${String(value).replace(".", ",")} %`;
+}
+
 export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
   if (!summary) {
     return null;
   }
 
+  // Deux fermetures cohabitent : celle déduite du silence (règle 12 mois) et
+  // celle confirmée humainement. Le total affiché est la somme des deux, mais
+  // le détail les sépare — une preuve n'est pas une déduction.
+  const fermes = summary.clients_fermes + summary.clients_perdus;
+  const caFerme = summary.ca_ferme + summary.ca_perdu;
+
   const cards = [
     {
       title: "Valeur à risque",
       value: formatCompactFcfa(summary.ca_risque),
-      detail: `${summary.clients_risque} clients · ${summary.part_ca_risque} % du CA`,
+      detail: `${summary.clients_risque} clients · ${formatPct(summary.part_ca_risque)} du CA`,
       icon: AlertTriangle,
       color: "red" as const,
     },
     {
       title: "Grands comptes dormants",
       value: summary.clients_dormants,
-      detail: `${formatCompactFcfa(summary.ca_dormant)} · ${summary.part_ca_dormant} % du CA`,
+      detail: `${formatCompactFcfa(summary.ca_dormant)} · ${formatPct(summary.part_ca_dormant)} du CA`,
       icon: Building2,
       color: "orange" as const,
     },
     {
-      title: "Attrition installée",
+      title: "Dormants depuis 6 mois",
       value: summary.dormants_180_plus,
-      detail: `dont ${summary.dormants_90_179} en décrochage récent`,
+      detail: `sur ${summary.clients_dormants} dormants · ${summary.dormants_90_179} entre 90 et 179 j`,
       icon: Clock,
       color: "amber" as const,
     },
     {
-      title: "Pertes structurelles",
-      value: summary.clients_perdus,
-      detail: `${formatCompactFcfa(summary.ca_perdu)} sortis du pipeline`,
+      title: "Comptes fermés",
+      value: fermes,
+      detail: `${formatCompactFcfa(caFerme)} historiques · ${summary.clients_perdus} confirmé${summary.clients_perdus > 1 ? "s" : ""}`,
       icon: ShieldOff,
       color: "slate" as const,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-8">
       {cards.map((card) => {
         const Icon = card.icon;
 
@@ -65,12 +76,12 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
             key={card.title}
             className={`rounded-2xl border p-5 ${CARD_STYLES[card.color]}`}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="font-semibold">{card.title}</h3>
-              <Icon size={20} />
+              <Icon size={20} aria-hidden="true" />
             </div>
 
-            <p className="text-3xl font-bold mt-3">{card.value}</p>
+            <p className="text-3xl font-bold mt-3 tabular-nums">{card.value}</p>
 
             <p className="text-sm mt-1 opacity-80">{card.detail}</p>
           </div>

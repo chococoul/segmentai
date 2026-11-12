@@ -5,7 +5,7 @@ import re
 
 from app.database import engine
 from app.services.organisation_identity import canonical_name
-from app.services import tender_titles
+from app.services import job_titles, tender_titles
 
 
 def run_sync_jobs():
@@ -155,6 +155,11 @@ def run_sync():
     # synchronisation reperdrait les 40 intitulés récupérés depuis l'API.
     titles = tender_titles.backfill(apply=True)
 
+    # Même logique pour les offres d'emploi : `Jobs/list` porte le titre, le
+    # fichier de synchronisation non. Sans ce rattrapage, une synchro
+    # reblanchirait les intitulés à chaque passage.
+    job_titles_report = job_titles.backfill(apply=True)
+
     total = jobs_count + tenders_count
 
     with engine.begin() as conn:
@@ -183,5 +188,6 @@ def run_sync():
         "jobs": jobs_count,
         "tenders": tenders_count,
         "titles_filled": titles["filled"],
+        "job_titles_filled": job_titles_report["filled"],
         "total": total
     }

@@ -10,6 +10,19 @@ INACTIVITE_PLAFOND_JOURS = 180
 DORMANT_RFM_MIN = 9
 DORMANT_INACTIVITE_MIN = 90
 
+# Règle de fermeture demandée par le client : un compte sans publication depuis
+# 12 mois, et sans trace d'activité ailleurs, est considéré comme fermé. C'est
+# une règle de gestion — d'où le motif affiché à côté du statut — pas un acte
+# juridique. Une preuve d'activité ailleurs annule la fermeture.
+SILENCE_FERMETURE_JOURS = 365
+
+RESULTATS_ACTIVITE_AILLEURS = (
+    "parti_concurrent",
+    "publie_ailleurs_site",
+    "actif_ailleurs",
+    "annonce_trouvee",
+)
+
 # Sources d'activité autorisées. La récence est calculée par défaut sur la vue
 # temps réel, qui inclut les snapshots courants (jobs + appels d'offres).
 SOURCES_ACTIVITE = {
@@ -148,6 +161,71 @@ def _load_loss_keys():
     return set(losses["cle"].dropna())
 
 
+def _load_closed_keys():
+    """Fermetures confirmées : perte documentée ou preuve `ferme` validée."""
+
+    keys = set(_load_loss_keys())
+
+    try:
+        rows = pd.read_sql(
+            text("""
+            SELECT lower(trim(organisation)) AS cle
+            FROM organisation_verification
+            WHERE review = 'confirme' AND result = 'ferme'
+            """),
+            engine
+        )
+    except Exception:
+        return keys
+
+    return keys | set(rows["cle"].dropna())
+
+
+def _load_activity_evidence_keys():
+    """Organisations vues publiant ailleurs récemment.
+
+    Une seule annonce retrouvée ailleurs suffit à annuler la fermeture : sans
+    cette preuve, `SILENCE_FERMETURE_JOURS` conclurait « fermé » à tort.
+    """
+
+    try:
+        rows = pd.read_sql(
+            text("""
+            SELECT lower(trim(organisation)) AS cle
+            FROM organisation_verification
+            WHERE review <> 'rejete'
+              AND result = ANY(:resultats)
+              AND COALESCE(published_on, checked_on)
+                  >= CURRENT_DATE - :jours
+            """),
+            engine,
+            params={
+                "resultats": list(RESULTATS_ACTIVITE_AILLEURS),
+                "jours": SILENCE_FERMETURE_JOURS,
+            },
+        )
+    except Exception:
+        return set()
+
+    return set(rows["cle"].dropna())
+
+
+def _closure_reason(row):
+    """Motif lisible de la fermeture, vide si le compte est ouvert."""
+
+    if bool(row["est_ferme_confirme"]):
+        return "Fermeture confirmée (perte documentée ou preuve validée)"
+
+    if bool(row["est_ferme_auto"]):
+        return (
+            "Aucune publication depuis 12 mois, "
+            "aucune activité trouvée ailleurs"
+        )
+
+    return ""
+
+
+
 def _score_frame(clients, source="realtime"):
     """Applique le scoring à un DataFrame d'activité déjà chargé.
 
@@ -176,6 +254,29 @@ def _score_frame(clients, source="realtime"):
         clients["jours_depuis_pub"]
         .fillna(9999)
         .astype(int)
+    )
+
+    # Clé de rapprochement tolérante (casse et espaces) : elle sert au scoring,
+    # aux preuves de veille et à la fiche client.
+    clients["cle"] = (
+        clients["organisation"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+    )
+
+    # Fermeture : preuve confirmée, ou règle 12 mois sans activité ailleurs.
+    clients["est_ferme_confirme"] = clients["cle"].isin(_load_closed_keys())
+    clients["activite_ailleurs"] = clients["cle"].isin(
+        _load_activity_evidence_keys()
+    )
+    clients["est_ferme_auto"] = (
+        (clients["jours_depuis_pub"] >= SILENCE_FERMETURE_JOURS)
+        & (~clients["activite_ailleurs"])
+        & (~clients["est_ferme_confirme"])
+    )
+    clients["est_ferme"] = (
+        clients["est_ferme_confirme"] | clients["est_ferme_auto"]
     )
 
     # =====================
@@ -280,12 +381,16 @@ def _score_frame(clients, source="realtime"):
     )
 
     # Grand compte dormant : forte valeur (RFM >= 9) ET silence >= 90 jours.
-    # C'est le segment que le scoring RFM seul ne remonte pas.
+    # C'est le segment que le scoring RFM seul ne remonte pas. Un compte fermé
+    # n'est pas une cible de relance, même s'il a beaucoup publié par le passé.
     clients["est_dormant"] = (
         (clients["rfm_score"] >= DORMANT_RFM_MIN)
         & (clients["jours_depuis_pub"] >= DORMANT_INACTIVITE_MIN)
         & (~clients["est_perdu"])
+        & (~clients["est_ferme"])
     )
+
+    clients["fermeture"] = clients.apply(_closure_reason, axis=1)
 
     clients["priority"] = (
         clients["predicted_churn"]
@@ -308,14 +413,6 @@ def _score_frame(clients, source="realtime"):
 
     clients["source_activite"] = source
 
-    # Clé de rapprochement tolérante (casse et espaces) pour la fiche client.
-    clients["cle"] = (
-        clients["organisation"]
-        .astype(str)
-        .str.strip()
-        .str.lower()
-    )
-
     return clients
 
 
@@ -333,7 +430,7 @@ def get_recommendations(source="realtime"):
         return []
 
     return (
-        df[~df["est_perdu"]][
+        df[(~df["est_perdu"]) & (~df["est_ferme"])][
             [
                 "organisation",
                 "rfm_score",
@@ -375,6 +472,8 @@ def get_client_scores(source="realtime"):
                 "ca_estime_split",
                 "est_dormant",
                 "est_perdu",
+                "est_ferme",
+                "fermeture",
                 "source_activite"
             ]
         ]
@@ -386,6 +485,17 @@ def get_client_scores(source="realtime"):
     )
 
 
+def _open_clients(df):
+    """Portefeuille encore ouvert : on écarte les comptes perdus ou fermés.
+
+    Sans ce filtre, les 491 comptes fermés écrasent les graphiques de
+    segmentation et de risque : « À reconquérir » afficherait 503 comptes alors
+    que seuls 188 sont réellement actionnables.
+    """
+
+    return df[(~df["est_perdu"]) & (~df["est_ferme"])]
+
+
 def get_segments(source="realtime"):
 
     df = build_client_scores(source)
@@ -394,7 +504,8 @@ def get_segments(source="realtime"):
         return []
 
     return (
-        df.groupby("segment")
+        _open_clients(df)
+        .groupby("segment")
         .size()
         .reset_index(name="total")
         .to_dict(orient="records")
@@ -418,6 +529,7 @@ def get_risks(source="realtime"):
 
         return "Élevé"
 
+    df = _open_clients(df)
     df["risk"] = df["segment"].apply(risk)
 
     return (
@@ -458,7 +570,7 @@ def get_alerts(source="realtime"):
     df.loc[df["est_dormant"], "alert_level"] = "Critique"
 
     return (
-        df[~df["est_perdu"]][
+        df[(~df["est_perdu"]) & (~df["est_ferme"])][
             [
                 "organisation",
                 "predicted_churn",
@@ -525,21 +637,29 @@ def get_risk_summary(source="realtime"):
             "dormants_180_plus": 0,
             "clients_perdus": 0,
             "ca_perdu": 0,
+            "clients_fermes": 0,
+            "ca_ferme": 0,
             "source_activite": source,
             "date_reference": str(_date_reference().date()),
         }
 
     total_ca = float(df["ca_estime_split"].sum())
+
+    # Un compte fermé n'est ni « à risque » ni une cible : il sort des deux
+    # dénominateurs, sinon les 493 comptes silencieux écrasent tout.
+    ouverts = df[(~df["est_perdu"]) & (~df["est_ferme"])]
     ca_risque = float(
-        df.loc[
-            (df["rfm_score"] <= 8) & (~df["est_perdu"]),
+        ouverts.loc[
+            ouverts["rfm_score"] <= 8,
             "ca_estime_split"
         ].sum()
     )
     dormant = df[df["est_dormant"]]
     ca_dormant = float(dormant["ca_estime_split"].sum())
-    perdus = df[df["est_perdu"]]
+    perdus = df[df["est_ferme_confirme"]]
     ca_perdu = float(perdus["ca_estime_split"].sum())
+    fermes = df[df["est_ferme_auto"]]
+    ca_ferme = float(fermes["ca_estime_split"].sum())
 
     def pct(value, total):
         if total <= 0:
@@ -550,7 +670,7 @@ def get_risk_summary(source="realtime"):
         "clients_total": int(len(df)),
         "ca_total_estime": int(round(total_ca)),
         "clients_risque": int(
-            ((df["rfm_score"] <= 8) & (~df["est_perdu"])).sum()
+            (ouverts["rfm_score"] <= 8).sum()
         ),
         "ca_risque": int(round(ca_risque)),
         "part_ca_risque": pct(ca_risque, total_ca),
@@ -565,18 +685,35 @@ def get_risk_summary(source="realtime"):
         ),
         "clients_perdus": int(len(perdus)),
         "ca_perdu": int(round(ca_perdu)),
+        "clients_fermes": int(len(fermes)),
+        "ca_ferme": int(round(ca_ferme)),
         "source_activite": source,
         "date_reference": str(_date_reference().date()),
     }
 
 
 def get_structural_losses(source="realtime"):
-    """Organisations déclarées perdues, avec leur valeur historique estimée."""
+    """Comptes sortis du pipeline, avec leur valeur historique estimée.
+
+    Deux sources : la perte documentée à la main (`client_loss_history`) et la
+    fermeture validée dans les preuves de veille (`organisation_verification`,
+    résultat `ferme`). MINUSMA en est le premier cas.
+    """
 
     pertes = pd.read_sql(
         text("""
         SELECT id, organisation, loss_date, reason
         FROM client_loss_history
+
+        UNION ALL
+
+        SELECT -id AS id,
+               organisation,
+               COALESCE(published_on, checked_on) AS loss_date,
+               COALESCE(notes, 'Fermeture confirmée') AS reason
+        FROM organisation_verification
+        WHERE review = 'confirme' AND result = 'ferme'
+
         ORDER BY loss_date DESC
         """),
         engine
@@ -584,6 +721,10 @@ def get_structural_losses(source="realtime"):
 
     if pertes.empty:
         return []
+
+    # Une organisation peut être à la fois dans l'historique de perte et dans
+    # les preuves : on ne l'affiche qu'une fois, avec le motif le plus récent.
+    pertes = pertes.drop_duplicates(subset=["organisation"], keep="first")
 
     df = build_client_scores(source)
 
@@ -699,12 +840,30 @@ def _reason_codes(row):
     if bool(row["est_perdu"]):
         raisons.append("Compte déclaré perdu : sorti des relances")
 
+    if bool(row["est_ferme"]):
+        raisons.append(f"Compte fermé : {row['fermeture']}")
+
     return raisons
 
 
 def _build_insight(row):
 
-    if bool(row["est_perdu"]):
+    if bool(row["est_ferme"]):
+        constat = (
+            f"{row['organisation']} est considéré comme fermé. "
+            f"Motif : {str(row['fermeture']).lower()}."
+        )
+        cause = (
+            f"Dernière publication il y a {int(row['jours_depuis_pub'])} jours ; "
+            f"{int(row['total_interactions'])} interactions historiques."
+        )
+        recommandation = (
+            "Ne pas relancer ; conserver la fiche pour référence, "
+            "ou vérifier une reprise d'activité."
+        )
+        confiance = "Élevée" if bool(row["est_ferme_confirme"]) else "Moyenne"
+
+    elif bool(row["est_perdu"]):
         constat = (
             f"{row['organisation']} est déclaré perdu. "
             f"Le compte totalise {int(row['total_interactions'])} interactions."
@@ -780,6 +939,16 @@ def _load_client_crm(cle):
             SELECT loss_date, reason
             FROM client_loss_history
             WHERE lower(trim(organisation)) = :cle
+
+            UNION ALL
+
+            SELECT COALESCE(published_on, checked_on) AS loss_date,
+                   COALESCE(notes, 'Fermeture confirmée') AS reason
+            FROM organisation_verification
+            WHERE lower(trim(organisation)) = :cle
+              AND review = 'confirme'
+              AND result = 'ferme'
+
             ORDER BY loss_date DESC
             LIMIT 50
         """,
@@ -925,6 +1094,8 @@ def get_client_360(organisation):
             "action": score["action"],
             "est_dormant": bool(score["est_dormant"]),
             "est_perdu": bool(score["est_perdu"]),
+            "est_ferme": bool(score["est_ferme"]),
+            "fermeture": score["fermeture"],
             "raisons": _reason_codes(score),
         },
         "valeur": {
@@ -944,7 +1115,13 @@ def get_client_360(organisation):
             "taux_reponse": taux_reponse,
             "prochaine_action": None,
             "proprietaire": None,
-            "statut": "perdu" if bool(score["est_perdu"]) else "actif",
+            "statut": (
+                "ferme"
+                if bool(score["est_ferme"])
+                else "perdu"
+                if bool(score["est_perdu"])
+                else "actif"
+            ),
         },
         "crm": crm,
         "insight": _build_insight(score),

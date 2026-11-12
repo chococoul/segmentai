@@ -11,6 +11,8 @@ export interface RiskSummary {
   dormants_180_plus: number;
   clients_perdus: number;
   ca_perdu: number;
+  clients_fermes: number;
+  ca_ferme: number;
   source_activite: string;
   date_reference: string;
 }
