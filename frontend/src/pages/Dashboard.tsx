@@ -56,6 +56,8 @@ interface RecommendationItem {
   segment: string;
   priority: string;
   action: string;
+  jours_depuis_pub: number;
+  est_dormant: boolean;
 }
 
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444"];
@@ -143,8 +145,20 @@ export default function Dashboard() {
     (r) => r.segment !== "VIP" && r.priority !== "Critique" && r.rfm_score >= 4,
   ).length;
 
-  const highRiskClients = recommendations.filter(
-    (r) => r.predicted_churn >= 80,
+  // `predicted_churn` est un palier heuristique (5/25/70/90), pas une
+  // probabilité : 90 signifie « inactif depuis 180 jours ou plus », ou
+  // « RFM très faible ». On sépare donc le silence déjà constaté du risque
+  // réel, qui ne concerne que les comptes encore actifs.
+  const silentClients = recommendations.filter(
+    (r) => r.jours_depuis_pub >= 180,
+  ).length;
+
+  const silentOverYear = recommendations.filter(
+    (r) => r.jours_depuis_pub >= 365,
+  ).length;
+
+  const activeAtRisk = recommendations.filter(
+    (r) => r.jours_depuis_pub < 180 && r.predicted_churn >= 80,
   ).length;
 
   const handleSync = async () => {
@@ -355,13 +369,28 @@ export default function Dashboard() {
           d'éviter une perte d'engagement.
         </p>
       </div>
-      <div className="grid md:grid-cols-3 gap-4 mt-8">
+      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4 mt-8">
         <div className="bg-red-50 border border-red-200 rounded-2xl p-5">
-          <h3 className="font-bold text-red-700">🚨 Intervention immédiate</h3>
+          <h3 className="font-bold text-red-700">🚨 Déjà silencieux</h3>
 
-          <p className="text-3xl font-bold mt-3">{highRiskClients}</p>
+          <p className="text-3xl font-bold mt-3">{silentClients}</p>
 
-          <p>entreprises risquent de quitter la plateforme</p>
+          <p>
+            comptes sans activité depuis 6 mois ou plus, dont{" "}
+            <b>{silentOverYear}</b> depuis plus d'un an
+          </p>
+        </div>
+
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+          <h3 className="font-bold text-amber-700">
+            ⏳ Actifs mais à risque
+          </h3>
+
+          <p className="text-3xl font-bold mt-3">{activeAtRisk}</p>
+
+          <p>
+            comptes encore actifs ces 6 derniers mois, mais à volume faible
+          </p>
         </div>
 
         <div className="bg-green-50 border border-green-200 rounded-2xl p-5">
