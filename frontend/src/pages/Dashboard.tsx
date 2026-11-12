@@ -456,10 +456,14 @@ export default function Dashboard() {
           <Kpi
             tone="dark"
             icon={Building2}
-            label="Fermés"
-            value={activite?.fermes ?? "—"}
-            detail="sans publication depuis 12 mois"
-            hint="Aucune publication depuis 12 mois et aucune activité trouvée ailleurs, ou fermeture confirmée par une preuve humaine. Ces comptes sortent des relances."
+            label="Sans activité 12 mois"
+            value={riskSummary?.clients_fermes ?? activite?.fermes ?? "—"}
+            detail={
+              riskSummary
+                ? `à vérifier · ${riskSummary.clients_perdus} fermeture${riskSummary.clients_perdus > 1 ? "s" : ""} confirmée${riskSummary.clients_perdus > 1 ? "s" : ""}`
+                : "à vérifier, pas une preuve"
+            }
+            hint="Aucune publication depuis 12 mois et aucune activité trouvée ailleurs. C'est une déduction de silence : ces comptes sortent des relances mais restent à vérifier. Une fermeture confirmée par une preuve humaine est comptée à part."
           />
           <Kpi
             tone="dark"

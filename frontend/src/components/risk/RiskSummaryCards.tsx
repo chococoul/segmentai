@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   Building2,
@@ -31,12 +32,17 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
   }
 
   // Deux fermetures cohabitent : celle déduite du silence (règle 12 mois) et
-  // celle confirmée humainement. Le total affiché est la somme des deux, mais
-  // le détail les sépare — une preuve n'est pas une déduction.
-  const fermes = summary.clients_fermes + summary.clients_perdus;
-  const caFerme = summary.ca_ferme + summary.ca_perdu;
-
-  const cards = [
+  // celle confirmée humainement. La carte les sépare — une preuve n'est pas
+  // une déduction.
+  const cards: {
+    title: string;
+    value: string | number;
+    detail: string;
+    hint: string;
+    extra?: string;
+    icon: LucideIcon;
+    color: keyof typeof CARD_STYLES;
+  }[] = [
     {
       title: "Valeur à risque",
       value: formatCompactFcfa(summary.ca_risque),
@@ -62,10 +68,11 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       color: "amber" as const,
     },
     {
-      title: "Comptes fermés",
-      value: fermes,
-      detail: `${formatCompactFcfa(caFerme)} historiques · ${summary.clients_perdus} confirmé${summary.clients_perdus > 1 ? "s" : ""}`,
-      hint: `${summary.clients_fermes} comptes sans publication depuis 12 mois et sans activité trouvée ailleurs, plus ${summary.clients_perdus} fermeture(s) confirmée(s) par une preuve humaine. Ils sortent des relances.`,
+      title: "Sans activité 12 mois",
+      value: summary.clients_fermes,
+      detail: `${formatCompactFcfa(summary.ca_ferme)} historiques · à vérifier`,
+      hint: "Comptes sans publication depuis 12 mois et sans activité trouvée ailleurs. C'est une déduction de silence, pas une preuve de fermeture : ils sortent des relances, mais restent à vérifier.",
+      extra: `${summary.clients_perdus} fermeture${summary.clients_perdus > 1 ? "s" : ""} confirmée${summary.clients_perdus > 1 ? "s" : ""} par une preuve humaine · ${formatCompactFcfa(summary.ca_perdu)}`,
       icon: ShieldOff,
       color: "slate" as const,
     },
@@ -97,6 +104,12 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
             <p className="text-3xl font-bold mt-3 tabular-nums">{card.value}</p>
 
             <p className="text-sm mt-1 opacity-80">{card.detail}</p>
+
+            {card.extra && (
+              <p className="mt-3 border-t border-slate-300 pt-3 text-sm opacity-90">
+                {card.extra}
+              </p>
+            )}
           </div>
         );
       })}

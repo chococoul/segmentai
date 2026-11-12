@@ -33,7 +33,7 @@ const STATUS_LABEL: Record<ActivityKey, string> = {
   actifs: "Actifs",
   a_relancer: "À relancer",
   actifs_ailleurs: "Actifs ailleurs",
-  fermes: "Fermés",
+  fermes: "Sans activité 12 mois",
 };
 
 const STATUS_HINT: Record<ActivityKey, string> = {
@@ -154,7 +154,7 @@ export default function PortfolioHealth({
           <div
             className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
             role="img"
-            aria-label={`Actifs ${actifs}, à relancer ${a_relancer}, actifs ailleurs ${actifs_ailleurs}, fermés ${fermes}`}
+            aria-label={`Actifs ${actifs}, à relancer ${a_relancer}, actifs ailleurs ${actifs_ailleurs}, sans activité 12 mois ${fermes}`}
           >
             {STATUS_ORDER.map((key) => (
               <div
