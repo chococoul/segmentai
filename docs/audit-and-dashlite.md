@@ -33,13 +33,15 @@ Traité dans cette passe (vérifié : `tsc -b` propre, `eslint .` propre, `npm r
 | 2 | Secrets sortis du code vers `backend/.env` (git-ignoré) | **Fait** |
 | 2 bis | Rotation du mot de passe PostgreSQL | **Fait** — rôle dédié `segmentai_app`, `postgres` change de mot de passe, `pg_hba.conf` laissé en `scram-sha-256` |
 | 2 ter | Nettoyage de l'historique Git (`git filter-repo`) et force-push de `main` et `master` | **Fait** — 0 occurrence des deux secrets dans tous les objets Git |
-| 2 quater | **Clé API n8n** | **À faire par vous** — n8n ne permet pas de régénérer une clé via son API. Voir la procédure ci-dessous |
+| 2 quater | **Clé API n8n** | **Fait** — clé `SegmentAI Automations` tournée dans n8n (Settings → n8n API → Rotate), nouvelle valeur dans `backend/.env`. Vérifié : nouvelle clé 200, ancienne 401 |
 
 ### Limite de la protection des écritures
 
 `VITE_WRITE_API_KEY` est compilé dans le bundle JavaScript : toute personne qui charge l'application peut le lire dans les outils de développement. C'est un contrôle de **joignabilité** (un scan externe ou un autre poste ne peuvent plus écrire), pas une authentification. Pour un déploiement multi-utilisateurs il faut des comptes, une page de connexion et des sessions — le travail est chiffré (≈ 1 jour) et n'a pas été fait ici.
 
 ### Rotation de la clé n8n — procédure
+
+> **Fait le 12/11/2026.** n8n 2.42 propose une action **Rotate** sur la clé (Settings → n8n API → menu *Actions*) qui la révoque et en émet une nouvelle sous le même nom et les mêmes scopes. Nouvelle valeur dans `backend/.env` ; l'ancienne clé répond 401. La procédure ci-dessous reste valable pour une future rotation.
 
 1. Ouvrir n8n (`http://localhost:5678`), se connecter en administrateur.
 2. **Settings → n8n API** (ou *API Keys*), supprimer la clé existante, en créer une nouvelle.
