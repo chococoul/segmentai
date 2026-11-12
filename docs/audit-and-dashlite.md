@@ -192,7 +192,7 @@ Classes Pydantic redéfinies deux fois (`ReactivationAction` lignes 27 et 212 ; 
 - `LIMIT 300` codé en dur dans `/api/client-reactivation`.
 - `/api/trends` renvoie une ligne **par date de publication** (non borné).
 - Prix unitaires codés en dur dans `business_metrics()` (55 000 / 95 000 FCFA) → table de paramètres.
-- ~15 scripts `probe_*.py` / `explore_*.py` à la racine du backend : les 8 sondes `probe_*.py` sont archivées dans `backend/lab/` (lecture seule, non importées) ; le lot `churn_ai.py` / `explore_labels.py` reste à trancher.
+- ~15 scripts `probe_*.py` / `explore_*.py` à la racine du backend : l'ensemble est archivé dans `backend/lab/` (sondes `probe_*.py` et lot churn), hors du chemin d'exécution et non importé par l'API.
 - `.pyc` suivis par Git (visibles dans `git status`).
 - Aucun test automatisé (`pytest` absent) ; `docs/implementation-plan.md` le reconnaît : « Tests et validation → manuelle ».
 

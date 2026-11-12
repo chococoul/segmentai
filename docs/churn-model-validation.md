@@ -1,8 +1,8 @@
 # Modèle de churn supervisé — Rapport de validation
 
 > Phase expérimentale, 03/11/2026 — branche `feature/client360-p0`
-> Module : `backend/churn_ai.py` — Rapport exécutable : `backend/validate_churn_ia.py`
-> Artefact : `backend/churn_model_ia.pkl` (remplace l'usage de `churn_model.pkl`)
+> Module : `backend/lab/churn/churn_ai.py` — Rapport exécutable : `backend/lab/churn/validate_churn_ia.py`
+> Artefact : `backend/lab/churn/churn_model_ia.pkl` (expérimental, non branché dans l'API)
 
 ## Pourquoi un nouveau modèle
 
@@ -194,8 +194,8 @@ Exemples (03/11/2026) :
 
 ```bash
 cd backend
-.venv\Scripts\python.exe validate_churn_ia.py          # rapport complet + ré-entraînement
-.venv\Scripts\python.exe smoke_churn.py <organisation> # prédiction d'un compte
+.venv\Scripts\python.exe -m lab.churn.validate_churn_ia          # rapport complet + ré-entraînement
+.venv\Scripts\python.exe -m lab.churn.smoke_churn <organisation> # prédiction d'un compte
 ```
 
 ## Prochaine étape

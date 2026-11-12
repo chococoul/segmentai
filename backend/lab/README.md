@@ -38,7 +38,8 @@ depuis `backend/`.
 ## Portée
 
 Ces fichiers ne sont pas du code produit : ils ne sont ni testés, ni maintenus.
-Le lot churn lui-même (`churn_ai.py`, `validate_churn_ia.py`, `smoke_churn.py`,
-`churn_model_ia.pkl`) reste à la racine de `backend/` en attente de décision :
-il n'est pas branché dans l'API, qui utilise l'heuristique `churn_probability()`
-de `client_score.py`.
+Le lot churn (`churn_ai.py`, `validate_churn_ia.py`, `smoke_churn.py`,
+`explore_labels.py`, `cleanup_test_note.py` et l'artefact local
+`churn_model_ia.pkl`) est archivé dans `backend/lab/churn/`. Il n'est pas
+branché dans l'API, qui utilise l'heuristique `churn_probability()` de
+`client_score.py`.
