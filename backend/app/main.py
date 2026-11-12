@@ -1,12 +1,24 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.analytics import router as analytics_router
 from app.config import CORS_ORIGINS
 from app.security import WriteProtectionMiddleware
+from app.services.verification import ensure_table
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Idempotent : crée la table de veille si elle n'existe pas encore.
+    ensure_table()
+    yield
+
 
 app = FastAPI(
     title="Malibaara Insights API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(WriteProtectionMiddleware)

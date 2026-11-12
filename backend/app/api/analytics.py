@@ -9,6 +9,7 @@ from app.services.db_service import( load_db_data, load_tenders)
 from sqlalchemy import text
 from app.database import engine
 from app.services.sync_service import run_sync
+from app.services import verification
 from app.services.segmentation import (
     ACTIVE_MIN_PUBLICATIONS,
     PREMIUM_MIN_PUBLICATIONS,
@@ -1083,6 +1084,75 @@ def portfolio_health():
         "derniere_activite": row["derniere_activite"],
         "prochaine_relance": dict(next_action) if next_action else None,
     }
+
+
+@router.get("/verification-meta")
+def verification_meta():
+    """Valeurs acceptées pour une preuve de veille."""
+    return {
+        "sources": list(verification.SOURCES),
+        "results": list(verification.RESULTATS),
+    }
+
+
+@router.get("/verification-summary")
+def verification_summary(days: int = 30):
+    """Totaux + agrégat par jour, pour l'écran « preuves »."""
+    return {
+        "totals": verification.totals(),
+        "days": verification.daily_summary(days),
+    }
+
+
+@router.get("/verification-records")
+def verification_records(limit: int = 200):
+    return verification.list_records(limit=limit)
+
+
+class VerificationRecord(BaseModel):
+
+    organisation: str
+    source: str
+    result: str
+    confidence: int = 0
+    checked_on: Optional[date] = None
+    evidence_url: Optional[str] = None
+    notes: Optional[str] = None
+
+
+@router.post("/verification-records")
+def add_verification_record(payload: VerificationRecord):
+
+    if payload.source not in verification.SOURCES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Source inconnue : {payload.source}",
+        )
+
+    if payload.result not in verification.RESULTATS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Résultat inconnu : {payload.result}",
+        )
+
+    if not payload.organisation.strip():
+        raise HTTPException(status_code=422, detail="Organisation vide")
+
+    if not 0 <= payload.confidence <= 100:
+        raise HTTPException(
+            status_code=422,
+            detail="La confiance doit être comprise entre 0 et 100",
+        )
+
+    return verification.create_record(
+        organisation=payload.organisation,
+        source=payload.source,
+        result=payload.result,
+        confidence=payload.confidence,
+        checked_on=payload.checked_on,
+        evidence_url=payload.evidence_url,
+        notes=payload.notes,
+    )
 
 
 @router.get("/organisations")

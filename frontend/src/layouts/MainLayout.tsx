@@ -4,6 +4,7 @@ import {
   FileText,
   LayoutDashboard,
   RotateCcw,
+  ShieldCheck,
   Bot,
   Settings,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const navigation: { to: string; label: string; icon: LucideIcon; end?: boolean }
     { to: "/publications", label: "Publications", icon: FileText },
     { to: "/analytic", label: "Analytics", icon: BarChart3 },
     { to: "/reactivation-clients", label: "Réactivation", icon: RotateCcw },
+    { to: "/veille", label: "Preuves de veille", icon: ShieldCheck },
     { to: "/automations", label: "Automatisations", icon: Bot },
     { to: "/settings", label: "Paramètres", icon: Settings },
   ];

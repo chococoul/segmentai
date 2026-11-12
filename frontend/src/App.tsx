@@ -13,6 +13,7 @@ import Analytics from "./pages/Analytics";
 import Publications from "./pages/Publications";
 import ReactivationClients from "./pages/ReactivationClients";
 import ClientDetails from "./pages/clients/ClientDetails";
+import Verification from "./pages/Verification";
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
         <Route path="/automations" element={<Automations />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/reactivation-clients" element={<ReactivationClients />} />
+        <Route path="/veille" element={<Verification />} />
         <Route path="/clients/:organisation" element={<ClientDetails />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
