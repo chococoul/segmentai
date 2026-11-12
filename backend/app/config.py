@@ -49,7 +49,7 @@ N8N_API_KEY: str = os.getenv("N8N_API_KEY", "")
 CORS_ORIGINS: list[str] = _split_csv(
     os.getenv(
         "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "http://localhost:5180,http://127.0.0.1:5180",
     )
 )
 

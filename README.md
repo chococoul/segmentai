@@ -139,7 +139,7 @@ are imported as top-level modules.
 cd frontend
 npm install
 cp .env.example .env.local        # then set VITE_API_URL
-npm run dev                       # http://127.0.0.1:5173
+npm run dev                       # http://127.0.0.1:5180
 npm run build                     # type-check + production bundle in dist/
 ```
 
