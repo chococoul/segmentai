@@ -1,10 +1,12 @@
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
+  ArrowRight,
   Building2,
   Clock,
   ShieldOff,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import InfoTooltip from "../ui/InfoTooltip";
 import { formatCompactFcfa } from "./formatters";
@@ -40,6 +42,7 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
     detail: string;
     hint: string;
     extra?: string;
+    link?: string;
     icon: LucideIcon;
     color: keyof typeof CARD_STYLES;
   }[] = [
@@ -73,6 +76,7 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       detail: `${formatCompactFcfa(summary.ca_ferme)} historiques · à vérifier`,
       hint: "Comptes sans publication depuis 12 mois et sans activité trouvée ailleurs. C'est une déduction de silence, pas une preuve de fermeture : ils sortent des relances, mais restent à vérifier.",
       extra: `${summary.clients_perdus} fermeture${summary.clients_perdus > 1 ? "s" : ""} confirmée${summary.clients_perdus > 1 ? "s" : ""} par une preuve humaine · ${formatCompactFcfa(summary.ca_perdu)}`,
+      link: "/veille",
       icon: ShieldOff,
       color: "slate" as const,
     },
@@ -109,6 +113,16 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
               <p className="mt-3 border-t border-slate-300 pt-3 text-sm opacity-90">
                 {card.extra}
               </p>
+            )}
+
+            {card.link && (
+              <Link
+                to={card.link}
+                className="mt-2 inline-flex items-center gap-1 text-sm font-medium underline underline-offset-2 hover:opacity-80"
+              >
+                Vérifier ces comptes
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
             )}
           </div>
         );

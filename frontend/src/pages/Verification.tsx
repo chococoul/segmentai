@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import MainLayout from "../layouts/MainLayout";
 import { apiUrl } from "../lib/api";
+import VerificationQueue from "../components/verification/VerificationQueue";
 
 type Origin = "humain" | "robot";
 type Review = "propose" | "confirme" | "rejete";
@@ -331,6 +332,8 @@ export default function Verification() {
           {error}
         </div>
       )}
+
+      <VerificationQueue onSaved={load} />
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         <Kpi label="Preuves" value={totals.preuves} hint="confirmées" />

@@ -618,6 +618,129 @@ def get_dormant_key_accounts(source="realtime", limit=20):
     return dormant[COLONNES_DORMANT].to_dict(orient="records")
 
 
+def get_verification_queue(limit=50, offset=0, sample=None, seed=20261112):
+    """Comptes fermés par la règle 12 mois, à vérifier par un humain.
+
+    La file n'invente aucun état : elle lit `est_ferme_auto` et sort dès qu'une
+    preuve humaine confirme une activité ou une fermeture. Un compte vérifié
+    « rien trouvé » reste dans la file, avec la date de la tentative.
+    """
+
+    df = build_client_scores()
+
+    if df.empty:
+        return {
+            "total": 0,
+            "total_ca": 0,
+            "suivis": 0,
+            "rows": [],
+            "limit": limit,
+            "offset": offset,
+            "has_more": False,
+            "sample": sample,
+            "seed": seed,
+        }
+
+    queue = df[df["est_ferme_auto"]].copy()
+
+    try:
+        attempts = pd.read_sql(
+            text(
+                """
+                SELECT lower(trim(organisation)) AS cle,
+                       checked_on,
+                       source,
+                       result
+                FROM organisation_verification
+                WHERE origin = 'humain'
+                  AND review = 'confirme'
+                """
+            ),
+            engine,
+        )
+    except Exception:
+        attempts = pd.DataFrame()
+
+    if not attempts.empty:
+        counts = (
+            attempts.groupby("cle").size().rename("tentatives")
+        )
+        latest = (
+            attempts.sort_values("checked_on")
+            .groupby("cle")
+            .tail(1)
+            .set_index("cle")[["checked_on", "source", "result"]]
+            .rename(
+                columns={
+                    "checked_on": "verifie_le",
+                    "source": "verifie_source",
+                    "result": "verifie_resultat",
+                }
+            )
+        )
+        queue = queue.merge(counts, left_on="cle", right_index=True, how="left")
+        queue = queue.merge(latest, left_on="cle", right_index=True, how="left")
+    else:
+        queue["tentatives"] = 0
+        for column in ("verifie_le", "verifie_source", "verifie_resultat"):
+            queue[column] = None
+
+    queue["tentatives"] = queue["tentatives"].fillna(0).astype(int)
+
+    total = int(len(queue))
+    total_ca = float(queue["ca_estime_split"].sum())
+    suivis = int((queue["tentatives"] > 0).sum())
+
+    if sample:
+        size = max(1, min(int(sample), total))
+        queue = queue.sample(n=size, random_state=seed)
+
+    # Les plus gros enjeux d'abord ; un échantillon se lit par ordre alphabétique.
+    if sample:
+        queue = queue.sort_values("organisation")
+    else:
+        queue = queue.sort_values("ca_estime_split", ascending=False)
+
+    page = queue.iloc[offset:offset + limit]
+
+    def day(value):
+        if value is None or pd.isna(value):
+            return None
+        return str(value)[:10]
+
+    rows = [
+        {
+            "organisation": row["organisation"],
+            "jours_silence": int(row["jours_depuis_pub"]),
+            "derniere_publication": day(row["derniere_activite"]),
+            "ca_estime": float(row["ca_estime_split"]),
+            "tentatives": int(row["tentatives"]),
+            "derniere_verification": (
+                {
+                    "date": day(row["verifie_le"]),
+                    "source": row["verifie_source"],
+                    "resultat": row["verifie_resultat"],
+                }
+                if row["tentatives"] > 0
+                else None
+            ),
+        }
+        for _, row in page.iterrows()
+    ]
+
+    return {
+        "total": total,
+        "total_ca": total_ca,
+        "suivis": suivis,
+        "rows": rows,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(rows) < total,
+        "sample": sample,
+        "seed": seed,
+    }
+
+
 def get_risk_summary(source="realtime"):
     """Agrégats pour les widgets de pilotage du risque."""
 

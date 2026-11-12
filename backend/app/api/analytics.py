@@ -35,6 +35,7 @@ from client_score import (
     get_dormant_key_accounts,
     get_risk_summary,
     get_structural_losses,
+    get_verification_queue,
     get_client_360
 )
 from client_score import build_client_scores
@@ -1153,6 +1154,35 @@ def portfolio_health():
         ),
         "prochaine_relance": prochaine,
     }
+
+
+@router.get("/verification-queue")
+def verification_queue(
+    limit: int = 50,
+    offset: int = 0,
+    sample: Optional[int] = None,
+    seed: int = 20261112,
+):
+    """File des comptes fermés par la règle 12 mois, à vérifier.
+
+    `sample` tire un échantillon reproductible (même `seed`, même tirage) pour
+    mesurer l'erreur de la règle sans se limiter aux plus gros comptes.
+    """
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=422, detail="limit doit être entre 1 et 500")
+
+    if offset < 0:
+        raise HTTPException(status_code=422, detail="offset doit être positif")
+
+    if sample is not None and not 1 <= sample <= 500:
+        raise HTTPException(status_code=422, detail="sample doit être entre 1 et 500")
+
+    return get_verification_queue(
+        limit=limit,
+        offset=offset,
+        sample=sample,
+        seed=seed,
+    )
 
 
 @router.get("/verification-meta")
