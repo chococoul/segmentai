@@ -79,13 +79,11 @@ def run_sync_jobs():
         )
     ]
 
-    # Le texte de la page répète certaines cartes (mise en page responsive) :
-    # sans ce dédoublonnage, AFRIK EMPLOI apparaît sept fois le même jour pour
-    # le même secteur. On ne garde qu'une ligne par (entreprise, date, secteur)
-    # — le trio que le scraper sait réellement distinguer.
-    df = df.drop_duplicates(
-        subset=["nom_entreprise", "date_publication", "secteur"]
-    )
+    # Pas de dédoublonnage sur (entreprise, date, secteur) : vérifié sur le
+    # texte réel, les 32 blocs ont tous un intitulé différent. Sept offres
+    # AFRIK EMPLOI le même jour dans le même secteur sont sept postes, pas des
+    # doublons de mise en page. Le titre n'est pas conservé à l'import, donc
+    # c'est le nombre de blocs qui fait foi.
 
     # Le site écrit parfois le même client de deux façons : on écrit le nom
     # canonique à l'import, sinon le doublon revient à chaque synchronisation.
