@@ -26,8 +26,14 @@ OUTPUT = Path(__file__).resolve().parent / "exports" / "veille-destinations.csv"
 # d'origine, qui n'apporte aucune information sur un départ.
 # `malipage.com` est un domaine expiré qui redirige vers `malipages.com` :
 # interroger l'ancien nom ne renvoie que des pages de parking.
+#
+# `emploimali.com` est protégé par un challenge Cloudflare qui refuse tout
+# client automatisé (`cf-mitigated: challenge`). On ne contourne pas : on passe
+# par l'index d'un moteur de recherche, qui reste couvert par le `robots.txt`
+# du site (`search=yes, use=reference`).
 QUERIES = {
     "malipages": '"{org}" site:malipages.com',
+    "emploimali": '"{org}" site:emploimali.com',
     "linkedin": '"{org}" site:linkedin.com',
     "web": '"{org}" (recrute OR recrutement OR "offre d\'emploi") -site:malibaara.com',
     "facebook": '"{org}" site:facebook.com',

@@ -381,6 +381,7 @@ Faits vérifiés en direct (à conserver : ils fondent la conception) :
 | Page entreprise | Liste les annonces actives (liens `/emplois/<slug>/`) |
 | Page annonce | JSON-LD `JobPosting` : `hiringOrganization.name`, `datePosted`, `validThrough` |
 | `emploi.ml` | Domaine inexistant |
+| `emploimali.com` | **Cloudflare managed challenge** : `403` + `cf-mitigated: challenge` sur toutes les URL. `robots.txt` servi, et il autorise `search=yes, ai-train=no, use=reference` |
 | LinkedIn / Facebook | CGU interdisent l'extraction |
 
 Chaîne d'ingestion (`backend/app/services/malipages.py`) :
@@ -417,7 +418,15 @@ Le workflow n8n appelle `POST /api/verification-ingest` avec `{"limit_companies"
 
 > La clé API n8n de service n'a pas le droit de créer des workflows (`403 Forbidden` sur `POST /api/v1/workflows`) : l'import se fait depuis l'interface n8n (*Import from File*), pas par script. C'est aussi la bonne pratique — un jeton de service ne doit pas modifier la configuration.
 
-**Limites assumées :** les annonces ne sont pas dans les sitemaps, on dépend donc des pages entreprises ; certaines annonces expirées renvoient 404 (ignorées, pas devinées) ; Emploi Mali ne répond plus ; LinkedIn et Facebook sont hors périmètre. Pour les organisations sans page Malipages, il faut une API de recherche — phase 2, non faite.
+**Limites assumées :** les annonces ne sont pas dans les sitemaps, on dépend donc des pages entreprises ; certaines annonces expirées renvoient 404 (ignorées, pas devinées) ; LinkedIn et Facebook sont hors périmètre. Pour les organisations sans page Malipages, il faut une API de recherche — phase 2, non faite.
+
+**Emploi Mali (`emploimali.com`) n'est pas ingéré, volontairement.** Le site répond `403` avec `cf-mitigated: challenge` sur chaque URL : un challenge JavaScript anti-robot est activé. Son `robots.txt` autorise pourtant la recherche (`search=yes, use=reference`) — mais une autorisation de `robots.txt` ne justifie pas de contourner une protection technique. Trois voies honorables, dans l'ordre de coût :
+
+1. **manuel** — la source `emploi_mali` existe dans l'écran ; on ouvre le site, on vérifie, on colle l'URL. `verify_destinations.py` génère la requête `site:emploimali.com` prête à cliquer ;
+2. **index d'un moteur** (phase 2) — c'est l'index qui a lu le site, pas nous, et cela reste dans le périmètre `search=yes` du site ;
+3. **accord / flux** — demander un RSS ou un accès partenaire ; c'est la seule voie durable si la source devient commercialement importante.
+
+Un navigateur sans interface (Playwright) franchirait le challenge, mais ce serait précisément la course que ce module cherchait à éviter : un scraper à maintenir, une protection à contourner, et un jour une IP bloquée.
 
 
 **4. Découper l'action commerciale en deux axes** — récence chez vous, présence ailleurs :
