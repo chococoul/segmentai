@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app.database import engine
 from app.services.sync_service import run_sync
 from app.services import verification
+from app.services import malipages
 from app.services.segmentation import (
     ACTIVE_MIN_PUBLICATIONS,
     PREMIUM_MIN_PUBLICATIONS,
@@ -1092,6 +1093,9 @@ def verification_meta():
     return {
         "sources": list(verification.SOURCES),
         "results": list(verification.RESULTATS),
+        "resultat_robot": verification.RESULTAT_ROBOT,
+        "origines": list(verification.ORIGINES),
+        "decisions": list(verification.DECISIONS),
     }
 
 
@@ -1105,8 +1109,13 @@ def verification_summary(days: int = 30):
 
 
 @router.get("/verification-records")
-def verification_records(limit: int = 200):
-    return verification.list_records(limit=limit)
+def verification_records(limit: int = 200, review: Optional[str] = None):
+    if review is not None and review not in (*verification.DECISIONS, "propose"):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Statut de revue inconnu : {review}",
+        )
+    return verification.list_records(limit=limit, review=review)
 
 
 class VerificationRecord(BaseModel):
@@ -1153,6 +1162,103 @@ def add_verification_record(payload: VerificationRecord):
         evidence_url=payload.evidence_url,
         notes=payload.notes,
     )
+
+
+class ReviewDecision(BaseModel):
+    decision: str
+    result: Optional[str] = None
+
+
+@router.post("/verification-records/{record_id}/review")
+def review_verification_record(record_id: int, payload: ReviewDecision):
+    """Confirmer ou rejeter une proposition du robot.
+
+    Une proposition confirmée devient une preuve ordinaire ; une proposition
+    rejetée disparaît de l'écran mais reste en base (trace de l'erreur).
+    """
+    if payload.decision not in verification.DECISIONS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Décision inconnue : {payload.decision}",
+        )
+
+    if payload.result is not None and payload.result not in verification.RESULTATS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Résultat inconnu : {payload.result}",
+        )
+
+    try:
+        return verification.review_record(
+            record_id, payload.decision, payload.result
+        )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+
+class IngestRequest(BaseModel):
+    """Bornes de l'ingestion : un appel doit rester court."""
+
+    limit_companies: int = 20
+    max_jobs: int = 60
+    delay: float = 1.0
+    dry_run: bool = False
+
+
+@router.post("/verification-ingest")
+def verification_ingest(payload: IngestRequest | None = None):
+    """Lit les annonces publiées sur Malipages et crée des propositions.
+
+    Le robot n'écrit que des propositions (`review = 'propose'`) : rien n'entre
+    dans les KPI de perte avant validation humaine.
+    """
+    payload = payload or IngestRequest()
+
+    if not 1 <= payload.limit_companies <= 120:
+        raise HTTPException(
+            status_code=422, detail="limit_companies doit être entre 1 et 120"
+        )
+    if not 1 <= payload.max_jobs <= 300:
+        raise HTTPException(
+            status_code=422, detail="max_jobs doit être entre 1 et 300"
+        )
+    if not 0 <= payload.delay <= 5:
+        raise HTTPException(status_code=422, detail="delay doit être entre 0 et 5")
+
+    verification.ensure_table()
+
+    portfolio = verification.portfolio_organisations()
+    organisations = portfolio["organisation"].astype(str).tolist()
+    if not organisations:
+        raise HTTPException(
+            status_code=409,
+            detail="Portefeuille vide : impossible de rapprocher les annonces.",
+        )
+
+    known = verification.known_evidence_urls(malipages.SOURCE)
+
+    proposals = malipages.collect(
+        organisations,
+        limit_companies=payload.limit_companies,
+        max_jobs=payload.max_jobs,
+        delay=payload.delay,
+        skip_urls=known,
+        log=lambda *_: None,
+    )
+
+    created = 0
+    if not payload.dry_run:
+        created = sum(
+            1 for proposal in proposals if verification.create_proposal(**proposal)
+        )
+
+    return {
+        "organisations_portefeuille": len(organisations),
+        "annonces_connues": len(known),
+        "propositions": len(proposals),
+        "creees": created,
+        "dry_run": payload.dry_run,
+    }
 
 
 @router.get("/organisations")

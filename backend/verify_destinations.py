@@ -24,8 +24,10 @@ OUTPUT = Path(__file__).resolve().parent / "exports" / "veille-destinations.csv"
 
 # Requêtes de recherche. `-site:malibaara.com` évite de retrouver la source
 # d'origine, qui n'apporte aucune information sur un départ.
+# `malipage.com` est un domaine expiré qui redirige vers `malipages.com` :
+# interroger l'ancien nom ne renvoie que des pages de parking.
 QUERIES = {
-    "malipage": '"{org}" site:malipage.com',
+    "malipages": '"{org}" site:malipages.com',
     "linkedin": '"{org}" site:linkedin.com',
     "web": '"{org}" (recrute OR recrutement OR "offre d\'emploi") -site:malibaara.com',
     "facebook": '"{org}" site:facebook.com',

@@ -348,19 +348,77 @@ CREATE TABLE organisation_verification (
                                   -- facebook | site_web | appel | email
     result       text NOT NULL,   -- parti_concurrent | publie_ailleurs_site |
                                   -- actif_ailleurs | ferme | inconnu
+                                  -- (+ annonce_trouvee, écrit par le robot)
     evidence_url text,
     confidence   smallint NOT NULL DEFAULT 0 CHECK (confidence BETWEEN 0 AND 100),
     notes        text,
+    origin       text NOT NULL DEFAULT 'humain',  -- humain | robot
+    review       text NOT NULL DEFAULT 'confirme', -- propose | confirme | rejete
+    published_on date,            -- date de l'annonce (celle du site)
+    matched_name text,            -- nom tel qu'écrit sur le site
     created_at   timestamptz NOT NULL DEFAULT now()
 );
 ```
 
-- `backend/app/services/verification.py` : `ensure_table()` (idempotent, appelé par le `lifespan` de `main.py`), `create_record`, `list_records`, `daily_summary`, `totals`, `current_status`.
-- Endpoints : `GET /api/verification-meta`, `GET /api/verification-summary`, `GET /api/verification-records`, `POST /api/verification-records` (derrière le middleware `X-API-Key`).
-- Écran `/veille` : KPI (preuves, organisations, jours, partis, à qualifier), fil groupé **par jour**, formulaire de saisie avec lien de preuve et confiance pré-remplie selon le résultat.
+- `backend/app/services/verification.py` : `ensure_table()` (idempotent, appelé par le `lifespan` de `main.py`), `create_record`, `create_proposal`, `review_record`, `list_records`, `daily_summary`, `totals`, `current_status`, `portfolio_organisations`.
+- Endpoints : `GET /api/verification-meta`, `GET /api/verification-summary`, `GET /api/verification-records`, `POST /api/verification-records`, `POST /api/verification-records/{id}/review`, `POST /api/verification-ingest` (tous derrière le middleware `X-API-Key`).
+- Écran `/veille` : KPI (preuves, organisations, jours, partis, à qualifier, **à valider**), file de validation, fil groupé **par jour**, formulaire de saisie avec lien de preuve et confiance pré-remplie selon le résultat.
 - `backend/verify_destinations.py` produit la liste de travail triée par CA exposé, avec les requêtes de recherche déjà encodées (`backend/exports/`, git-ignoré).
 
 Règle produit tenue dans l'interface : **`inconnu` est une tâche, pas un départ.** Il alimente le KPI « à qualifier » et n'entre jamais dans « partis ». Deux passes espacées de 30 jours avant de conclure quoi que ce soit.
+
+### Détection automatique sur Malipages — implémentée le 12/11/2026
+
+Le principe : **on ne surveille pas 690 clients, on surveille la source.** Un site d'annonces publie 10 à 30 offres par jour ; le rapprochement avec le portefeuille se fait ensuite en mémoire, en quelques millisecondes.
+
+Faits vérifiés en direct (à conserver : ils fondent la conception) :
+
+| Vérification | Résultat |
+|---|---|
+| `malipage.com` | Domaine **expiré**, redirige vers `malipages.com` |
+| `robots.txt` | Autorise `User-agent: *` ; interdit `/cv/` et `/wp-admin/` ; bloque les bots SEO |
+| Sitemaps | `company-sitemap.xml` = 329 entreprises ; les annonces n'y figurent **pas** |
+| Page entreprise | Liste les annonces actives (liens `/emplois/<slug>/`) |
+| Page annonce | JSON-LD `JobPosting` : `hiringOrganization.name`, `datePosted`, `validThrough` |
+| `emploi.ml` | Domaine inexistant |
+| LinkedIn / Facebook | CGU interdisent l'extraction |
+
+Chaîne d'ingestion (`backend/app/services/malipages.py`) :
+
+1. lire `company-sitemap.xml`, rapprocher les slugs des noms du portefeuille ;
+2. visiter la page entreprise, récupérer les URL d'annonces ;
+3. lire le JSON-LD de chaque annonce **inconnue** ;
+4. ne retenir que les annonces dont `hiringOrganization.name` correspond au portefeuille — le JSON-LD fait foi, pas la page où le lien a été trouvé (les barres latérales croisent les annonces) ;
+5. écrire une **proposition** `origin='robot'`, `review='propose'`, jamais un résultat humain.
+
+Confiance robot, décroissante avec l'âge de `datePosted` : < 30 j → 70, 30–90 j → 55, 90–365 j → 35, > 1 an → 15, moins 10 si le nom a dû être rapproché approximativement (« CNFA » ↔ « CNFA MALI »).
+
+Garde-fous :
+
+- contrainte unique `(source, evidence_url)` : une annonce déjà vue ne crée pas de doublon ;
+- `skip_urls` : une URL connue n'est pas re-téléchargée ;
+- une proposition ne compte dans **aucun** KPI de perte avant validation ; la confirmer la classe `parti_concurrent`, la rejeter la sort de l'écran (la ligne reste en base) ;
+- délai entre requêtes (`delay`), agent identifiable, aucune authentification contournée, aucune donnée personnelle (les CV sont hors périmètre et interdits par `robots.txt`).
+
+Coût : une exécution quotidienne sur 40 entreprises ≈ 120 requêtes HTTP, sans clé payante. Le premier passage complet (80 entreprises, 200 annonces) a produit 5 propositions pour 99 annonces listées — les annonces des organisations déjà actives ne sont pas des nouvelles.
+
+Deux façons de lancer :
+
+```bash
+# ponctuel / diagnostic / premier passage
+python ingest_malipages.py --dry-run --limit-companies 60
+python ingest_malipages.py --limit-companies 80 --delay 0.3
+
+# récurrent : n8n importe backend/n8n/veille-malipages.json
+# et définit SEGMENTAI_WRITE_KEY dans son environnement
+```
+
+Le workflow n8n appelle `POST /api/verification-ingest` avec `{"limit_companies": 40, "max_jobs": 120, "delay": 1}`. La clé d'écriture n'est **pas** dans le JSON du workflow : il lit `$env.SEGMENTAI_WRITE_KEY`.
+
+> La clé API n8n de service n'a pas le droit de créer des workflows (`403 Forbidden` sur `POST /api/v1/workflows`) : l'import se fait depuis l'interface n8n (*Import from File*), pas par script. C'est aussi la bonne pratique — un jeton de service ne doit pas modifier la configuration.
+
+**Limites assumées :** les annonces ne sont pas dans les sitemaps, on dépend donc des pages entreprises ; certaines annonces expirées renvoient 404 (ignorées, pas devinées) ; Emploi Mali ne répond plus ; LinkedIn et Facebook sont hors périmètre. Pour les organisations sans page Malipages, il faut une API de recherche — phase 2, non faite.
+
 
 **4. Découper l'action commerciale en deux axes** — récence chez vous, présence ailleurs :
 

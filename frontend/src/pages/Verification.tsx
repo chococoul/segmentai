@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { ExternalLink, Plus } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  Loader2,
+  Plus,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import MainLayout from "../layouts/MainLayout";
 import { apiUrl } from "../lib/api";
+
+type Origin = "humain" | "robot";
+type Review = "propose" | "confirme" | "rejete";
 
 interface VerificationRecord {
   id: number;
@@ -13,6 +23,10 @@ interface VerificationRecord {
   evidence_url: string | null;
   confidence: number;
   notes: string | null;
+  origin: Origin;
+  review: Review;
+  published_on: string | null;
+  matched_name: string | null;
 }
 
 interface ClientScore {
@@ -20,7 +34,7 @@ interface ClientScore {
 }
 
 const SOURCE_LABEL: Record<string, string> = {
-  malipage: "Malipage",
+  malipage: "Malipages",
   emploi_mali: "Emploi Mali",
   linkedin: "LinkedIn",
   facebook: "Facebook",
@@ -35,6 +49,7 @@ const RESULT_LABEL: Record<string, string> = {
   actif_ailleurs: "Actif ailleurs",
   ferme: "Fermé",
   inconnu: "Rien trouvé",
+  annonce_trouvee: "Annonce détectée",
 };
 
 const RESULT_CLASS: Record<string, string> = {
@@ -43,6 +58,7 @@ const RESULT_CLASS: Record<string, string> = {
   actif_ailleurs: "bg-blue-100 text-blue-700",
   ferme: "bg-slate-200 text-slate-700",
   inconnu: "bg-slate-100 text-slate-600",
+  annonce_trouvee: "bg-violet-100 text-violet-700",
 };
 
 /** Confiance proposée par défaut selon le résultat observé. */
@@ -55,7 +71,9 @@ const DEFAULT_CONFIDENCE: Record<string, number> = {
 };
 
 const SOURCES = Object.keys(SOURCE_LABEL);
-const RESULTS = Object.keys(RESULT_LABEL);
+const RESULTS = Object.keys(RESULT_LABEL).filter(
+  (result) => result !== "annonce_trouvee",
+);
 
 function formatDay(value: string): string {
   const date = new Date(`${value}T00:00:00`);
@@ -68,20 +86,43 @@ function formatDay(value: string): string {
   }).format(date);
 }
 
+function formatShortDay(value: string | null): string {
+  if (!value) return "date inconnue";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 function today(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60_000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
 
-function Kpi({ label, value, hint }: { label: string; value: number; hint: string }) {
+function Kpi({
+  label,
+  value,
+  hint,
+  accent,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  accent?: string;
+}) {
   return (
-    <div className="bg-white rounded-xl p-5 shadow-sm">
+    <div className="bg-white rounded-xl p-4 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
         {label}
       </p>
-      <p className="text-3xl font-bold mt-2 tabular-nums">{value}</p>
-      <p className="text-sm text-slate-500 mt-1">{hint}</p>
+      <p className={`text-3xl font-bold mt-2 tabular-nums ${accent ?? ""}`}>
+        {value}
+      </p>
+      <p className="text-xs text-slate-500 mt-1">{hint}</p>
     </div>
   );
 }
@@ -91,6 +132,9 @@ export default function Verification() {
   const [organisations, setOrganisations] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [detecting, setDetecting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
@@ -126,21 +170,36 @@ export default function Verification() {
       .catch(() => {});
   }, []);
 
+  const pending = useMemo(
+    () => records.filter((record) => record.review === "propose"),
+    [records],
+  );
+
+  const confirmed = useMemo(
+    () => records.filter((record) => record.review === "confirme"),
+    [records],
+  );
+
   const totals = useMemo(() => {
-    const uniqueOrgs = new Set(records.map((r) => r.organisation.toLowerCase()));
-    const days = new Set(records.map((r) => r.checked_on));
+    const uniqueOrgs = new Set(
+      confirmed.map((record) => record.organisation.toLowerCase()),
+    );
+    const days = new Set(confirmed.map((record) => record.checked_on));
     return {
-      preuves: records.length,
+      preuves: confirmed.length,
       organisations: uniqueOrgs.size,
       jours: days.size,
-      partis: records.filter((r) => r.result === "parti_concurrent").length,
-      aQualifier: records.filter((r) => r.result === "inconnu").length,
+      partis: confirmed.filter((record) => record.result === "parti_concurrent")
+        .length,
+      aQualifier: confirmed.filter((record) => record.result === "inconnu")
+        .length,
+      aValider: pending.length,
     };
-  }, [records]);
+  }, [confirmed, pending]);
 
   const byDay = useMemo(() => {
     const groups = new Map<string, VerificationRecord[]>();
-    for (const record of records) {
+    for (const record of confirmed) {
       const list = groups.get(record.checked_on) ?? [];
       list.push(record);
       groups.set(record.checked_on, list);
@@ -148,7 +207,51 @@ export default function Verification() {
     return Array.from(groups.entries()).sort((a, b) =>
       b[0].localeCompare(a[0]),
     );
-  }, [records]);
+  }, [confirmed]);
+
+  const review = async (id: number, decision: "confirme" | "rejete") => {
+    setBusyId(id);
+    setError(null);
+    try {
+      await axios.post(apiUrl(`/api/verification-records/${id}/review`), {
+        decision,
+      });
+      await load();
+    } catch {
+      setError("Décision refusée. La preuve a peut-être déjà été traitée.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const detect = async () => {
+    setDetecting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await axios.post(apiUrl("/api/verification-ingest"), {
+        limit_companies: 20,
+        max_jobs: 60,
+        delay: 0.5,
+      });
+      const { propositions, creees } = res.data as {
+        propositions: number;
+        creees: number;
+      };
+      setNotice(
+        `${propositions} annonce${propositions > 1 ? "s" : ""} rapprochée${
+          propositions > 1 ? "s" : ""
+        } du portefeuille, ${creees} nouvelle${creees > 1 ? "s" : ""}.`,
+      );
+      await load();
+    } catch {
+      setError(
+        "Détection impossible. Vérifie que Malipages répond et que la clé d'écriture est valide.",
+      );
+    } finally {
+      setDetecting(false);
+    }
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -187,39 +290,192 @@ export default function Verification() {
 
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">Preuves de veille</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-4xl font-bold mb-2">Preuves de veille</h1>
 
-      <p className="text-slate-500 mb-6">
-        Chaque ligne est une vérification datée : où l'organisation publie
-        réellement. L'absence de résultat n'est pas une preuve de départ — elle
-        reste <b>à qualifier</b>.
-      </p>
+          <p className="text-slate-500 max-w-3xl">
+            Chaque ligne est une vérification datée : où l'organisation publie
+            réellement. Les annonces détectées automatiquement sur Malipages
+            arrivent en <b>propositions</b> — rien n'entre dans les KPI avant
+            validation humaine. L'absence de résultat n'est pas une preuve de
+            départ : elle reste <b>à qualifier</b>.
+          </p>
+        </div>
 
-      <div className="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
-        <Kpi label="Preuves" value={totals.preuves} hint="vérifications enregistrées" />
-        <Kpi label="Organisations" value={totals.organisations} hint="couvertes par la veille" />
-        <Kpi label="Jours" value={totals.jours} hint="journées avec au moins une preuve" />
-        <Kpi label="Partis" value={totals.partis} hint="confirmés chez un concurrent" />
-        <Kpi label="À qualifier" value={totals.aQualifier} hint="rien trouvé : à re-vérifier" />
+        <button
+          type="button"
+          onClick={detect}
+          disabled={detecting}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white ${
+            detecting ? "bg-slate-400" : "bg-slate-900 hover:bg-slate-700"
+          }`}
+        >
+          {detecting ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <RefreshCw size={16} />
+          )}
+          {detecting ? "Détection en cours…" : "Détecter maintenant"}
+        </button>
       </div>
+
+      {notice && (
+        <div className="mb-4 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-sm p-3">
+          {notice}
+        </div>
+      )}
+
+      {error && (
+        <div className="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm p-3">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+        <Kpi label="Preuves" value={totals.preuves} hint="confirmées" />
+        <Kpi
+          label="Organisations"
+          value={totals.organisations}
+          hint="couvertes"
+        />
+        <Kpi label="Jours" value={totals.jours} hint="avec au moins une preuve" />
+        <Kpi
+          label="Partis"
+          value={totals.partis}
+          hint="confirmés chez un concurrent"
+          accent="text-rose-600"
+        />
+        <Kpi
+          label="À qualifier"
+          value={totals.aQualifier}
+          hint="rien trouvé : à re-vérifier"
+        />
+        <Kpi
+          label="À valider"
+          value={totals.aValider}
+          hint="propositions du robot"
+          accent={totals.aValider > 0 ? "text-violet-600" : ""}
+        />
+      </div>
+
+      {pending.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-3">
+            À valider
+            <span className="ml-2 rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 text-sm">
+              {pending.length}
+            </span>
+          </h2>
+
+          <p className="text-sm text-slate-500 mb-4">
+            Détections automatiques. Confirmer signifie « cette organisation
+            publie bien ailleurs » et la fait entrer dans les preuves ;
+            rejeter écarte un homonyme ou une annonce qui ne la concerne pas.
+          </p>
+
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {pending.map((item) => {
+              const nameDiffers =
+                item.matched_name &&
+                item.matched_name.toLowerCase() !==
+                  item.organisation.toLowerCase();
+
+              return (
+                <li
+                  key={item.id}
+                  className="bg-white rounded-xl shadow-sm border border-violet-100 p-4"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {item.organisation}
+                    </span>
+
+                    <span className="rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 text-xs font-medium">
+                      robot
+                    </span>
+
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      {SOURCE_LABEL[item.source] ?? item.source}
+                    </span>
+
+                    <span className="text-xs text-slate-400 ml-auto">
+                      confiance {item.confidence}/100
+                    </span>
+                  </div>
+
+                  {nameDiffers && (
+                    <p className="mt-2 text-sm text-slate-600">
+                      Trouvée sous le nom :{" "}
+                      <b className="text-slate-800">{item.matched_name}</b>
+                    </p>
+                  )}
+
+                  <p className="mt-1 text-sm text-slate-600">
+                    {item.notes}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-slate-400">
+                      publiée le {formatShortDay(item.published_on)}
+                    </span>
+
+                    {item.evidence_url && (
+                      <a
+                        href={item.evidence_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                      >
+                        Voir l'annonce <ExternalLink size={14} />
+                      </a>
+                    )}
+
+                    <div className="ml-auto flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => review(item.id, "rejete")}
+                        disabled={busyId === item.id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+                      >
+                        <X size={14} /> Rejeter
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => review(item.id, "confirme")}
+                        disabled={busyId === item.id}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white hover:bg-emerald-700"
+                      >
+                        <Check size={14} /> Confirmer
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr] items-start">
         {/* Preuves par jour */}
         <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Preuves par jour</h2>
+
           {loading && <p className="text-slate-500">Chargement…</p>}
 
           {!loading && byDay.length === 0 && (
             <div className="bg-white rounded-xl p-6 shadow-sm text-slate-500">
-              Aucune preuve enregistrée. Commence par une vérification à droite :
-              le nom d'une organisation silencieuse, la source consultée, et le
-              lien de l'annonce trouvée.
+              Aucune preuve confirmée. Lance une détection automatique, valide
+              les propositions, ou saisis une vérification à droite.
             </div>
           )}
 
           {byDay.map(([day, items]) => (
             <div key={day} className="bg-white rounded-xl shadow-sm overflow-hidden">
               <div className="flex items-center justify-between px-5 py-3 bg-slate-50 border-b border-slate-100">
-                <h2 className="font-semibold capitalize">{formatDay(day)}</h2>
+                <h3 className="font-semibold capitalize">{formatDay(day)}</h3>
                 <span className="text-sm text-slate-500">
                   {items.length} preuve{items.length > 1 ? "s" : ""}
                 </span>
@@ -232,6 +488,12 @@ export default function Verification() {
                       <span className="font-medium text-slate-900">
                         {item.organisation}
                       </span>
+
+                      {item.origin === "robot" && (
+                        <span className="rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 text-xs">
+                          robot
+                        </span>
+                      )}
 
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                         {SOURCE_LABEL[item.source] ?? item.source}
@@ -274,12 +536,6 @@ export default function Verification() {
         {/* Formulaire */}
         <aside className="bg-white rounded-xl shadow-sm p-5 xl:sticky xl:top-6">
           <h2 className="text-lg font-semibold mb-4">Nouvelle preuve</h2>
-
-          {error && (
-            <div className="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm p-3">
-              {error}
-            </div>
-          )}
 
           <form onSubmit={submit} className="grid gap-3">
             <label className="grid gap-1 text-sm">
