@@ -490,7 +490,9 @@ export default function Dashboard() {
           </h2>
 
           <p className="text-xs text-slate-500">
-            22 offres d'emploi et 41 appels d'offres en cours
+            {dashboard
+              ? `${dashboard.offres_emploi} offres d'emploi et ${dashboard.appels_offres} appels d'offres en cours`
+              : "Chargement du flux…"}
           </p>
         </div>
 
