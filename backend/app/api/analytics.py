@@ -11,10 +11,17 @@ from app.database import engine
 from app.services.sync_service import run_sync
 from app.services import verification
 from app.services import malipages
-from app.services.publications import unified_publications
+from app.services.publications import (
+    organisation_rows,
+    secteur_rows,
+    type_counts,
+    unified_publications,
+    ville_rows,
+)
 from app.services.segmentation import (
     ACTIVE_MIN_PUBLICATIONS,
     PREMIUM_MIN_PUBLICATIONS,
+    SEGMENT_ORDER,
     segment_counts,
     with_segment,
 )
@@ -997,34 +1004,38 @@ def tenders_dashboard():
 
 @router.get("/dashboard")
 def dashboard():
+    """KPI globaux, sur le fil unifié.
 
-    df = load_db_data()
+    Lire `publications` seul donnait 18 organisations, 22 publications et un
+    taux d'appels d'offres de 0 % — alors que la page Publications en affiche
+    37 et 63. Un tableau de bord qui contredit l'écran d'à côté ne sert à rien.
+    """
+    organisations = organisation_rows()
+    counts = type_counts()
 
-    organisations = df["nom_entreprise"].nunique()
+    publications = counts["offres_emploi"] + counts["appels_offre"]
 
-    publications = len(df)
-
-    per_organisation = (
-        df.groupby("nom_entreprise").size().reset_index(name="publications")
+    segments = (
+        segment_counts(pd.DataFrame(organisations))
+        if organisations
+        else {segment: 0 for segment in SEGMENT_ORDER}
     )
-    segments = segment_counts(per_organisation)
 
-    premium = segments["Premium"]
-    actives = segments["Active"]
-    occasionnelles = segments["Occasionnelle"]
-
-    appels_offres = (
-        (df["type_publication"] == "appel_offre")
-        .mean() * 100
+    taux_appels_offres = (
+        round(counts["appels_offre"] / publications * 100, 1)
+        if publications
+        else 0.0
     )
 
     return {
-        "organisations": organisations,
+        "organisations": len(organisations),
         "publications": publications,
-        "premium": premium,
-        "actives": actives,
-        "occasionnelles": occasionnelles,
-        "taux_appels_offres": round(appels_offres, 1)
+        "offres_emploi": counts["offres_emploi"],
+        "appels_offres": counts["appels_offre"],
+        "premium": segments["Premium"],
+        "actives": segments["Active"],
+        "occasionnelles": segments["Occasionnelle"],
+        "taux_appels_offres": taux_appels_offres
     }
 
 @router.get("/portfolio-health")
@@ -1264,17 +1275,21 @@ def verification_ingest(payload: IngestRequest | None = None):
 
 @router.get("/organisations")
 def organisations():
+    """Organisations publiant sur Malibaara, offres **et** appels d'offres.
 
-    df = load_db_data()
+    L'ancienne version ne comptait que la table `publications` : les 19
+    organisations qui ne publient que des appels d'offres n'apparaissaient pas
+    dans la liste des clients.
 
-    result = (
-        df.groupby("nom_entreprise")
-        .size()
-        .reset_index(name="publications")
-        .sort_values("publications", ascending=False)
-    )
+    `publications` reste le total (offres + appels) parce que `with_segment()`
+    segmente sur cette colonne : deux définitions concurrentes du même mot
+    produiraient deux classements différents.
+    """
+    rows = organisation_rows()
+    if not rows:
+        return []
 
-    return with_segment(result).to_dict(orient="records")
+    return with_segment(pd.DataFrame(rows)).to_dict(orient="records")
 
 @router.get("/publications")
 def publications(limit: int = 300):
@@ -1288,83 +1303,38 @@ def publications(limit: int = 300):
 
 @router.get("/secteurs")
 def secteurs():
+    """Publications par secteur, offres et appels confondus.
 
-    df = load_db_data()
-
-    result = (
-        df.groupby("secteur")
-        .size()
-        .reset_index(name="total")
-        .sort_values("total", ascending=False)
-    )
-
-    return result.to_dict(orient="records")
+    Les appels d'offres portent leur secteur dans `tenders.category` : ne lire
+    que `publications` donnait un classement amputé de 41 publications.
+    """
+    return secteur_rows()
 
 @router.get("/villes")
 def villes():
-
-    df = load_db_data()
-
-    result = (
-        df.groupby("ville")
-        .size()
-        .reset_index(name="total")
-        .sort_values("total", ascending=False)
-    )
-
-    return result.to_dict(orient="records")
+    """Publications par ville, offres et appels confondus."""
+    return ville_rows()
 
 @router.get("/insights")
 def insights():
+    """Tête de classement, sur le même périmètre que la liste des clients."""
+    organisations = organisation_rows()
+    secteurs = secteur_rows()
+    villes = ville_rows()
 
-    df = load_db_data()
-
-    organisations = (
-        df.groupby("nom_entreprise")
-        .size()
-        .reset_index(name="publications")
-        .sort_values("publications", ascending=False)
-    )
-
-    top_org = organisations.iloc[0]
-
-    secteurs = (
-        df.groupby("secteur")
-        .size()
-        .reset_index(name="total")
-        .sort_values("total", ascending=False)
-    )
-
-    top_secteur = secteurs.iloc[0]
-
-    villes = (
-        df.dropna(subset=["ville"])
-        .groupby("ville")
-        .size()
-        .reset_index(name="total")
-        .sort_values("total", ascending=False)
-    )
-
-    if len(villes) > 0:
-        top_ville = villes.iloc[0]
-
-        top_ville_name = top_ville["ville"]
-        top_ville_total = int(top_ville["total"])
-
-    else:
-        top_ville_name = "Non disponible"
-        top_ville_total = 0
-
+    top_org = organisations[0] if organisations else None
+    top_secteur = secteurs[0] if secteurs else None
+    top_ville = villes[0] if villes else None
 
     return {
-        "top_organisation": top_org["nom_entreprise"],
-        "top_publications": int(top_org["publications"]),
+        "top_organisation": top_org["nom_entreprise"] if top_org else "Non disponible",
+        "top_publications": top_org["publications"] if top_org else 0,
 
-        "top_secteur": top_secteur["secteur"],
-        "top_secteur_total": int(top_secteur["total"]),
+        "top_secteur": top_secteur["secteur"] if top_secteur else "Non disponible",
+        "top_secteur_total": top_secteur["total"] if top_secteur else 0,
 
-        "top_ville": top_ville_name,
-        "top_ville_total": top_ville_total
+        "top_ville": top_ville["ville"] if top_ville else "Non disponible",
+        "top_ville_total": top_ville["total"] if top_ville else 0,
     }
 
 @router.get("/activity-summary")
@@ -1477,7 +1447,10 @@ def last_sync():
 @router.get("/business-metrics")
 def business_metrics():
 
-    df = load_db_data()
+    # `publications` ne contient aucune ligne `appel_offre` : compter les
+    # appels dans ce DataFrame les facturait 0 FCFA. Les 41 appels d'offres
+    # représentent 3 895 000 FCFA HT de chiffre d'affaires exposé.
+    counts = type_counts()
 
     PRIX_OFFRE_HT = 55000
     TVA_OFFRE = 9900
@@ -1487,13 +1460,8 @@ def business_metrics():
     TVA_APPEL = 17100
     PRIX_APPEL_TTC = 112100
 
-    offres = (
-        df["type_publication"] == "offre_emploi"
-    ).sum()
-
-    appels = (
-        df["type_publication"] == "appel_offre"
-    ).sum()
+    offres = counts["offres_emploi"]
+    appels = counts["appels_offre"]
 
     ca_ht = (
         offres * PRIX_OFFRE_HT

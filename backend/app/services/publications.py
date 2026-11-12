@@ -70,8 +70,12 @@ def statut_appel(echeance: date | None, today: date | None = None) -> str | None
     return "ouvert" if echeance >= (today or date.today()) else "cloture"
 
 
-def unified_publications(limit: int = 300) -> list[dict]:
-    """Offres d'emploi + appels d'offres, du plus récent au plus ancien."""
+def unified_publications(limit: int | None = 300) -> list[dict]:
+    """Offres d'emploi + appels d'offres, du plus récent au plus ancien.
+
+    `limit=None` renvoie tout : les agrégats (organisations, secteurs, villes)
+    ne doivent pas être calculés sur une page tronquée.
+    """
     today = date.today()
     rows: list[dict] = []
 
@@ -143,4 +147,103 @@ def unified_publications(limit: int = 300) -> list[dict]:
         reverse=True,
     )
 
-    return rows[:limit]
+    return rows if limit is None else rows[:limit]
+
+
+def _label(value: str | None) -> str | None:
+    """Valeur de regroupement : espaces normalisés, vide → `None`.
+
+    Une valeur vide n'est pas une catégorie. La compter sous « None » créerait
+    un secteur ou une ville qui n'existe pas.
+    """
+    if value is None:
+        return None
+
+    label = " ".join(str(value).split())
+    return label or None
+
+
+def organisation_rows() -> list[dict]:
+    """Une ligne par organisation, offres et appels comptés séparément.
+
+    C'est la liste des clients : une organisation qui ne publie que des appels
+    d'offres en fait partie. La colonne `publications` reste le total, parce
+    que c'est elle que `with_segment()` consomme pour le segment commercial.
+    """
+    organisations: dict[str, dict] = {}
+
+    for row in unified_publications(limit=None):
+        name = _label(row["nom_entreprise"])
+        if name is None:
+            continue
+
+        entry = organisations.setdefault(
+            name,
+            {
+                "nom_entreprise": name,
+                "offres_emploi": 0,
+                "appels_offre": 0,
+                "appels_ouverts": 0,
+            },
+        )
+
+        if row["type_publication"] == "appel_offre":
+            entry["appels_offre"] += 1
+            if row["statut"] == "ouvert":
+                entry["appels_ouverts"] += 1
+        else:
+            entry["offres_emploi"] += 1
+
+    rows = list(organisations.values())
+
+    for entry in rows:
+        entry["publications"] = entry["offres_emploi"] + entry["appels_offre"]
+
+    rows.sort(key=lambda entry: (-entry["publications"], entry["nom_entreprise"].lower()))
+    return rows
+
+
+def _group_rows(field: str) -> list[dict]:
+    """Comptage par `secteur` ou `ville`, avec le détail par type."""
+    groups: dict[str, dict] = {}
+
+    for row in unified_publications(limit=None):
+        label = _label(row[field])
+        if label is None:
+            continue
+
+        entry = groups.setdefault(
+            label,
+            {field: label, "total": 0, "offres_emploi": 0, "appels_offre": 0},
+        )
+
+        entry["total"] += 1
+        if row["type_publication"] == "appel_offre":
+            entry["appels_offre"] += 1
+        else:
+            entry["offres_emploi"] += 1
+
+    return sorted(groups.values(), key=lambda entry: (-entry["total"], entry[field].lower()))
+
+
+def secteur_rows() -> list[dict]:
+    return _group_rows("secteur")
+
+
+def ville_rows() -> list[dict]:
+    return _group_rows("ville")
+
+
+def type_counts() -> dict[str, int]:
+    """Nombre de publications par type, sur le fil complet.
+
+    `publications` ne contient que des offres d'emploi et `tenders` que des
+    appels : lire une seule table sous-compte toujours l'autre.
+    """
+    counts = {"offres_emploi": 0, "appels_offre": 0}
+
+    for row in unified_publications(limit=None):
+        key = "appels_offre" if row["type_publication"] == "appel_offre" else "offres_emploi"
+        counts[key] += 1
+
+    return counts

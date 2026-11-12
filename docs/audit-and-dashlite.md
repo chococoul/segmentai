@@ -57,11 +57,13 @@ Autres nettoyages faits au passage :
 - Colonne « Statut » de la page Clients supprimée : elle déduisait une activité à partir du **nombre** de publications, ce qui n'est pas une mesure de récence.
 - Navigation complète (7 entrées) avec état actif via `NavLink` ; logo corrigé vers `/assets/images/logo1.png` ; route 404 → accueil.
 - Page **Publications** : elle ne lisait que `publications` (22 offres d'emploi) et ignorait `tenders` (41 appels d'offres). Le fil est désormais unifié (`app/services/publications.py`), avec échéance et statut **ouvert / clôturé** calculé sur la `deadline` — 40 des 41 appels sont déjà clos, les afficher sans le dire serait le même défaut que « 606 clients à risque ». Tri sur une date parsée : « 3 Novembre » ne doit pas se classer après « 12 Novembre ».
+- Liste des **clients** (`/api/organisations`, `/api/secteurs`, `/api/villes`) : elle ne comptait que `publications`. Les **19 organisations qui ne publient que des appels d'offres** (FHI360, Helvetas Mali, Plan International, Sasakawa…) étaient absentes de la liste des clients. Les trois endpoints lisent maintenant le même fil que la page Publications, avec le détail `offres_emploi` / `appels_offre` / `appels_ouverts`. Effet de bord assumé : le segment commercial porte sur le total, donc 2 Premium et 9 Active au lieu de 0 et 2.
+- `/api/dashboard` et `/api/business-metrics` : ils lisaient `publications` seul. Le taux d'appels d'offres valait donc **0 %** et les 41 appels étaient facturés **0 FCFA** (3 895 000 FCFA HT manquants). Les deux endpoints passent par `type_counts()`.
 - `.pyc` retirés de l'index Git ; `__pycache__/` et `*.pyc` ajoutés au `.gitignore`.
 
 ### Constat à traiter avant toute démo
 
-La base `malibaara_insights` contient **22 publications et 18 organisations**, dont **0 Premium** (maximum 3 publications par organisation). Avec le seuil Premium ≥ 5, le segment haut est vide : les camemberts et les KPI « Premium » affichent des zéros. Soit le jeu de données est un échantillon de développement, soit le seuil doit être calibré sur la distribution réelle. À trancher avant la prochaine présentation.
+Le fil complet (offres + appels) contient **63 publications et 37 organisations** — 22 offres d'emploi sur 18 organisations, 41 appels d'offres sur 37 organisations, dont 19 ne publient **que** des appels. La segmentation porte sur le total : **2 Premium** (Projet d'Appui aux Structures de Gouvernance, 8 appels ; FHI360, 7 appels), **9 Active**, **26 Occasionnelle**. Les deux Premium viennent donc exclusivement des appels d'offres : la lecture « 0 Premium » qui figurait ici était l'artefact d'une table lue seule. Le seuil reste à calibrer sur l'historique (`publications_archive` : 15 258 lignes ; `tenders_archive` : 2 881).
 
 ---
 
@@ -119,7 +121,7 @@ Réparties dans `Dashboard.tsx` (15), `Analytics.tsx` (2), `Automations.tsx` (2)
 
 | Emplacement | Règle |
 |---|---|
-| `analytics.py` (`/api/dashboard`, `/api/organisations`) | Premium ≥ **5** publications, Active 2–5, Occasionnelle < 2 — **désormais** dérivée de `app/services/segmentation.py` |
+| `analytics.py` (`/api/dashboard`, `/api/organisations`) | Premium ≥ **5** publications, Active 2–5, Occasionnelle < 2 — dérivée de `app/services/segmentation.py`. Depuis le 12/11/2026, « publications » = **offres d'emploi + appels d'offres** (fil unifié), et non plus la seule table `publications` |
 | `client_score.py` (`segment_client`) | VIP / … basé sur le score RFM |
 
 ~~`Customers.tsx:31-35`~~ (Premium ≥ 50 / ≥ 20) : supprimé, la page lit maintenant le champ `segment` renvoyé par l'API.
