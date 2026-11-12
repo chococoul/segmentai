@@ -56,6 +56,7 @@ Autres nettoyages faits au passage :
 - `Segments.tsx` supprimé : page morte (non routée) affichant 3 publications inventées, doublon de `Publications.tsx`. La route `/segments` redirige désormais vers `/publications`.
 - Colonne « Statut » de la page Clients supprimée : elle déduisait une activité à partir du **nombre** de publications, ce qui n'est pas une mesure de récence.
 - Navigation complète (7 entrées) avec état actif via `NavLink` ; logo corrigé vers `/assets/images/logo1.png` ; route 404 → accueil.
+- Page **Publications** : elle ne lisait que `publications` (22 offres d'emploi) et ignorait `tenders` (41 appels d'offres). Le fil est désormais unifié (`app/services/publications.py`), avec échéance et statut **ouvert / clôturé** calculé sur la `deadline` — 40 des 41 appels sont déjà clos, les afficher sans le dire serait le même défaut que « 606 clients à risque ». Tri sur une date parsée : « 3 Novembre » ne doit pas se classer après « 12 Novembre ».
 - `.pyc` retirés de l'index Git ; `__pycache__/` et `*.pyc` ajoutés au `.gitignore`.
 
 ### Constat à traiter avant toute démo

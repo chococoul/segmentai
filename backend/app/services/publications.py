@@ -1,0 +1,146 @@
+"""Fil unifié des publications : offres d'emploi **et** appels d'offres.
+
+Les deux vivent dans des tables différentes (`publications` et `tenders`) avec
+des colonnes qui ne portent pas les mêmes noms. L'écran, lui, doit répondre à
+une seule question : « qu'est-ce qui a été publié, et est-ce encore ouvert ? »
+
+D'où cette normalisation en un seul format, avec deux champs qui n'existaient
+pas côté API :
+
+* `statut` — `ouvert` / `cloture` pour un appel d'offres, calculé à partir de
+  `deadline`. Afficher 41 appels d'offres dont la plupart sont clos comme s'ils
+  étaient actionnables serait le même défaut que le « 606 clients à risque ».
+* `date_iso` — `publication_date` est un texte français (« 3 Novembre 2026 »),
+  donc trier dessus classe « 3 » après « 12 ». On parse pour trier juste et on
+  garde le texte d'origine pour l'affichage.
+"""
+
+from __future__ import annotations
+
+import unicodedata
+from datetime import date
+
+from sqlalchemy import text
+
+from app.database import engine
+
+MOIS = {
+    "janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6,
+    "juillet": 7, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11,
+    "decembre": 12,
+}
+
+
+def _sans_accents(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value)
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def parse_date_fr(value: str | None) -> date | None:
+    """« 12 Novembre 2026 » → `date(2026, 11, 12)`.
+
+    Renvoie `None` plutôt que de deviner : une date fausse produit un tri faux.
+    """
+    if not value:
+        return None
+
+    parts = _sans_accents(str(value)).lower().replace(",", " ").split()
+    if len(parts) < 3:
+        return None
+
+    try:
+        day = int(parts[0])
+        month = MOIS.get(parts[1][:9])
+        year = int(parts[-1])
+    except (TypeError, ValueError):
+        return None
+
+    if month is None:
+        return None
+
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def statut_appel(echeance: date | None, today: date | None = None) -> str | None:
+    if echeance is None:
+        return "inconnu"
+    return "ouvert" if echeance >= (today or date.today()) else "cloture"
+
+
+def unified_publications(limit: int = 300) -> list[dict]:
+    """Offres d'emploi + appels d'offres, du plus récent au plus ancien."""
+    today = date.today()
+    rows: list[dict] = []
+
+    with engine.connect() as conn:
+        for row in conn.execute(
+            text(
+                """
+                SELECT id, nom_entreprise, date_publication, type_publication,
+                       secteur, ville, titre, montant_fcfa
+                FROM publications
+                """
+            )
+        ).mappings():
+            published = parse_date_fr(row["date_publication"])
+            rows.append(
+                {
+                    "id": f"offre-{row['id']}",
+                    "nom_entreprise": row["nom_entreprise"],
+                    "date_publication": row["date_publication"],
+                    "date_iso": published.isoformat() if published else None,
+                    "type_publication": row["type_publication"] or "offre_emploi",
+                    "secteur": row["secteur"],
+                    "ville": row["ville"],
+                    "titre": row["titre"],
+                    "montant_fcfa": row["montant_fcfa"],
+                    "echeance": None,
+                    "echeance_iso": None,
+                    "statut": None,
+                    "source_url": None,
+                }
+            )
+
+        for row in conn.execute(
+            text(
+                """
+                SELECT id, url, organization, category, city,
+                       publication_date, deadline
+                FROM tenders
+                """
+            )
+        ).mappings():
+            published = parse_date_fr(row["publication_date"])
+            echeance = parse_date_fr(row["deadline"])
+            rows.append(
+                {
+                    "id": f"appel-{row['id']}",
+                    "nom_entreprise": row["organization"],
+                    "date_publication": row["publication_date"],
+                    "date_iso": published.isoformat() if published else None,
+                    "type_publication": "appel_offre",
+                    "secteur": row["category"],
+                    "ville": row["city"],
+                    "titre": None,
+                    "montant_fcfa": None,
+                    "echeance": row["deadline"],
+                    "echeance_iso": echeance.isoformat() if echeance else None,
+                    "statut": statut_appel(echeance, today),
+                    "source_url": row["url"],
+                }
+            )
+
+    # Tri décroissant sur la date parsée ; les dates illisibles passent en fin.
+    rows.sort(
+        key=lambda row: (
+            row["date_iso"] is not None,
+            row["date_iso"] or "",
+            row["type_publication"],
+        ),
+        reverse=True,
+    )
+
+    return rows[:limit]

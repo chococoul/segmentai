@@ -11,6 +11,7 @@ from app.database import engine
 from app.services.sync_service import run_sync
 from app.services import verification
 from app.services import malipages
+from app.services.publications import unified_publications
 from app.services.segmentation import (
     ACTIVE_MIN_PUBLICATIONS,
     PREMIUM_MIN_PUBLICATIONS,
@@ -1276,19 +1277,13 @@ def organisations():
     return with_segment(result).to_dict(orient="records")
 
 @router.get("/publications")
-def publications():
+def publications(limit: int = 300):
+    """Offres d'emploi et appels d'offres dans un seul fil.
 
-    df = load_db_data()
-
-    return (
-        df
-        .sort_values(
-            "date_publication",
-            ascending=False
-        )
-        .head(100)
-        .to_dict(orient="records")
-    )
+    `/publications` ne lisait que la table `publications` : les 41 appels
+    d'offres stockés dans `tenders` n'étaient affichés nulle part.
+    """
+    return unified_publications(limit=limit)
 
 
 @router.get("/secteurs")
