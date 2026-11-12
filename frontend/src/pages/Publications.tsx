@@ -2,6 +2,9 @@ import MainLayout from "../layouts/MainLayout";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
+import { apiUrl } from "../lib/api";
+import { formatPublicationType } from "../components/risk/formatters";
 
 interface Publication {
   nom_entreprise: string;
@@ -18,7 +21,7 @@ export default function Publications() {
 
     useEffect(() => {
         axios
-        .get("http://127.0.0.1:8000/api/publications")
+        .get(apiUrl("/api/publications"))
         .then((response) => {
           setPublications(response.data);
         })
@@ -110,12 +113,12 @@ const filteredPublications = publications.filter((pub) => {
                 <td className="p-4">
                   <span
                     className={`px-3 py-1 rounded-full text-sm ${
-                      pub.type_publication === "Appel d'offres"
+                      pub.type_publication === "appel_offre"
                         ? "bg-orange-100 text-orange-700"
                         : "bg-blue-100 text-blue-700"
                     }`}
                   >
-                    {pub.type_publication}
+                    {formatPublicationType(pub.type_publication)}
                   </span>
                 </td>
 
@@ -124,9 +127,12 @@ const filteredPublications = publications.filter((pub) => {
                 <td className="p-4">{pub.ville}</td>
 
                 <td className="p-4">
-                  <button className="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1 rounded-lg transition">
+                  <Link
+                    to={`/clients/${encodeURIComponent(pub.nom_entreprise)}`}
+                    className="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1 rounded-lg transition"
+                  >
                     Voir
-                  </button>
+                  </Link>
                 </td>
               </tr>
             ))}

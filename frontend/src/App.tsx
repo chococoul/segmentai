@@ -1,4 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
@@ -15,13 +20,15 @@ function App() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/customers" element={<Customers />} />
-        <Route path="/segments" element={<Publications />} />
+        <Route path="/publications" element={<Publications />} />
+        {/* Legacy path, kept so old links keep working. */}
+        <Route path="/segments" element={<Navigate to="/publications" replace />} />
         <Route path="/analytic" element={<Analytics />} />
         <Route path="/automations" element={<Automations />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/reactivation-clients" element={<ReactivationClients />} />
-        <Route  path="/clients/:organisation"  element={<ClientDetails />}
-/>
+        <Route path="/clients/:organisation" element={<ClientDetails />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

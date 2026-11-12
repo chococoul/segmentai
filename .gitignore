@@ -5,12 +5,14 @@ frontend/dist-ssr/
 
 # Backend
 backend/venv/
-backend/__pycache__/
-backend/*.pyc
+backend/.venv/
+__pycache__/
+*.pyc
 
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Data files
 *.csv

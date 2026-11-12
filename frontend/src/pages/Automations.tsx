@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import MainLayout from "../layouts/MainLayout";
 import DataTable from "react-data-table-component";
 import axios from "axios";
+import { apiUrl } from "../lib/api";
 
 interface WorkflowItem {
   id: string;
@@ -11,16 +12,22 @@ interface WorkflowItem {
   updated_at: string;
 }
 
+interface OpportunityItem {
+  organisation: string;
+  action: string;
+  score_reactivation: number;
+}
+
 export default function Automations() {
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([]);
-  const [opportunities, setOpportunities] = useState([]);
+  const [opportunities, setOpportunities] = useState<OpportunityItem[]>([]);
 
   useEffect(() => {
     axios
-      .get("http://127.0.0.1:8000/api/automation-workflows")
+      .get(apiUrl("/api/automation-workflows"))
       .then((res) => setWorkflows(res.data));
     axios
-      .get("http://127.0.0.1:8000/api/top-opportunities")
+      .get(apiUrl("/api/top-opportunities"))
       .then((res) => setOpportunities(res.data));
   }, []);
 
@@ -157,7 +164,7 @@ export default function Automations() {
         <h2 className="text-xl font-semibold mb-4">🎯 Opportunités du Jour</h2>
 
         <div className="space-y-3">
-          {opportunities.map((client: any) => (
+          {opportunities.map((client) => (
             <div
               key={client.organisation}
               className="

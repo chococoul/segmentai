@@ -1,73 +1,150 @@
 import MainLayout from "../layouts/MainLayout";
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { apiUrl } from "../lib/api";
+
+interface AppConfig {
+  database: { host: string; port: number; name: string } | null;
+  n8n: { base_url: string; configured: boolean };
+  segmentation: {
+    premium_min_publications: number;
+    active_min_publications: number;
+  };
+  write_protection_enabled: boolean;
+}
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between border-t border-slate-100 py-3 first:border-t-0 first:pt-0">
+      <span className="text-slate-600">{label}</span>
+      <span className="font-medium text-slate-900">{value}</span>
+    </div>
+  );
+}
+
+function Card({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-white p-6 rounded-xl shadow-sm">
+      <h2 className="text-xl font-semibold mb-4">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Status({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span
+      className={`px-3 py-1 rounded-full text-sm ${
+        ok ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
 
 export default function Settings() {
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    axios
+      .get<AppConfig>(apiUrl("/api/config"))
+      .then((response) => setConfig(response.data))
+      .catch((err) => {
+        console.error(err);
+        setError("Impossible de charger la configuration du serveur.");
+      });
+  }, []);
+
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">
-        Paramètres
-      </h1>
+      <h1 className="text-4xl font-bold mb-2">Paramètres</h1>
 
       <p className="text-slate-500 mb-6">
-        Configuration générale de la plateforme.
+        Configuration effective du serveur, en lecture seule. Ces valeurs
+        proviennent de <code>backend/.env</code> et ne se modifient pas depuis
+        l'interface.
       </p>
 
-      <div className="grid gap-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-6">
+          {error}
+        </div>
+      )}
 
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">
-            Informations Générales
-          </h2>
+      {!config && !error && (
+        <p className="text-slate-500">Chargement de la configuration…</p>
+      )}
 
-          <div className="grid gap-4">
-            <input
-              type="text"
-              placeholder="Nom de l'organisation"
-              className="border rounded-lg p-3"
+      {config && (
+        <div className="grid gap-6">
+          <Card title="Base de données">
+            {config.database ? (
+              <>
+                <Row label="Hôte" value={config.database.host} />
+                <Row label="Port" value={config.database.port} />
+                <Row label="Base" value={config.database.name} />
+              </>
+            ) : (
+              <p className="text-slate-500">
+                Connexion non configurée (DATABASE_URL absente).
+              </p>
+            )}
+          </Card>
+
+          <Card title="Automatisation n8n">
+            <Row label="Instance" value={config.n8n.base_url} />
+            <Row
+              label="Clé API"
+              value={
+                <Status
+                  ok={config.n8n.configured}
+                  label={config.n8n.configured ? "Configurée" : "Absente"}
+                />
+              }
             />
+          </Card>
 
-            <input
-              type="email"
-              placeholder="Email administrateur"
-              className="border rounded-lg p-3"
+          <Card title="Segmentation">
+            <Row
+              label="Seuil Premium"
+              value={`${config.segmentation.premium_min_publications} publications et plus`}
             />
-          </div>
+            <Row
+              label="Seuil Actif"
+              value={`${config.segmentation.active_min_publications} à ${
+                config.segmentation.premium_min_publications - 1
+              } publications`}
+            />
+          </Card>
+
+          <Card title="Sécurité">
+            <Row
+              label="Protection des écritures"
+              value={
+                <Status
+                  ok={config.write_protection_enabled}
+                  label={
+                    config.write_protection_enabled ? "Active" : "Désactivée"
+                  }
+                />
+              }
+            />
+            <p className="text-sm text-slate-500 mt-4">
+              Les requêtes d'écriture exigent l'en-tête <code>X-API-Key</code>.
+              La clé est répartie via <code>VITE_WRITE_API_KEY</code> et n'est
+              donc pas un secret côté navigateur.
+            </p>
+          </Card>
         </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">
-            Notifications
-          </h2>
-
-          <div className="flex items-center justify-between">
-            <span>
-              Notifications Email
-            </span>
-
-            <input type="checkbox" defaultChecked />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">
-            Automatisation
-          </h2>
-
-          <div className="flex items-center justify-between">
-            <span>
-              Activer les workflows n8n
-            </span>
-
-            <input type="checkbox" />
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <button className="bg-slate-900 text-white px-6 py-3 rounded-lg hover:bg-slate-700 transition">
-            Enregistrer les paramètres
-          </button>
-        </div>
-
-      </div>
+      )}
     </MainLayout>
   );
 }

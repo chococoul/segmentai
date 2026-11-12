@@ -1,12 +1,25 @@
 import {
   BarChart3,
   Users,
-  Target,
+  FileText,
+  LayoutDashboard,
+  RotateCcw,
   Bot,
   Settings,
-  RotateCcw,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
+import { NavLink } from "react-router-dom";
+
+const navigation: { to: string; label: string; icon: LucideIcon; end?: boolean }[] =
+  [
+    { to: "/", label: "Tableau de bord", icon: LayoutDashboard, end: true },
+    { to: "/customers", label: "Clients", icon: Users },
+    { to: "/publications", label: "Publications", icon: FileText },
+    { to: "/analytic", label: "Analytics", icon: BarChart3 },
+    { to: "/reactivation-clients", label: "Réactivation", icon: RotateCcw },
+    { to: "/automations", label: "Automatisations", icon: Bot },
+    { to: "/settings", label: "Paramètres", icon: Settings },
+  ];
 
 export default function MainLayout({
   children,
@@ -15,45 +28,43 @@ export default function MainLayout({
 }) {
   return (
     <div className="flex min-h-screen bg-slate-100">
-      <aside className="w-72 bg-slate-900 text-white p-6">
+      <aside className="w-72 shrink-0 bg-slate-900 text-white p-6">
         <div className="mb-10 flex items-center gap-3">
           <img
-            src="../../assets/images/logo1.png"
+            src="/assets/images/logo1.png"
             alt="SegmentAI"
-            className="w-24 h-24 object-contain"
+            className="h-12 w-12 rounded-lg object-contain bg-white/5"
           />
+
           <div>
-            <h1 className="text-xl font-bold text-white leading-tight">
-              SegmentAI
-            </h1>
+            <p className="text-lg font-bold leading-tight">SegmentAI</p>
 
             <p className="text-xs text-slate-400 mt-1">Business Intelligence</p>
           </div>
         </div>
 
-        <nav className="space-y-4">
-          <Link to="/" className="flex items-center gap-3">
-            <BarChart3 size={18} />
-            Tableau de bord
-          </Link>
-
-          <Link to="/reactivation-clients" className="flex items-center gap-3">
-            <RotateCcw size={18} />
-            Réactivation Clients
-          </Link>
-          <Link to="/automations" className="flex items-center gap-3">
-            <Bot size={18} />
-            Automatisations
-          </Link>
-
-          <Link to="/settings" className="flex items-center gap-3">
-            <Settings size={18} />
-            Paramètres
-          </Link>
+        <nav className="space-y-1">
+          {navigation.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                  isActive
+                    ? "bg-blue-600 text-white font-medium"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                }`
+              }
+            >
+              <Icon size={18} />
+              {label}
+            </NavLink>
+          ))}
         </nav>
       </aside>
 
-      <main className="flex-1 p-8">{children}</main>
+      <main className="flex-1 min-w-0 p-8">{children}</main>
     </div>
   );
 }

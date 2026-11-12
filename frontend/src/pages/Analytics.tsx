@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { apiUrl } from "../lib/api";
 
 interface Secteur {
   secteur: string;
@@ -31,13 +32,13 @@ export default function Automations() {
   
   useEffect(() => {
   axios
-    .get("http://127.0.0.1:8000/api/secteurs")
+    .get(apiUrl("/api/secteurs"))
     .then((response) => {
       setSecteurData(response.data);
     });
 
   axios
-    .get("http://127.0.0.1:8000/api/villes")
+    .get(apiUrl("/api/villes"))
     .then((response) => {
       setVilleData(response.data);
     });

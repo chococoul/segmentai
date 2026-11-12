@@ -2,10 +2,13 @@ import MainLayout from "../layouts/MainLayout";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
+import { apiUrl } from "../lib/api";
 
  interface Organisation {
   nom_entreprise: string;
   publications: number;
+  segment: string;
 }
 
 export default function Customers() {
@@ -17,9 +20,7 @@ export default function Customers() {
         
     
 useEffect(() => {
-        axios.get(
-            "http://127.0.0.1:8000/api/organisations"
-            )
+        axios.get(apiUrl("/api/organisations"))
             .then((response) => {
             setOrganisations(response.data);
             })
@@ -28,16 +29,6 @@ useEffect(() => {
             });
 }, []);
     
-    const getSegment = (publications: number) => {
-  if (publications >= 50) return "Premium";
-  if (publications >= 20) return "Active";
-  return "Occasionnelle";
-};
-
-const getStatus = (publications: number) => {
-  if (publications >= 20) return "Active";
-  return "Inactive";
-    };
     const filteredOrganisations = organisations.filter((org) =>
   org.nom_entreprise
     .toLowerCase()
@@ -64,7 +55,7 @@ const getStatus = (publications: number) => {
       </div>
       <div className="mb-4">
         <span className="text-sm text-slate-500">
-          {filteredOrganisations.length} publications affichées
+          {filteredOrganisations.length} organisations affichées
         </span>
       </div>
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -74,8 +65,7 @@ const getStatus = (publications: number) => {
               <th className="p-4 text-left">Organisation</th>
               <th className="p-4 text-left">Publications</th>
               <th className="p-4 text-left">Segment</th>
-                <th className="p-4 text-left">Statut</th>
-                <th className="p-4 text-left"></th>
+              <th className="p-4 text-left"></th>
             </tr>
           </thead>
 
@@ -94,34 +84,24 @@ const getStatus = (publications: number) => {
                 <td className="p-4">
                     <span
                         className={`px-3 py-1 rounded-full text-sm ${
-                        getSegment(org.publications) === "Premium"
+                        org.segment === "Premium"
                             ? "bg-yellow-100 text-yellow-700"
-                            : getSegment(org.publications) === "Active"
+                            : org.segment === "Active"
                             ? "bg-blue-100 text-blue-700"
                             : "bg-orange-100 text-orange-700"
                         }`}
                     >
-                        {getSegment(org.publications)}
+                        {org.segment}
                     </span>
                 </td>
 
                 <td className="p-4">
-                    <span
-                        className={`px-3 py-1 rounded-full text-sm ${
-                        getStatus(org.publications) === "Active"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
-                        }`}
-                    >
-                        {getStatus(org.publications)}
-                    </span>
-                </td>
-                <td className="p-4">
-                <button
+                <Link
+                    to={`/clients/${encodeURIComponent(org.nom_entreprise)}`}
                     className="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1 rounded-lg transition"
                     >
                     Voir
-                </button>
+                </Link>
                 </td>
               </tr>
             ))}

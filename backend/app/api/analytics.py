@@ -1,17 +1,31 @@
 import pandas as pd
 import requests
 
-from fastapi import APIRouter
+from datetime import date
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException
 from app.services.db_service import( load_db_data, load_tenders)
 from sqlalchemy import text
 from app.database import engine
 from app.services.sync_service import run_sync
+from app.services.segmentation import (
+    ACTIVE_MIN_PUBLICATIONS,
+    PREMIUM_MIN_PUBLICATIONS,
+    segment_counts,
+    with_segment,
+)
+from app.config import DATABASE_URL, N8N_API_KEY, N8N_BASE_URL, WRITE_API_KEY
 from client_score import (
     get_client_scores,
     get_segments,
     get_risks,
     get_recommendations,
-    get_alerts
+    get_alerts,
+    get_dormant_key_accounts,
+    get_risk_summary,
+    get_structural_losses,
+    get_client_360
 )
 from client_score import build_client_scores
 from predict_churn import predict_clients
@@ -27,6 +41,38 @@ class ReactivationAction(BaseModel):
     
     
 router = APIRouter()
+
+
+@router.get("/config")
+def app_config():
+    """Non-sensitive runtime configuration, used by the Settings screen."""
+
+    try:
+        from sqlalchemy.engine import make_url
+
+        url = make_url(DATABASE_URL)
+        database = {
+            "host": url.host,
+            "port": url.port,
+            "name": url.database,
+        }
+    except Exception:
+        database = None
+
+    return {
+        "database": database,
+        "n8n": {
+            "base_url": N8N_BASE_URL,
+            "configured": bool(N8N_API_KEY),
+        },
+        "segmentation": {
+            "premium_min_publications": PREMIUM_MIN_PUBLICATIONS,
+            "active_min_publications": ACTIVE_MIN_PUBLICATIONS,
+        },
+        "write_protection_enabled": bool(WRITE_API_KEY),
+    }
+
+
 @router.get("/client-reactivation")
 def client_reactivation():
 
@@ -209,7 +255,6 @@ class ReactivationAction(BaseModel):
     result: str
     notes: str
 
-
 @router.post("/client-reactivation-history")
 def add_reactivation_history(
     payload: ReactivationAction
@@ -236,7 +281,7 @@ def add_reactivation_history(
 
         conn.execute(
             text(query),
-            payload.dict()
+            payload.model_dump()
         )
 
     return {
@@ -544,11 +589,18 @@ def executive_insight():
 @router.get("/automation-workflows")
 def automation_workflows():
 
+    if not N8N_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="N8N_API_KEY is not configured on the server.",
+        )
+
     response = requests.get(
-        "http://localhost:5678/api/v1/workflows",
+        f"{N8N_BASE_URL}/api/v1/workflows",
         headers={
-            "X-N8N-API-KEY": "REDACTED-N8N-API-KEY"
-        }
+            "X-N8N-API-KEY": N8N_API_KEY
+        },
+        timeout=10,
     )
 
     workflows = []
@@ -623,6 +675,73 @@ def client_loss_history(
         orient="records"
     )
 
+
+@router.get("/client-loss-history")
+def client_losses(limit: int = 100):
+
+    query = """
+    SELECT id, organisation, loss_date, reason
+    FROM client_loss_history
+    ORDER BY loss_date DESC
+    LIMIT :limit
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine,
+        params={
+            "limit": limit
+        }
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+
+class ClientLoss(BaseModel):
+
+    organisation: str
+    reason: str
+    loss_date: Optional[date] = None
+
+
+@router.post("/client-loss-history")
+def add_client_loss(payload: ClientLoss):
+
+    query = """
+    INSERT INTO client_loss_history
+    (
+        organisation,
+        loss_date,
+        reason
+    )
+    VALUES
+    (
+        :organisation,
+        COALESCE(:loss_date, CURRENT_DATE),
+        :reason
+    )
+    RETURNING id
+    """
+
+    with engine.begin() as conn:
+
+        row = conn.execute(
+            text(query),
+            {
+                "organisation": payload.organisation,
+                "loss_date": payload.loss_date,
+                "reason": payload.reason
+            }
+        ).first()
+
+    return {
+        "message": "Perte enregistrée",
+        "id": row[0] if row else None
+    }
+
+
 @router.get(
     "/client-campaigns/{organisation}"
 )
@@ -676,8 +795,6 @@ def client_notes(
     )
     
 
-from pydantic import BaseModel
-
 class ClientNote(BaseModel):
 
     organisation: str
@@ -709,7 +826,7 @@ def add_client_note(
 
         conn.execute(
             text(query),
-            payload.dict()
+            payload.model_dump()
         )
 
     return {
@@ -786,6 +903,68 @@ def churn_summary():
     }
 
 
+@router.get("/risk-summary")
+def risk_summary(source: str = "realtime"):
+    return get_risk_summary(source=source)
+
+
+@router.get("/dormant-key-accounts")
+def dormant_key_accounts(limit: int = 20):
+    return get_dormant_key_accounts(limit=limit)
+
+
+@router.get("/structural-losses")
+def structural_losses(source: str = "realtime"):
+    return get_structural_losses(source=source)
+
+
+@router.get("/client-reactivation-realtime")
+def client_reactivation_realtime():
+    """Liste de réactivation calculée sur l'activité temps réel.
+
+    Même score et mêmes seuils que `client_reactivation_priority`, mais la
+    récence inclut les snapshots courants : évite les faux positifs dus au
+    décalage des archives.
+    """
+
+    query = """
+    SELECT
+        organisation,
+        total_jobs,
+        total_tenders,
+        total_interactions,
+        premiere_activite,
+        derniere_activite,
+        jours_inactivite,
+        score_reactivation,
+        CASE
+            WHEN score_reactivation >= 80 THEN 'Critique'
+            WHEN score_reactivation >= 60 THEN 'Haute'
+            WHEN score_reactivation >= 40 THEN 'Normale'
+            ELSE 'Faible'
+        END AS priorite,
+        CASE
+            WHEN score_reactivation >= 80 THEN 'Appel immédiat'
+            WHEN score_reactivation >= 60 THEN 'Relance commerciale'
+            WHEN score_reactivation >= 40 THEN 'Campagne email'
+            ELSE 'Surveillance'
+        END AS action
+    FROM client_reactivation_realtime
+    WHERE jours_inactivite >= 90
+    ORDER BY score_reactivation DESC
+    LIMIT 300
+    """
+
+    df = pd.read_sql(
+        text(query),
+        engine
+    )
+
+    return df.to_dict(
+        orient="records"
+    )
+
+
 @router.get("/client-segments")
 def client_segments():
     return get_segments()
@@ -823,29 +1002,14 @@ def dashboard():
 
     publications = len(df)
 
-    premium = (
-        df.groupby("nom_entreprise")
-        .size()
-        .reset_index(name="publications")
-        .query("publications >= 5")
-        .shape[0]
+    per_organisation = (
+        df.groupby("nom_entreprise").size().reset_index(name="publications")
     )
+    segments = segment_counts(per_organisation)
 
-    actives = (
-        df.groupby("nom_entreprise")
-        .size()
-        .reset_index(name="publications")
-        .query("publications >= 2 and publications < 5")
-        .shape[0]
-    )
-
-    occasionnelles = (
-        df.groupby("nom_entreprise")
-        .size()
-        .reset_index(name="publications")
-        .query("publications < 2")
-        .shape[0]
-    )
+    premium = segments["Premium"]
+    actives = segments["Active"]
+    occasionnelles = segments["Occasionnelle"]
 
     appels_offres = (
         (df["type_publication"] == "appel_offre")
@@ -871,10 +1035,9 @@ def organisations():
         .size()
         .reset_index(name="publications")
         .sort_values("publications", ascending=False)
-        .head(20)
     )
 
-    return result.to_dict(orient="records")
+    return with_segment(result).to_dict(orient="records")
 
 @router.get("/publications")
 def publications():
@@ -1190,4 +1353,19 @@ def tenders():
         )
         .to_dict(orient="records")
     )
+
+
+@router.get("/client-360/{organisation}")
+def client_360(organisation: str):
+    """Fiche client agrégée, alignée sur le moteur de priorisation unique."""
+
+    result = get_client_360(organisation)
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Organisation introuvable"
+        )
+
+    return result
     

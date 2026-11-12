@@ -3,6 +3,7 @@ import axios from "axios";
 import MainLayout from "../layouts/MainLayout";
 import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
+import { apiUrl } from "../lib/api";
 
 interface ReactivationClient {
   organisation: string;
@@ -31,7 +32,7 @@ export default function ReactivationClients() {
 
   useEffect(() => {
     axios
-      .get("http://127.0.0.1:8000/api/client-reactivation")
+      .get(apiUrl("/api/client-reactivation"))
       .then((res) => setClients(res.data));
   }, []);
 
@@ -39,7 +40,7 @@ export default function ReactivationClients() {
     {
       name: "Organisation",
 
-      cell: (row: any) => (
+      cell: (row: ReactivationClient) => (
         <Link
           to={`/clients/${encodeURIComponent(row.organisation)}`}
           className="

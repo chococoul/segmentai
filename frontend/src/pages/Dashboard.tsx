@@ -1,22 +1,9 @@
 import MainLayout from "../layouts/MainLayout";
 import {
-  Users,
-  Crown,
-  AlertTriangle,
-  DollarSign,
-  TrendingDown,
-  Zap,
-  FileText,
-} from "lucide-react";
-
-import {
   BarChart,
   Bar,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
-  CartesianGrid,
   PieChart,
   Pie,
   Cell,
@@ -29,6 +16,17 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
+import { apiUrl } from "../lib/api";
+
+import DormantAccountsTable from "../components/risk/DormantAccountsTable";
+import RiskSummaryCards from "../components/risk/RiskSummaryCards";
+import StructuralLossesCard from "../components/risk/StructuralLossesCard";
+import { formatCompactFcfa } from "../components/risk/formatters";
+import type {
+  DormantAccount,
+  RiskSummary,
+  StructuralLoss,
+} from "../components/risk/types";
 
 interface DashboardData {
   organisations: number;
@@ -37,22 +35,6 @@ interface DashboardData {
   actives: number;
   occasionnelles: number;
   taux_appels_offres: number;
-}
-
-interface Insights {
-  top_organisation: string;
-  top_publications: number;
-
-  top_secteur: string;
-  top_secteur_total: number;
-
-  top_ville: string;
-  top_ville_total: number;
-}
-
-interface ActivitySummary {
-  offres_emploi: number;
-  appels_offres: number;
 }
 
 interface SegmentItem {
@@ -74,31 +56,12 @@ interface RecommendationItem {
   action: string;
 }
 
-interface TodayActionItem {
-  organisation: string;
-  predicted_churn: number;
-  alert_level: string;
-  action: string;
-}
-
 interface ExecutiveOverview {
   organisations: number;
   total_jobs: number;
   total_tenders: number;
   total_interactions: number;
 }
-const segmentData = [
-  { name: "Premium", value: 5 },
-  { name: "Actives", value: 8 },
-  { name: "Occasionnelles", value: 3 },
-  { name: "Inactives", value: 2 },
-];
-
-const churnData = [
-  { name: "Actives", value: 12 },
-  { name: "Occasionnelles", value: 4 },
-  { name: "Inactives", value: 2 },
-];
 
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444"];
 
@@ -110,12 +73,6 @@ interface BusinessMetrics {
   ca_ttc: number;
 }
 
-interface TendersDashboard {
-  total: number;
-  organisations: number;
-  villes: number;
-  categories: number;
-}
 interface ActivityHistory {
   annee: number;
   jobs: number;
@@ -124,98 +81,81 @@ interface ActivityHistory {
 export default function Dashboard() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [metrics, setMetrics] = useState<BusinessMetrics | null>(null);
-  const [trends, setTrends] = useState([]);
   const [segments, setSegments] = useState<SegmentItem[]>([]);
   const [risks, setRisks] = useState<RiskItem[]>([]);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>(
     [],
   );
-  const [todayActions, setTodayActions] = useState<TodayActionItem[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [history, setHistory] = useState<ActivityHistory[]>([]);
   const [executive, setExecutive] = useState<ExecutiveOverview | null>(null);
   const [reactivationClients, setReactivationClients] = useState([]);
   const [executiveInsight, setExecutiveInsight] = useState("");
+  const [riskSummary, setRiskSummary] = useState<RiskSummary | null>(null);
+  const [dormantAccounts, setDormantAccounts] = useState<DormantAccount[]>([]);
+  const [structuralLosses, setStructuralLosses] = useState<StructuralLoss[]>(
+    [],
+  );
 
   useEffect(() => {
-    axios
-      .get("http://127.0.0.1:8000/api/client-segments")
-      .then((res) => setSegments(res.data));
+    axios.get(apiUrl("/api/client-segments")).then((res) => setSegments(res.data));
+
+    axios.get(apiUrl("/api/client-risk")).then((res) => setRisks(res.data));
 
     axios
-      .get("http://127.0.0.1:8000/api/client-risk")
-      .then((res) => setRisks(res.data));
-
-    axios
-      .get("http://127.0.0.1:8000/api/recommendations")
+      .get(apiUrl("/api/recommendations"))
       .then((res) => setRecommendations(res.data));
 
     axios
-      .get("http://127.0.0.1:8000/api/business-metrics")
+      .get(apiUrl("/api/business-metrics"))
       .then((res) => setMetrics(res.data));
 
-    axios
-      .get("http://127.0.0.1:8000/api/trends")
-      .then((res) => setTrends(res.data));
+    axios.get(apiUrl("/api/dashboard")).then((res) => setDashboard(res.data));
 
     axios
-      .get("http://127.0.0.1:8000/api/dashboard")
-      .then((res) => setDashboard(res.data));
-
-    axios
-      .get("http://127.0.0.1:8000/api/today-actions")
-      .then((res) => setTodayActions(res.data));
-    axios
-      .get("http://127.0.0.1:8000/api/executive-overview")
+      .get(apiUrl("/api/executive-overview"))
       .then((res) => setExecutive(res.data));
+
     axios
-      .get("http://127.0.0.1:8000/api/client-reactivation")
+      .get(apiUrl("/api/client-reactivation"))
       .then((res) => setReactivationClients(res.data));
+
     axios
-      .get(`http://127.0.0.1:8000/api/interaction-history`)
+      .get(apiUrl("/api/interaction-history"))
       .then((res) => setHistory(res.data));
+
     axios
-      .get("http://127.0.0.1:8000/api/executive-insight")
+      .get(apiUrl("/api/executive-insight"))
       .then((res) => setExecutiveInsight(res.data.insight));
+
+    axios
+      .get(apiUrl("/api/risk-summary"))
+      .then((res) => setRiskSummary(res.data));
+
+    axios
+      .get(apiUrl("/api/dormant-key-accounts?limit=10"))
+      .then((res) => setDormantAccounts(res.data));
+
+    axios
+      .get(apiUrl("/api/structural-losses"))
+      .then((res) => setStructuralLosses(res.data));
   }, []);
 
-  const executiveKpis = [
-    {
-      title: "Organisations",
-      value: executive?.organisations ?? 0,
-      icon: Users,
-    },
+  const vipCount = recommendations.filter((r) => r.segment === "VIP").length;
 
-    {
-      title: "Jobs Archives",
-      value: executive?.total_jobs ?? 0,
-      icon: FileText,
-    },
+  const futureVipCount = recommendations.filter(
+    (r) => r.segment !== "VIP" && r.priority !== "Critique" && r.rfm_score >= 4,
+  ).length;
 
-    {
-      title: "AO Archives",
-      value: executive?.total_tenders ?? 0,
-      icon: FileText,
-    },
-
-    {
-      title: "Interactions",
-      value: executive?.total_interactions ?? 0,
-      icon: Zap,
-    },
-
-    {
-      title: "Opportunités",
-      value: reactivationClients.length,
-      icon: Crown,
-    },
-  ];
+  const highRiskClients = recommendations.filter(
+    (r) => r.predicted_churn >= 80,
+  ).length;
 
   const handleSync = async () => {
     try {
       setSyncing(true);
 
-      await axios.post("http://127.0.0.1:8000/api/sync");
+      await axios.post(apiUrl("/api/sync"));
 
       window.location.reload();
     } catch (error) {
@@ -234,7 +174,8 @@ export default function Dashboard() {
     Faible: 1,
   };
 
-  const sortedRecommendations = [...recommendations].sort((a: any, b: any) => {
+  const sortedRecommendations = [...recommendations].sort(
+    (a: RecommendationItem, b: RecommendationItem) => {
     const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
 
     if (priorityDiff !== 0) {
@@ -338,12 +279,6 @@ export default function Dashboard() {
   ];
   return (
     <MainLayout>
-      <h1 className="text-5xl font-bold mb-8">SegmentAI</h1>
-      <p className="text-gray-500 mt-2 mb-8">
-        Analyse des organisations, tendances de publication et opportunités
-        commerciales.
-      </p>
-
       <button
         onClick={handleSync}
         disabled={syncing}
@@ -365,27 +300,104 @@ export default function Dashboard() {
           Mise à jour du moteur IA en cours...
         </p>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6">
-        {executiveKpis.map((kpi) => {
-          const Icon = kpi.icon;
+      <div className="bg-gradient-to-r from-blue-900 to-slate-900 rounded-3xl p-8 text-white">
+        <h1 className="text-4xl font-bold">Tableau de bord</h1>
 
-          return (
-            <div key={kpi.title} className="bg-white rounded-2xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <Icon size={18} className="text-slate-500" />
+        <p className="mt-4 text-xl">
+          SegmentAI a identifié {riskSummary?.clients_dormants ?? 0} grands
+          comptes dormants à traiter en priorité.
+        </p>
 
-                  <h3 className="text-sm font-medium text-slate-500">
-                    {kpi.title}
-                  </h3>
-                </div>
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+          <div className="bg-white/10 backdrop-blur rounded-2xl p-4">
+            <p className="text-blue-100 text-sm">Réactivation</p>
 
-              <p className="text-3xl font-bold mt-4">{kpi.value}</p>
-            </div>
-          );
-        })}
+            <p className="text-4xl font-bold mt-2">
+              {reactivationClients.length}
+            </p>
+
+            <p className="text-sm text-blue-100 mt-2">entreprises</p>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur rounded-2xl p-4">
+            <p className="text-blue-100 text-sm">VIP</p>
+
+            <p className="text-4xl font-bold mt-2">{vipCount}</p>
+
+            <p className="text-sm text-blue-100 mt-2">comptes clés</p>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur rounded-2xl p-4">
+            <p className="text-blue-100 text-sm">Futurs VIP</p>
+
+            <p className="text-4xl font-bold mt-2">{futureVipCount}</p>
+
+            <p className="text-sm text-blue-100 mt-2">
+              clients à fort potentiel
+            </p>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur rounded-2xl p-4">
+            <p className="text-blue-100 text-sm">CA TTC</p>
+
+            <p className="text-4xl font-bold mt-2">
+              {formatCompactFcfa(metrics?.ca_ttc)}
+            </p>
+
+            <p className="text-sm text-blue-100 mt-2">activité totale</p>
+          </div>
+        </div>
       </div>
+      <div className="bg-white rounded-3xl p-6 shadow-sm mt-6">
+        <h2>Résumé Exécutif IA</h2>
+        <p>
+          SegmentAI a analysé {dashboard?.publications ?? 0} publications
+          produites par {executive?.organisations ?? 0} organisations.
+          {reactivationClients.length} entreprises nécessitent une relance.
+          {futureVipCount} peuvent être promues vers un segment premium. La
+          priorité du jour est de contacter les entreprises à risque élevé afin
+          d'éviter une perte d'engagement.
+        </p>
+      </div>
+      <div className="grid md:grid-cols-3 gap-4 mt-8">
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-5">
+          <h3 className="font-bold text-red-700">🚨 Intervention immédiate</h3>
+
+          <p className="text-3xl font-bold mt-3">{highRiskClients}</p>
+
+          <p>entreprises risquent de quitter la plateforme</p>
+        </div>
+
+        <div className="bg-green-50 border border-green-200 rounded-2xl p-5">
+          <h3 className="font-bold text-green-700">
+            ⭐ Opportunité de croissance
+          </h3>
+
+          <p className="text-3xl font-bold mt-3">{futureVipCount}</p>
+
+          <p>entreprises peuvent devenir VIP</p>
+        </div>
+        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5">
+          <h3 className="font-bold text-blue-700">💰 Potentiel détecté</h3>
+
+          <p className="text-3xl font-bold mt-3">
+            {formatCompactFcfa(riskSummary?.ca_dormant)}
+          </p>
+
+          <p>revenu estimé porté par les grands comptes dormants</p>
+        </div>
+      </div>
+
+      <RiskSummaryCards summary={riskSummary} />
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-8">
+        <div className="xl:col-span-2">
+          <DormantAccountsTable accounts={dormantAccounts} limit={10} />
+        </div>
+
+        <StructuralLossesCard losses={structuralLosses} limit={5} />
+      </div>
+
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-8">
         <div className="xl:col-span-2 bg-white rounded-2xl p-6 shadow-sm">
           {/* Historique */}
