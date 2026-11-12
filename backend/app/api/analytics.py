@@ -80,7 +80,6 @@ def client_reactivation():
     SELECT *
     FROM client_reactivation_priority
     ORDER BY score_reactivation DESC
-    LIMIT 300
     """
 
     df = pd.read_sql(
@@ -1024,6 +1023,67 @@ def dashboard():
         "occasionnelles": occasionnelles,
         "taux_appels_offres": round(appels_offres, 1)
     }
+
+@router.get("/portfolio-health")
+def portfolio_health():
+    """Santé d'activité du portefeuille suivi.
+
+    Une seule source : `client_reactivation_realtime`, la vue qui porte déjà
+    `jours_inactivite` et `score_reactivation` pour toutes les organisations.
+    """
+
+    query = """
+    SELECT
+        COUNT(*) AS organisations,
+        COUNT(*) FILTER (
+            WHERE CURRENT_DATE - derniere_activite <= 90
+        ) AS actifs,
+        COUNT(*) FILTER (
+            WHERE CURRENT_DATE - derniere_activite > 90
+              AND CURRENT_DATE - derniere_activite <= 365
+        ) AS a_relancer,
+        COUNT(*) FILTER (
+            WHERE CURRENT_DATE - derniere_activite > 365
+        ) AS dormants,
+        COALESCE(SUM(total_interactions) FILTER (
+            WHERE CURRENT_DATE - derniere_activite > 365
+        ), 0) AS interactions_dormantes,
+        MAX(derniere_activite) AS derniere_activite
+    FROM client_reactivation_realtime
+    """
+
+    with engine.connect() as conn:
+
+        row = conn.execute(text(query)).mappings().one()
+
+        next_action = conn.execute(
+            text(
+                """
+                SELECT
+                    organisation,
+                    score_reactivation,
+                    jours_inactivite,
+                    derniere_activite
+                FROM client_reactivation_realtime
+                WHERE jours_inactivite >= 90
+                ORDER BY score_reactivation DESC
+                LIMIT 1
+                """
+            )
+        ).mappings().first()
+
+    return {
+        "organisations": int(row["organisations"]),
+        "activite": {
+            "actifs": int(row["actifs"]),
+            "a_relancer": int(row["a_relancer"]),
+            "dormants": int(row["dormants"]),
+        },
+        "interactions_dormantes": int(row["interactions_dormantes"]),
+        "derniere_activite": row["derniere_activite"],
+        "prochaine_relance": dict(next_action) if next_action else None,
+    }
+
 
 @router.get("/organisations")
 def organisations():

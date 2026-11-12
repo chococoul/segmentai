@@ -18,6 +18,8 @@ import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
 
+import PortfolioHealth from "../components/portfolio/PortfolioHealth";
+import type { PortfolioHealthData } from "../components/portfolio/PortfolioHealth";
 import DormantAccountsTable from "../components/risk/DormantAccountsTable";
 import RiskSummaryCards from "../components/risk/RiskSummaryCards";
 import StructuralLossesCard from "../components/risk/StructuralLossesCard";
@@ -56,13 +58,6 @@ interface RecommendationItem {
   action: string;
 }
 
-interface ExecutiveOverview {
-  organisations: number;
-  total_jobs: number;
-  total_tenders: number;
-  total_interactions: number;
-}
-
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444"];
 
 interface BusinessMetrics {
@@ -88,8 +83,9 @@ export default function Dashboard() {
   );
   const [syncing, setSyncing] = useState(false);
   const [history, setHistory] = useState<ActivityHistory[]>([]);
-  const [executive, setExecutive] = useState<ExecutiveOverview | null>(null);
   const [reactivationClients, setReactivationClients] = useState([]);
+  const [portfolioHealth, setPortfolioHealth] =
+    useState<PortfolioHealthData | null>(null);
   const [executiveInsight, setExecutiveInsight] = useState("");
   const [riskSummary, setRiskSummary] = useState<RiskSummary | null>(null);
   const [dormantAccounts, setDormantAccounts] = useState<DormantAccount[]>([]);
@@ -113,8 +109,8 @@ export default function Dashboard() {
     axios.get(apiUrl("/api/dashboard")).then((res) => setDashboard(res.data));
 
     axios
-      .get(apiUrl("/api/executive-overview"))
-      .then((res) => setExecutive(res.data));
+      .get(apiUrl("/api/portfolio-health"))
+      .then((res) => setPortfolioHealth(res.data));
 
     axios
       .get(apiUrl("/api/client-reactivation"))
@@ -352,7 +348,7 @@ export default function Dashboard() {
         <h2>Résumé Exécutif IA</h2>
         <p>
           SegmentAI a analysé {dashboard?.publications ?? 0} publications
-          produites par {executive?.organisations ?? 0} organisations.
+          produites par {dashboard?.organisations ?? 0} organisations.
           {reactivationClients.length} entreprises nécessitent une relance.
           {futureVipCount} peuvent être promues vers un segment premium. La
           priorité du jour est de contacter les entreprises à risque élevé afin
@@ -444,6 +440,12 @@ export default function Dashboard() {
         <h2 className="text-2xl font-bold mb-4">
           🩺 Santé du Portefeuille Clients
         </h2>
+
+        {portfolioHealth && (
+          <div className="mb-6">
+            <PortfolioHealth health={portfolioHealth} />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {/* Risque */}

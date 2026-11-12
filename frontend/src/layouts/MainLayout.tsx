@@ -28,7 +28,7 @@ export default function MainLayout({
 }) {
   return (
     <div className="flex min-h-screen bg-slate-100">
-      <aside className="w-72 shrink-0 bg-slate-900 text-white p-6">
+      <aside className="w-72 shrink-0 bg-slate-900 text-white p-6 sticky top-0 h-screen overflow-y-auto">
         <div className="mb-10 flex items-center gap-3">
           <img
             src="/assets/images/logo1.png"

@@ -28,8 +28,26 @@ Traité dans cette passe (vérifié : `tsc -b` propre, `eslint .` propre, `npm r
 | 8 | « Bonjour Sayon » → « Tableau de bord » | **Fait** |
 | 9 | « publications affichées » → « organisations affichées » | **Fait** |
 | 10 | Bouton « Voir » → lien vers la fiche client | **Fait** |
-| 3 (partiel) | CORS restreint à une liste blanche | **Fait** — l'authentification des POST reste à faire |
-| 2 (partiel) | Secrets sortis du code vers `backend/.env` (git-ignoré) | **Fait** — **la clé n8n et le mot de passe Postgres restent à révoquer** |
+| 3 | CORS restreint à une liste blanche | **Fait** |
+| 3 bis | Protection des écritures — `app/security.py`, en-tête `X-API-Key` sur tout POST/PUT/PATCH/DELETE, échec fermé (503) si la clé serveur est absente | **Fait** — vérifié : 401 sans clé, 422 puis 200 avec clé. Voir la limite ci-dessous |
+| 2 | Secrets sortis du code vers `backend/.env` (git-ignoré) | **Fait** |
+| 2 bis | Rotation du mot de passe PostgreSQL | **Fait** — rôle dédié `segmentai_app`, `postgres` change de mot de passe, `pg_hba.conf` laissé en `scram-sha-256` |
+| 2 ter | Nettoyage de l'historique Git (`git filter-repo`) et force-push de `main` et `master` | **Fait** — 0 occurrence des deux secrets dans tous les objets Git |
+| 2 quater | **Clé API n8n** | **À faire par vous** — n8n ne permet pas de régénérer une clé via son API. Voir la procédure ci-dessous |
+
+### Limite de la protection des écritures
+
+`VITE_WRITE_API_KEY` est compilé dans le bundle JavaScript : toute personne qui charge l'application peut le lire dans les outils de développement. C'est un contrôle de **joignabilité** (un scan externe ou un autre poste ne peuvent plus écrire), pas une authentification. Pour un déploiement multi-utilisateurs il faut des comptes, une page de connexion et des sessions — le travail est chiffré (≈ 1 jour) et n'a pas été fait ici.
+
+### Rotation de la clé n8n — procédure
+
+1. Ouvrir n8n (`http://localhost:5678`), se connecter en administrateur.
+2. **Settings → n8n API** (ou *API Keys*), supprimer la clé existante, en créer une nouvelle.
+3. Copier la valeur dans `backend/.env` : `N8N_API_KEY=...`
+4. Redémarrer l'API. `/api/automation-workflows` renvoie 503 tant que la clé est vide, et l'erreur n8n remonte au lieu d'un écran vide.
+5. Vérifier que l'ancienne clé est refusée : `curl -H "X-N8N-API-KEY: <ancienne>" http://localhost:5678/api/v1/workflows`
+
+L'ancienne clé a circulé dans l'historique Git d'un dépôt **privé** (GitHub répond 404 en anonyme). Elle n'est donc pas publique, mais elle est compromise au sens strict : la rotation reste nécessaire.
 
 Autres nettoyages faits au passage :
 
@@ -70,6 +88,8 @@ Conséquence : pas de `dist/`, donc pas de mise en production possible.
 Les deux sont dans l'historique : les supprimer du fichier ne suffit pas.
 **Actions, dans cet ordre :** régénérer la clé n8n → changer le mot de passe Postgres → passer par `.env` + `pydantic-settings` → ajouter un `config.py` → nettoyer l'historique (`git filter-repo`) avant tout push public.
 
+> **Fait le 12/11/2026.** Postgres : rôle `segmentai_app` créé, mot de passe de `postgres` changé, historique réécrit et poussé (`main`, `master`). n8n : seule la clé reste à régénérer depuis son interface (voir la procédure en haut de ce document).
+
 ### 3. Pas d'authentification, CORS ouvert
 
 `backend/app/main.py:10-16` : `allow_origins=["*"]` **avec** `allow_credentials=True` — combinaison invalide en plus d'être ouverte. Aucune route n'est protégée, y compris les écritures :
@@ -79,6 +99,8 @@ Les deux sont dans l'historique : les supprimer du fichier ne suffit pas.
 - `POST /api/sync` — n'importe qui déclenche un scraping complet
 
 **Correctif :** liste blanche d'origines, clé API ou session, et protéger les POST.
+
+> **Fait le 12/11/2026.** `app/security.py` exige `X-API-Key` sur toute méthode d'écriture sous `/api`, et refuse tout s'il n'y a pas de clé serveur. Toutefois, la clé étant livrée dans le bundle, il reste nécessaire de construire une vraie authentification utilisateur avant un déploiement multi-clients.
 
 ### 4. URL d'API codée en dur 22 fois sur `127.0.0.1:8000`
 
@@ -244,6 +266,88 @@ TailAdmin, Notus React, Tremor. Moins de travail que DashLite, React natif.
 **Laisser :** les scripts de graphiques (Recharts fait déjà le travail en React), la police d'icônes Nioicon (garder `lucide-react`), et surtout **la densité extrême** — DashLite est pensé pour afficher 30 widgets ; SegmentAI a besoin de moins de blocs et plus lisibles.
 
 **Licence :** DashLite est un article ThemeForest (~24 $), licence généralement liée à **un seul projet final**. Ce dépôt ressemble à un livrable client (« Segmentation clients ») : vérifier les conditions avant de le livrer.
+
+## Santé du portefeuille et organisations parties ailleurs
+
+### Ce que le composant `PortfolioHealth` peut et ne peut pas devenir
+
+Le composant fourni (Bootstrap, classes `cs-*`, `progress`, `bg-success`) repose sur quatre notions : **clients**, **services**, **états valide / bientôt expiré / expiré**, **prochaine échéance**. SegmentAI n'en a que deux.
+
+| Notion du composant | Équivalent SegmentAI |
+|---|---|
+| `clients[]` | une organisation |
+| `services[]` | une publication (offre d'emploi ou appel d'offres) |
+| `valid` / `soon` / `expired` | **aucun équivalent** : pas de contrat, pas de date d'expiration |
+| `nextService` | la prochaine relance (`client_reactivation_realtime`) |
+| `sectionsCount`, `scope actif/archivé` | **aucun équivalent** : pas d'archivage |
+
+La transposition retenue garde l'anatomie (un chiffre clé, une jauge empilée, une carte « prochaine action ») et remplace les trois états par la **récence d'activité**, seule mesure réellement disponible :
+
+- **Actifs** — dernière activité ≤ 90 jours : 64 organisations
+- **À relancer** — 91 à 365 jours : 125 organisations
+- **Dormants** — plus de 365 jours : 499 organisations (72 % du portefeuille)
+
+Le composant est dans `frontend/src/components/portfolio/PortfolioHealth.tsx` (Tailwind, aucun `cs-*`, aucun Bootstrap) et lit `GET /api/portfolio-health`. Il est monté dans la section « Santé du Portefeuille Clients » du tableau de bord.
+
+Ce qui a été **volontairement jeté** : `progress` / `progress-bar`, `bg-success` / `bg-warning` / `bg-danger`, `dot dot-sm`, et le couple `statusOf` / `StatusChip` (SegmentAI n'a ni date d'expiration ni statut de service à dériver).
+
+### Le vrai sujet : silence sur Malibaara ≠ client perdu
+
+Une organisation qui n'a rien publié depuis 18 mois peut être dans trois situations très différentes :
+
+1. **Elle a fermé** ou gelé ses recrutements.
+2. **Elle publie ailleurs** — Malipage, Emploi Mali, LinkedIn, sa page Facebook, son site.
+3. **Elle publie rarement** — 1 appel d'offres par an, rythme saisonnier.
+
+Les compter ensemble comme « churn » fabrique un chiffre faux, et un chiffre faux dans un tableau de bord coûte plus cher qu'un chiffre absent. Aujourd'hui SegmentAI ne peut observer que sa propre source : il mesure donc *l'absence*, pas la *perte*.
+
+**À faire, dans cet ordre :**
+
+**1. Séparer l'état (durable) de l'événement (daté).**
+
+`client_loss_history` existe déjà (vide) et reste le journal : un départ déclaré, une date, un motif. Ajoutez une table d'état, une ligne par organisation :
+
+```sql
+CREATE TABLE organisation_status (
+    organisation         text PRIMARY KEY,
+    etat                 text NOT NULL DEFAULT 'inconnu'
+                         CHECK (etat IN ('actif', 'dormant',
+                                         'parti_concurrent', 'ferme',
+                                         'inconnu')),
+    concurrent           text,      -- 'Malipage', 'Emploi Mali', 'LinkedIn'...
+    confiance            smallint NOT NULL DEFAULT 0
+                         CHECK (confiance BETWEEN 0 AND 100),
+    preuve_url           text,      -- l'annonce vue ailleurs
+    derniere_verification date,
+    notes                text
+);
+```
+
+Et dans `client_loss_history`, remplacez le `reason` libre par un code (`fermeture`, `budget`, `parti_concurrent`, `inconnu`) plus une colonne `concurrent`. Un motif en texte libre n'est pas agrégeable.
+
+**2. Détecter au lieu de supposer.** n8n est déjà installé : un workflow hebdomadaire prend les organisations à plus de 365 jours d'inactivité, cherche le nom sur Malipage / Emploi Mali / LinkedIn, et écrit `etat`, `concurrent`, `preuve_url`, `confiance`. Ce qui n'est pas trouvé reste `inconnu` — et `inconnu` doit déclencher un appel, pas une conclusion.
+
+**3. Afficher le taux de confirmation.** Le KPI honnête n'est pas « 499 clients perdus » mais :
+
+> 499 comptes silencieux · 128 confirmés partis (dont 74 vers Malipage) · 41 fermés · 330 à qualifier
+
+Sans le dernier nombre, le premier est une opinion.
+
+**4. Découper l'action commerciale en deux axes** — récence chez vous, présence ailleurs :
+
+| | Actif ailleurs | Introuvable ailleurs |
+|---|---|---|
+| **Silencieux chez vous** | Win-back : « nous diffusons aussi sur X » — il n'est pas perdu, il est multi-canal | Appel de qualification, puis nurturing annuel |
+| **Actif chez vous** | Compte sain à équiper (multi-diffusion, alertes) | Compte sain |
+
+### La conséquence stratégique
+
+Si vos clients publient sur Malipage et Emploi Mali, alors **ces sites sont des sources de données, pas des motifs de perte**. Deux réponses possibles :
+
+- **Se battre sur le volume d'annonces** : vous perdez, Malipage a plus de trafic et plus d'annonceurs.
+- **Devenir la vue unifiée** : ingérer aussi Malipage et Emploi Mali, et vendre ce que les job boards ne savent pas faire — « qui recrute, dans quel secteur, qui a arrêté, qui relancer ». C'est exactement ce que SegmentAI prétend déjà être ; il lui manque la deuxième source.
+
+Tant que SegmentAI n'a qu'une source, sa « santé du portefeuille » mesure la santé de Malibaara, pas celle du marché. C'est un choix défendable, mais il faut l'écrire dans l'interface.
 
 ## Verdict
 

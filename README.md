@@ -151,7 +151,13 @@ npm run build                     # type-check + production bundle in dist/
 | `N8N_API_KEY` | `backend/.env` | n8n public API key (optional; `/api/automation-workflows` returns 503 without it) |
 | `N8N_BASE_URL` | `backend/.env` | n8n instance URL, default `http://localhost:5678` |
 | `CORS_ORIGINS` | `backend/.env` | Comma-separated allowed browser origins |
+| `WRITE_API_KEY` | `backend/.env` | Required as `X-API-Key` on every write; empty disables writes |
 | `VITE_API_URL` | `frontend/.env.local` | Backend base URL used by the frontend |
+| `VITE_WRITE_API_KEY` | `frontend/.env.local` | Must match `WRITE_API_KEY`, otherwise every save returns 401 |
+
+Writes (`POST`, `PUT`, `PATCH`, `DELETE` under `/api`) are refused without the
+`X-API-Key` header. The key is compiled into the frontend bundle, so it keeps
+anonymous callers out but is not per-user authentication.
 
 ## Roadmap
 
