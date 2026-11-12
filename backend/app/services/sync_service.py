@@ -79,29 +79,43 @@ def run_sync_jobs():
         )
     ]
 
+    # Le texte de la page répète certaines cartes (mise en page responsive) :
+    # sans ce dédoublonnage, AFRIK EMPLOI apparaît sept fois le même jour pour
+    # le même secteur. On ne garde qu'une ligne par (entreprise, date, secteur)
+    # — le trio que le scraper sait réellement distinguer.
+    df = df.drop_duplicates(
+        subset=["nom_entreprise", "date_publication", "secteur"]
+    )
+
     # Le site écrit parfois le même client de deux façons : on écrit le nom
     # canonique à l'import, sinon le doublon revient à chaque synchronisation.
     df["nom_entreprise"] = df["nom_entreprise"].map(canonical_name)
 
-    # Version simple : recharge les emplois
+    # Ne jamais vider la table avant d'avoir des lignes à mettre à la place :
+    # un parseur qui ne trouve plus rien ne doit pas effacer les publications
+    # existantes. DELETE et non TRUNCATE : le rôle applicatif n'a pas ce droit.
+    if df.empty:
+        raise RuntimeError(
+            "Synchronisation annulée : aucune offre d'emploi lue sur la page "
+            "source. Les publications existantes sont conservées."
+        )
 
     with engine.begin() as conn:
 
         conn.execute(
             text(
                 """
-                TRUNCATE TABLE publications
-                RESTART IDENTITY
+                DELETE FROM publications
                 """
             )
         )
 
-    df.to_sql(
-        "publications",
-        engine,
-        if_exists="append",
-        index=False
-    )
+        df.to_sql(
+            "publications",
+            conn,
+            if_exists="append",
+            index=False
+        )
 
     return len(df)
 
@@ -116,23 +130,27 @@ def run_sync_tenders():
 
         tenders["organization"] = tenders["organization"].map(canonical_name)
 
+        if tenders.empty:
+            raise RuntimeError("fichier tenders_details.json vide")
+
+        # Même précaution que pour les offres : suppression et insertion dans
+        # la même transaction, après validation des lignes à écrire.
         with engine.begin() as conn:
 
             conn.execute(
                 text(
                     """
-                    TRUNCATE TABLE tenders
-                    RESTART IDENTITY
+                    DELETE FROM tenders
                     """
                 )
             )
 
-        tenders.to_sql(
-            "tenders",
-            engine,
-            if_exists="append",
-            index=False
-        )
+            tenders.to_sql(
+                "tenders",
+                conn,
+                if_exists="append",
+                index=False
+            )
 
         return len(tenders)
 

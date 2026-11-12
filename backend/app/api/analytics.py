@@ -1503,8 +1503,14 @@ def stats():
 
 @router.post("/sync")
 def sync():
-
-    return run_sync()
+    """Relance la collecte. Un échec est expliqué, pas avalé."""
+    try:
+        return run_sync()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Synchronisation échouée : {exc}",
+        ) from exc
 
 @router.get("/last-sync")
 def last_sync():

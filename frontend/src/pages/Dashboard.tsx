@@ -267,7 +267,13 @@ export default function Dashboard() {
     } catch (error) {
       console.error(error);
 
-      alert("Erreur de synchronisation");
+      // Le backend renvoie un motif lisible (permission, source injoignable,
+      // tableau vide) : on l'affiche au lieu d'un message générique.
+      const detail = axios.isAxiosError(error)
+        ? (error.response?.data as { detail?: string } | undefined)?.detail
+        : undefined;
+
+      window.alert(detail ?? "Erreur de synchronisation");
     } finally {
       setSyncing(false);
     }
