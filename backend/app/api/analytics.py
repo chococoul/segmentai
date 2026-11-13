@@ -386,25 +386,15 @@ def executive_overview():
     ).iloc[0].to_dict()
     
 @router.get("/top-opportunities")
-def top_opportunities():
+def top_opportunities(limit: int = 5):
+    """Meilleures relances, comptes fermés exclus.
 
-    query = """
-    SELECT
-        organisation,
-        score_reactivation,
-        priorite,
-        action
-    FROM client_reactivation_priority
-    ORDER BY score_reactivation DESC
-    LIMIT 5
+    La table `client_reactivation_priority` est une archive figée : elle
+    listait encore MINUSMA, fermée depuis 2023, en tête des appels à passer.
+    On lit la vue temps réel, qui applique la règle de fermeture.
     """
 
-    return pd.read_sql(
-        text(query),
-        engine
-    ).to_dict(
-        orient="records"
-    )
+    return client_reactivation_realtime()[:limit]
 
 @router.get("/interaction-history")
 def interaction_history():
@@ -885,10 +875,25 @@ def add_client_note(
 
 @router.get("/weekly-report")
 def weekly_report():
+    """Contenu de l'e-mail hebdomadaire, lu tel quel par n8n.
+
+    Les opportunités venaient de `client_reactivation_priority`, une table
+    d'archive qui plaçait MINUSMA — fermée depuis 2023 — en tête des relances.
+    La liste temps réel applique la règle de fermeture : un compte muet depuis
+    plus de douze mois n'est plus proposé comme piste.
+    """
+
+    sante = portfolio_health()
+
+    overview = executive_overview()
+    # La table d'interactions compte 678 lignes, le scoring 680 : on retient le
+    # chiffre du scoring, seule source de vérité du tableau de bord.
+    overview["organisations"] = sante["organisations"]
+
     return {
-        "overview": executive_overview(),
+        "overview": overview,
         "churn": churn_summary(),
-        "opportunities": top_opportunities(),
+        "opportunities": client_reactivation_realtime()[:5],
         "insight": executive_insight()
     }
 @router.get("/alerts")
@@ -925,29 +930,30 @@ def churn_predictions():
     )
 @router.get("/churn-summary")
 def churn_summary():
+    """Risque des comptes ouverts, avec les définitions du tableau de bord.
 
-    df = build_client_scores()
+    La version précédente moyennait les 680 lignes, fermées incluses : elle
+    annonçait 632 « clients à risque » dont 490 muets depuis un an, et un
+    churn moyen de 83,8 % qui ne décrivait plus aucun compte réel.
+    """
 
-    risque_eleve = (
-        df["predicted_churn"] >= 60
-    ).sum()
+    df = build_client_scores("realtime")
 
-    vip = (
-        df["segment"] == "VIP"
-    ).sum()
+    ouverts = df[(~df["est_perdu"]) & (~df["est_ferme"])]
 
-    churn_moyen = round(
-        df["predicted_churn"].mean(),
-        1
-    )
-
-    actions = len(df)
+    if ouverts.empty:
+        return {
+            "risque_eleve": 0,
+            "vip": 0,
+            "churn_moyen": 0.0,
+            "actions": 0
+        }
 
     return {
-        "risque_eleve": int(risque_eleve),
-        "vip": int(vip),
-        "churn_moyen": float(churn_moyen),
-        "actions": int(actions)
+        "risque_eleve": int((ouverts["rfm_score"] <= 8).sum()),
+        "vip": int((ouverts["segment"] == "VIP").sum()),
+        "churn_moyen": round(float(ouverts["predicted_churn"].mean()), 1),
+        "actions": int(len(ouverts))
     }
 
 
