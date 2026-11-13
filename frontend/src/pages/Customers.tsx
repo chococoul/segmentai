@@ -71,7 +71,7 @@ export default function Customers() {
 
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">Organisations</h1>
+      <h1 className="mb-2 text-3xl font-bold sm:text-4xl">Organisations</h1>
 
       <p className="text-slate-500 mb-6">
         Organisations publiant sur Malibaara, offres d'emploi et appels
@@ -139,7 +139,7 @@ export default function Customers() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
+      <div className="hidden overflow-x-auto rounded-xl bg-white shadow-sm md:block">
         <table className="w-full">
           <thead className="bg-slate-100">
             <tr>
@@ -210,6 +210,56 @@ export default function Customers() {
           </tbody>
         </table>
       </div>
+
+      {/* Même contenu en cartes sous 768 px : le tableau y est trop large. */}
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm md:hidden">
+        {loading && <li className="p-6 text-slate-500">Chargement…</li>}
+
+        {!loading && filteredOrganisations.length === 0 && (
+          <li className="p-6 text-slate-500">
+            Aucune organisation ne correspond à cette recherche.
+          </li>
+        )}
+
+        {filteredOrganisations.map((org) => (
+          <li key={org.nom_entreprise} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 font-medium text-slate-900">
+                {org.nom_entreprise}
+              </p>
+
+              <SegmentBadge segment={org.segment} />
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+              <span>
+                <b className="tabular-nums">{org.offres_emploi}</b> offres
+              </span>
+
+              <span>
+                <b className="tabular-nums">{org.appels_offre}</b> appels
+                {org.appels_ouverts > 0 && (
+                  <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
+                    {org.appels_ouverts} ouvert
+                    {org.appels_ouverts > 1 ? "s" : ""}
+                  </span>
+                )}
+              </span>
+
+              <span>
+                <b className="tabular-nums">{org.publications}</b> au total
+              </span>
+            </div>
+
+            <Link
+              to={`/clients/${encodeURIComponent(org.nom_entreprise)}`}
+              className="mt-3 inline-block rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white transition hover:bg-slate-700"
+            >
+              Voir la fiche
+            </Link>
+          </li>
+        ))}
+      </ul>
     </MainLayout>
   );
 }

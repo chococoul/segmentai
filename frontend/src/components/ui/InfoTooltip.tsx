@@ -1,5 +1,6 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
 
 /** Largeur maximale de la bulle (`w-72`), en pixels. */
@@ -24,6 +25,13 @@ interface InfoTooltipProps {
   align?: "left" | "right";
 }
 
+interface Position {
+  left: number;
+  top: number;
+  width: number;
+  above: boolean;
+}
+
 /**
  * Explication courte au survol, sans dépendance externe.
  *
@@ -31,9 +39,11 @@ interface InfoTooltipProps {
  * (Tab) et au clic sur mobile, là où le survol n'existe pas. Une infobulle
  * réservée à la souris serait illisible sur téléphone.
  *
- * La position est mesurée à l'ouverture : sur une carte à droite, la bulle
- * s'ouvre vers la gauche ; près du bord, elle est ramenée dans la fenêtre ;
- * en bas d'écran, elle passe au-dessus du libellé.
+ * La bulle est rendue dans un portail, en `fixed`, et non dans la carte : les
+ * cartes du bandeau utilisent `backdrop-blur`, ce qui crée un contexte
+ * d'empilement. Une bulle en `absolute` restait donc coincée sous la carte
+ * voisine, texte tronqué au milieu du mot. Le portail la place au-dessus de
+ * tout, et la position est mesurée à l'ouverture puis ramenée dans la fenêtre.
  */
 export default function InfoTooltip({
   trigger,
@@ -42,48 +52,101 @@ export default function InfoTooltip({
   className = "",
   align = "right",
 }: InfoTooltipProps) {
-  const [open, setOpen] = useState(false);
-  const [left, setLeft] = useState(0);
-  const [above, setAbove] = useState(false);
+  const [position, setPosition] = useState<Position | null>(null);
   const containerRef = useRef<HTMLSpanElement>(null);
+  const pinnedRef = useRef(false);
   const id = useId();
 
   const show = () => {
     const anchor = containerRef.current?.getBoundingClientRect();
 
-    if (anchor) {
-      const width = Math.min(BUBBLE_WIDTH, window.innerWidth - 2 * MARGIN);
-      const ideal = align === "left" ? anchor.left : anchor.right - width;
-      const maxLeft = window.innerWidth - MARGIN - width;
-
-      // Ramène la bulle dans la fenêtre, puis exprime l'écart par rapport au
-      // conteneur (seul repère dont dispose le positionnement absolu).
-      const clamped = Math.min(Math.max(ideal, MARGIN), Math.max(MARGIN, maxLeft));
-      setLeft(clamped - anchor.left);
-      setAbove(anchor.bottom + ESTIMATED_HEIGHT > window.innerHeight);
+    if (!anchor) {
+      return;
     }
 
-    setOpen(true);
+    const width = Math.min(BUBBLE_WIDTH, window.innerWidth - 2 * MARGIN);
+    const ideal = align === "left" ? anchor.left : anchor.right - width;
+    const maxLeft = window.innerWidth - MARGIN - width;
+
+    const above =
+      window.innerHeight - anchor.bottom < ESTIMATED_HEIGHT &&
+      anchor.top > ESTIMATED_HEIGHT;
+
+    setPosition({
+      left: Math.min(Math.max(ideal, MARGIN), Math.max(MARGIN, maxLeft)),
+      top: above ? anchor.top - 8 : anchor.bottom + 8,
+      width,
+      above,
+    });
   };
 
-  const hide = () => setOpen(false);
+  // Sur écran tactile, le navigateur envoie `mouseenter` juste avant `click`.
+  // Un simple basculement refermait donc la bulle dans le même geste : au
+  // clic on épingle, et c'est un appui à l'extérieur ou Échap qui referme.
+  const unpin = () => {
+    if (!pinnedRef.current) {
+      setPosition(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!position) {
+      return;
+    }
+
+    const close = () => {
+      pinnedRef.current = false;
+      setPosition(null);
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        close();
+      }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+      }
+    };
+
+    // Une position `fixed` ne suit pas le défilement : on referme plutôt que
+    // de laisser une bulle détachée de son libellé.
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [position]);
 
   return (
     <span
       ref={containerRef}
       className={`relative inline-flex ${className}`}
-      onMouseEnter={show}
-      onMouseLeave={hide}
+      onMouseEnter={() => {
+        if (!pinnedRef.current) show();
+      }}
+      onMouseLeave={unpin}
     >
       <button
         type="button"
         aria-label={label}
-        aria-describedby={open ? id : undefined}
-        aria-expanded={open}
+        aria-describedby={position ? id : undefined}
+        aria-expanded={position !== null}
         className="inline-flex items-center gap-1 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         onFocus={show}
-        onBlur={hide}
-        onClick={() => (open ? hide() : show())}
+        onBlur={unpin}
+        onClick={() => {
+          pinnedRef.current = true;
+          show();
+        }}
       >
         {trigger}
         {/* `opacity` plutôt qu'une couleur fixe : l'icône reste lisible sur
@@ -91,18 +154,23 @@ export default function InfoTooltip({
         <Info size={14} aria-hidden="true" className="shrink-0 opacity-60" />
       </button>
 
-      {open && (
-        <span
-          role="tooltip"
-          id={id}
-          style={{ left }}
-          className={`absolute z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-slate-900 px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-lg ring-1 ring-white/15 ${
-            above ? "bottom-full mb-2" : "top-6"
-          }`}
-        >
-          {children}
-        </span>
-      )}
+      {position &&
+        createPortal(
+          <span
+            role="tooltip"
+            id={id}
+            style={{
+              left: position.left,
+              top: position.top,
+              width: position.width,
+              transform: position.above ? "translateY(-100%)" : undefined,
+            }}
+            className="pointer-events-none fixed z-[100] rounded-xl bg-slate-900 px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-lg ring-1 ring-white/15"
+          >
+            {children}
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }

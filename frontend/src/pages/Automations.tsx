@@ -3,6 +3,7 @@ import MainLayout from "../layouts/MainLayout";
 import DataTable from "react-data-table-component";
 import axios from "axios";
 import { apiUrl } from "../lib/api";
+import { useCompactLayout } from "../lib/useCompactLayout";
 
 interface WorkflowItem {
   id: string;
@@ -21,6 +22,7 @@ interface OpportunityItem {
 export default function Automations() {
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([]);
   const [opportunities, setOpportunities] = useState<OpportunityItem[]>([]);
+  const compact = useCompactLayout();
 
   useEffect(() => {
     axios
@@ -98,66 +100,131 @@ export default function Automations() {
     // },
   ];
   const activeWorkflows = workflows.filter((w) => w.statut === "Actif").length;
+
+  // Aucune date inventée : on prend la plus récente réellement renvoyée.
+  const latestUpdate = workflows
+    .map((workflow) => workflow.updated_at?.substring(0, 10))
+    .filter(Boolean)
+    .sort()
+    .at(-1);
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">⚙️ Automatisations</h1>
+      <h1 className="mb-2 text-3xl font-bold sm:text-4xl">⚙️ Automatisations</h1>
 
       <p className="text-slate-500 mb-6">
         Gestion des workflows automatisés et intégration n8n.
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Workflows Actifs</p>
+      {/*
+        Ces quatre tuiles ne montrent que ce que l'API renvoie. Les anciennes
+        « Exécutions planifiées : Quotidien » et « Taux de succès : 100 % »
+        étaient écrites en dur : elles n'avaient aucune source.
+      */}
+      <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Workflows</p>
 
-          <p className="text-4xl font-bold mt-2">{workflows.length}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums">
+            {workflows.length}
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Automatisations IA</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Actifs</p>
 
-          <p className="text-4xl font-bold mt-2">{activeWorkflows}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-green-600">
+            {activeWorkflows}
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Exécutions Planifiées</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Inactifs</p>
 
-          <p className="text-4xl font-bold mt-2">Quotidien</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums">
+            {workflows.length - activeWorkflows}
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Taux de Succès</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Dernière mise à jour</p>
 
-          <p className="text-4xl font-bold mt-2 text-green-600">100%</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums">
+            {latestUpdate ?? "—"}
+          </p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm mb-8">
-        <h2 className="text-xl font-semibold mb-4">🤖 Workflow du Jour</h2>
+      <div className="mb-8 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="mb-4 text-xl font-semibold">🤖 Workflow du jour</h2>
 
-        <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-xl">
-          <p className="font-medium">{workflows[0]?.nom}</p>
+        {workflows[0] ? (
+          <div className="rounded-xl border-l-4 border-blue-500 bg-blue-50 p-4">
+            <p className="font-medium">{workflows[0].nom}</p>
 
-          <p className="text-slate-600 mt-2">
-            Analyse 100 clients chaque matin à 08h00, sélectionne les 10
-            meilleures opportunités de réactivation et génère automatiquement un
-            rapport commercial.
+            <p className="mt-2 text-sm text-slate-600">
+              Statut {workflows[0].statut.toLowerCase()} · dernière mise à jour
+              le {workflows[0].updated_at?.substring(0, 10) ?? "date inconnue"}.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Aucun workflow n'est remonté par n8n pour le moment. Cette page lit
+            l'instance ; elle ne la modifie pas.
           </p>
-        </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-sm">
         <h2 className="text-xl font-semibold mb-6">📋 Workflows</h2>
 
-        <DataTable
-          columns={columns}
-          data={workflows}
-          pagination
-          highlightOnHover
-          striped
-          responsive
-          dense
-        />
+        {compact ? (
+          <ul className="divide-y divide-slate-100">
+            {workflows.length === 0 && (
+              <li className="py-2 text-sm text-slate-500">
+                Aucun workflow enregistré.
+              </li>
+            )}
+
+            {workflows.map((workflow) => (
+              <li key={workflow.id} className="py-3 first:pt-0 last:pb-0">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 break-words font-medium">
+                    {workflow.nom}
+                  </p>
+
+                  <span
+                    className={`shrink-0 rounded px-2 py-0.5 text-xs ${
+                      workflow.statut === "Actif"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {workflow.statut}
+                  </span>
+                </div>
+
+                <p className="mt-1 break-all text-xs text-slate-500">
+                  {workflow.id}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Créé le {workflow.created_at?.substring(0, 10)} · mis à jour le{" "}
+                  {workflow.updated_at?.substring(0, 10)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={workflows}
+            pagination
+            highlightOnHover
+            striped
+            responsive
+            dense
+          />
+        )}
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-sm mt-8">

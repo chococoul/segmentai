@@ -90,7 +90,7 @@ export default function Publications() {
 
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">Publications</h1>
+      <h1 className="mb-2 text-3xl font-bold sm:text-4xl">Publications</h1>
 
       <p className="text-slate-500 mb-6">
         Suivi des offres d'emploi et appels d'offres publiés sur Malibaara.
@@ -177,24 +177,29 @@ export default function Publications() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full">
+      {/*
+        Le tableau à sept colonnes mesurait 1 211 px : sur un écran de 1 280 px
+        la colonne « Action » sortait de l'écran, donc le lien vers la fiche
+        client était inaccessible. On ne garde au tableau que cinq colonnes
+        (date et échéance réunies, secteur et ville réunies) à partir de
+        1 024 px, et une liste de cartes en dessous.
+      */}
+      <div className="hidden overflow-x-auto rounded-xl bg-white shadow-sm lg:block">
+        <table className="w-full align-top">
           <thead className="bg-slate-100">
             <tr>
-              <th className="p-4 text-left">Date</th>
-              <th className="p-4 text-left">Organisation</th>
-              <th className="p-4 text-left">Type</th>
-              <th className="p-4 text-left">Secteur</th>
-              <th className="p-4 text-left">Ville</th>
-              <th className="p-4 text-left">Échéance</th>
-              <th className="p-4 text-left">Action</th>
+              <th className="px-4 py-3 text-left">Date</th>
+              <th className="px-4 py-3 text-left">Organisation</th>
+              <th className="px-4 py-3 text-left">Type</th>
+              <th className="px-4 py-3 text-left">Secteur</th>
+              <th className="px-4 py-3 text-left">Action</th>
             </tr>
           </thead>
 
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={7} className="p-6 text-slate-500">
+                <td colSpan={5} className="p-6 text-slate-500">
                   Chargement…
                 </td>
               </tr>
@@ -202,33 +207,38 @@ export default function Publications() {
 
             {!loading && filteredPublications.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-slate-500">
+                <td colSpan={5} className="p-6 text-slate-500">
                   Aucune publication ne correspond à ces critères.
                 </td>
               </tr>
             )}
 
             {filteredPublications.map((pub) => (
-              <tr key={pub.id} className="border-t">
-                <td className="p-4 whitespace-nowrap">
+              <tr key={pub.id} className="border-t align-top">
+                <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                   {pub.date_publication || "—"}
-                </td>
-
-                <td className="p-4 font-medium">
-                  {pub.nom_entreprise}
-                  {pub.titre && (
-                    <span
-                      className="mt-1 block max-w-md text-sm font-normal leading-snug text-slate-500"
-                      title={pub.titre}
-                    >
-                      {pub.titre}
+                  {pub.type_publication === "appel_offre" && (
+                    <span className="mt-1 block text-xs text-slate-500">
+                      échéance {pub.echeance || "inconnue"}
                     </span>
                   )}
                 </td>
 
-                <td className="p-4">
+                <td className="px-4 py-3">
+                  <p className="font-medium">{pub.nom_entreprise}</p>
+                  {pub.titre && (
+                    <p
+                      className="mt-1 max-w-xl text-sm font-normal leading-snug text-slate-500"
+                      title={pub.titre}
+                    >
+                      {pub.titre}
+                    </p>
+                  )}
+                </td>
+
+                <td className="px-4 py-3">
                   <span
-                    className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
+                    className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-sm ${
                       pub.type_publication === "appel_offre"
                         ? "bg-orange-100 text-orange-700"
                         : "bg-blue-100 text-blue-700"
@@ -236,37 +246,32 @@ export default function Publications() {
                   >
                     {formatPublicationType(pub.type_publication)}
                   </span>
-                </td>
 
-                <td className="p-4">{pub.secteur || "—"}</td>
-
-                <td className="p-4">{pub.ville || "—"}</td>
-
-                <td className="p-4 whitespace-nowrap">
-                  {pub.type_publication === "appel_offre" ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span>{pub.echeance || "—"}</span>
-                      {pub.statut && (
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs ${
-                            STATUT_CLASS[pub.statut] ??
-                            "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {STATUT_LABEL[pub.statut] ?? pub.statut}
-                        </span>
-                      )}
+                  {pub.type_publication === "appel_offre" && pub.statut && (
+                    <span
+                      className={`mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${
+                        STATUT_CLASS[pub.statut] ?? "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {STATUT_LABEL[pub.statut] ?? pub.statut}
                     </span>
-                  ) : (
-                    "—"
                   )}
                 </td>
 
-                <td className="p-4">
-                  <div className="flex items-center gap-3">
+                <td className="px-4 py-3 text-slate-600">
+                  {pub.secteur || "—"}
+                  {pub.ville && (
+                    <span className="mt-1 block text-xs text-slate-400">
+                      {pub.ville}
+                    </span>
+                  )}
+                </td>
+
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Link
                       to={`/clients/${encodeURIComponent(pub.nom_entreprise)}`}
-                      className="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1 rounded-lg transition whitespace-nowrap"
+                      className="whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1 text-white transition hover:bg-slate-700"
                     >
                       Client
                     </Link>
@@ -276,7 +281,7 @@ export default function Publications() {
                         href={pub.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline whitespace-nowrap"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-blue-600 hover:underline"
                       >
                         Annonce <ExternalLink size={14} />
                       </a>
@@ -288,6 +293,86 @@ export default function Publications() {
           </tbody>
         </table>
       </div>
+
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm lg:hidden">
+        {loading && <li className="p-6 text-slate-500">Chargement…</li>}
+
+        {!loading && filteredPublications.length === 0 && (
+          <li className="p-6 text-slate-500">
+            Aucune publication ne correspond à ces critères.
+          </li>
+        )}
+
+        {filteredPublications.map((pub) => (
+          <li key={pub.id} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium text-slate-900">
+                  {pub.nom_entreprise}
+                </p>
+
+                {pub.titre && (
+                  <p className="mt-0.5 text-sm leading-snug text-slate-500">
+                    {pub.titre}
+                  </p>
+                )}
+              </div>
+
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+                  pub.type_publication === "appel_offre"
+                    ? "bg-orange-100 text-orange-700"
+                    : "bg-blue-100 text-blue-700"
+                }`}
+              >
+                {formatPublicationType(pub.type_publication)}
+              </span>
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+              <span>{pub.date_publication || "date inconnue"}</span>
+
+              {pub.secteur && <span>· {pub.secteur}</span>}
+
+              {pub.ville && <span>· {pub.ville}</span>}
+
+              {pub.type_publication === "appel_offre" && (
+                <span>· échéance {pub.echeance || "inconnue"}</span>
+              )}
+
+              {pub.type_publication === "appel_offre" && pub.statut && (
+                <span
+                  className={`rounded-full px-2 py-0.5 ${
+                    STATUT_CLASS[pub.statut] ?? "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {STATUT_LABEL[pub.statut] ?? pub.statut}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3 flex items-center gap-3">
+              <Link
+                to={`/clients/${encodeURIComponent(pub.nom_entreprise)}`}
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white transition hover:bg-slate-700"
+              >
+                Fiche client
+              </Link>
+
+              {pub.source_url && (
+                <a
+                  href={pub.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                >
+                  Annonce <ExternalLink size={14} />
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     </MainLayout>
   );
 }

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { useCompactLayout } from "../../lib/useCompactLayout";
 import { formatDate, formatFcfa } from "./formatters";
 import type { DormantAccount } from "./types";
 
@@ -13,6 +14,7 @@ export default function DormantAccountsTable({
   limit = 10,
 }: DormantAccountsTableProps) {
   const rows = accounts.slice(0, limit);
+  const compact = useCompactLayout();
 
   return (
     <div className="bg-white rounded-2xl p-6 shadow-sm h-full">
@@ -30,6 +32,36 @@ export default function DormantAccountsTable({
         <p className="text-sm text-gray-500 py-8 text-center">
           Aucun grand compte dormant détecté sur la période.
         </p>
+      ) : compact ? (
+        <ul className="divide-y divide-slate-100">
+          {rows.map((row) => (
+            <li key={row.organisation} className="py-3 first:pt-0 last:pb-0">
+              <div className="flex items-start justify-between gap-3">
+                <Link
+                  to={`/clients/${encodeURIComponent(row.organisation)}`}
+                  className="min-w-0 font-medium text-blue-600 hover:underline"
+                >
+                  {row.organisation}
+                </Link>
+
+                <span className="shrink-0 rounded bg-red-100 px-2 py-0.5 text-xs text-red-700">
+                  {Math.round(row.jours_depuis_pub)} j
+                </span>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                <span>
+                  <b className="tabular-nums">{row.total_interactions}</b>{" "}
+                  interactions
+                </span>
+                <span>· {formatDate(row.derniere_activite)}</span>
+                <span className="font-semibold">
+                  {formatFcfa(row.ca_estime_split)}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

@@ -29,6 +29,7 @@ import axios from "axios";
 import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
+import { useCompactLayout } from "../lib/useCompactLayout";
 
 import PortfolioHealth from "../components/portfolio/PortfolioHealth";
 import type { PortfolioHealthData } from "../components/portfolio/PortfolioHealth";
@@ -123,7 +124,9 @@ function Kpi({
   tone?: "light" | "dark";
 }) {
   const labelClass =
-    tone === "dark" ? "text-sm text-blue-100" : "text-sm text-slate-500";
+    tone === "dark"
+      ? "text-xs text-blue-100 sm:text-sm"
+      : "text-xs text-slate-500 sm:text-sm";
 
   return (
     <div
@@ -154,7 +157,7 @@ function Kpi({
       </div>
 
       <p
-        className={`mt-2 text-3xl font-bold tabular-nums ${
+        className={`mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl ${
           tone === "dark" ? "text-white" : "text-slate-900"
         }`}
       >
@@ -192,6 +195,7 @@ export default function Dashboard() {
   const [structuralLosses, setStructuralLosses] = useState<StructuralLoss[]>(
     [],
   );
+  const compact = useCompactLayout();
 
   useEffect(() => {
     axios.get(apiUrl("/api/client-segments")).then((res) => setSegments(res.data));
@@ -491,18 +495,18 @@ export default function Dashboard() {
 
           <p className="text-xs text-slate-500">
             {dashboard
-              ? `${dashboard.offres_emploi} offres d'emploi et ${dashboard.appels_offres} appels d'offres en cours`
+              ? `${dashboard.offres_emploi} offres d'emploi et ${dashboard.appels_offres} appels d'offres référencés`
               : "Chargement du flux…"}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi
             icon={FileText}
             label="Publications"
             value={dashboard?.publications ?? "—"}
             detail="offres d'emploi et appels d'offres"
-            hint="Total des publications en cours dans le flux : offres d'emploi et appels d'offres confondus."
+            hint="Total des publications référencées dans le flux : offres d'emploi et appels d'offres confondus."
           />
           <Kpi
             icon={Users}
@@ -678,17 +682,85 @@ export default function Dashboard() {
           </Link>
         </div>
 
-        <DataTable
-          columns={opportunityColumns}
-          data={sortedRecommendations.slice(0, 10)}
-          pagination
-          paginationPerPage={10}
-          paginationRowsPerPageOptions={[10, 20, 50]}
-          highlightOnHover
-          striped
-          responsive
-          dense
-        />
+        {compact ? (
+          <div>
+            {sortedRecommendations.length === 0 && (
+              <p className="text-sm text-slate-500">
+                Aucune opportunité à traiter pour le moment.
+              </p>
+            )}
+
+            <ul className="divide-y divide-slate-100">
+              {sortedRecommendations.slice(0, 10).map((row) => (
+                <li key={row.organisation} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link
+                      to={`/clients/${encodeURIComponent(row.organisation)}`}
+                      className="min-w-0 font-medium text-blue-600 hover:underline"
+                    >
+                      {row.organisation}
+                    </Link>
+
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 text-xs ${
+                        row.priority === "Critique"
+                          ? "bg-red-100 text-red-700"
+                          : row.priority === "Haute"
+                            ? "bg-orange-100 text-orange-700"
+                            : row.priority === "Normale"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-green-100 text-green-700"
+                      }`}
+                    >
+                      {row.priority}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                    <span>
+                      RFM <b className="tabular-nums">{row.rfm_score}</b>
+                    </span>
+
+                    <span>
+                      Risque{" "}
+                      <b
+                        className={`tabular-nums ${
+                          row.predicted_churn >= 80
+                            ? "text-red-600"
+                            : row.predicted_churn >= 60
+                              ? "text-orange-600"
+                              : row.predicted_churn >= 30
+                                ? "text-yellow-600"
+                                : "text-green-600"
+                        }`}
+                      >
+                        {row.predicted_churn}%
+                      </b>
+                    </span>
+
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      {row.segment}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-sm text-slate-500">{row.action}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <DataTable
+            columns={opportunityColumns}
+            data={sortedRecommendations.slice(0, 10)}
+            pagination
+            paginationPerPage={10}
+            paginationRowsPerPageOptions={[10, 20, 50]}
+            highlightOnHover
+            striped
+            responsive
+            dense
+          />
+        )}
       </section>
 
       {/* Historique */}
@@ -721,7 +793,7 @@ export default function Dashboard() {
             <p className="text-xs text-slate-500">comptes ouverts uniquement</p>
           </div>
 
-          <div className="h-80">
+          <div className={compact ? "h-48" : "h-80"}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -729,7 +801,7 @@ export default function Dashboard() {
                   dataKey="total"
                   nameKey="risk"
                   outerRadius="80%"
-                  label
+                  label={!compact}
                 >
                   {risks.map((_, index) => (
                     <Cell key={index} fill={COLORS[index % COLORS.length]} />
@@ -739,6 +811,28 @@ export default function Dashboard() {
               </PieChart>
             </ResponsiveContainer>
           </div>
+
+          {compact && (
+            <ul className="mt-4 space-y-2">
+              {risks.map((row, index) => (
+                <li
+                  key={row.risk}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-slate-600">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ background: COLORS[index % COLORS.length] }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 break-words">{row.risk}</span>
+                  </span>
+
+                  <b className="shrink-0 tabular-nums">{row.total}</b>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -749,7 +843,7 @@ export default function Dashboard() {
             <p className="text-xs text-slate-500">comptes ouverts uniquement</p>
           </div>
 
-          <div className="h-80">
+          <div className={compact ? "h-48" : "h-80"}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -757,7 +851,7 @@ export default function Dashboard() {
                   dataKey="total"
                   nameKey="segment"
                   outerRadius="80%"
-                  label
+                  label={!compact}
                 >
                   {segments.map((_, index) => (
                     <Cell key={index} fill={COLORS[index % COLORS.length]} />
@@ -767,6 +861,28 @@ export default function Dashboard() {
               </PieChart>
             </ResponsiveContainer>
           </div>
+
+          {compact && (
+            <ul className="mt-4 space-y-2">
+              {segments.map((row, index) => (
+                <li
+                  key={row.segment}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-slate-600">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ background: COLORS[index % COLORS.length] }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 break-words">{row.segment}</span>
+                  </span>
+
+                  <b className="shrink-0 tabular-nums">{row.total}</b>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </MainLayout>

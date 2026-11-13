@@ -15,9 +15,11 @@ interface AppConfig {
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 py-3 first:border-t-0 first:pt-0">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-slate-100 py-3 first:border-t-0 first:pt-0">
       <span className="text-slate-600">{label}</span>
-      <span className="font-medium text-slate-900">{value}</span>
+      <span className="min-w-0 break-words text-right font-medium text-slate-900">
+        {value}
+      </span>
     </div>
   );
 }
@@ -65,7 +67,7 @@ export default function Settings() {
 
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">Paramètres</h1>
+      <h1 className="mb-2 text-3xl font-bold sm:text-4xl">Paramètres</h1>
 
       <p className="text-slate-500 mb-6">
         Configuration effective du serveur, en lecture seule. Ces valeurs

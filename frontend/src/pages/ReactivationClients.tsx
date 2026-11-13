@@ -4,6 +4,7 @@ import MainLayout from "../layouts/MainLayout";
 import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
+import { useCompactLayout } from "../lib/useCompactLayout";
 
 interface ReactivationClient {
   organisation: string;
@@ -56,11 +57,26 @@ const PRIORITY_ORDER: Record<string, number> = {
   Faible: 1,
 };
 
+function priorityClass(priorite: string): string {
+  if (priorite === "Critique") return "bg-red-100 text-red-700";
+  if (priorite === "Haute") return "bg-orange-100 text-orange-700";
+  if (priorite === "Normale") return "bg-blue-100 text-blue-700";
+  return "bg-green-100 text-green-700";
+}
+
+function scoreClass(score: number): string {
+  if (score >= 120) return "bg-red-100 text-red-700";
+  if (score >= 90) return "bg-orange-100 text-orange-700";
+  if (score >= 60) return "bg-blue-100 text-blue-700";
+  return "bg-green-100 text-green-700";
+}
+
 export default function ReactivationClients() {
   const [clients, setClients] = useState<ReactivationClient[]>([]);
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const compact = useCompactLayout();
 
   useEffect(() => {
     axios
@@ -123,15 +139,7 @@ export default function ReactivationClients() {
       grow: 2,
       cell: (row: ReactivationClient) => (
         <span
-          className={
-            row.priorite === "Critique"
-              ? "bg-red-100 text-red-700 px-3 py-1 rounded-full"
-              : row.priorite === "Haute"
-                ? "bg-orange-100 text-orange-700 px-3 py-1 rounded-full"
-                : row.priorite === "Normale"
-                  ? "bg-blue-100 text-blue-700 px-3 py-1 rounded-full"
-                  : "bg-green-100 text-green-700 px-3 py-1 rounded-full"
-          }
+          className={`${priorityClass(row.priorite)} px-3 py-1 rounded-full`}
         >
           {row.priorite}
         </span>
@@ -145,15 +153,7 @@ export default function ReactivationClients() {
       sortable: true,
       cell: (row: ReactivationClient) => (
         <span
-          className={
-            row.score_reactivation >= 120
-              ? "bg-red-100 text-red-700 font-bold px-3 py-1 rounded-lg"
-              : row.score_reactivation >= 90
-                ? "bg-orange-100 text-orange-700 font-bold px-3 py-1 rounded-lg"
-                : row.score_reactivation >= 60
-                  ? "bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-lg"
-                  : "bg-green-100 text-green-700 font-bold px-3 py-1 rounded-lg"
-          }
+          className={`${scoreClass(row.score_reactivation)} font-bold px-3 py-1 rounded-lg`}
         >
           {row.score_reactivation}
         </span>
@@ -227,7 +227,7 @@ export default function ReactivationClients() {
           type="button"
           onClick={() => setPriorityFilter("ALL")}
           aria-pressed={priorityFilter === "ALL"}
-          className={`rounded-2xl bg-slate-50 p-4 text-left transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+          className={`col-span-2 rounded-2xl bg-slate-50 p-4 text-left transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 md:col-span-1 ${
             priorityFilter === "ALL" ? "shadow-md ring-2 ring-slate-400" : ""
           }`}
         >
@@ -254,18 +254,80 @@ export default function ReactivationClients() {
         </p>
       </div>
 
-      <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
-        <DataTable
-          columns={columns}
-          data={sortedClients}
-          progressPending={loading}
-          pagination
-          paginationPerPage={25}
-          paginationRowsPerPageOptions={[25, 50, 100]}
-          highlightOnHover
-          striped
-          responsive
-        />
+      <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+        {compact ? (
+          <>
+            {loading && <p className="text-sm text-slate-500">Chargement…</p>}
+
+            {!loading && sortedClients.length === 0 && (
+              <p className="text-sm text-slate-500">
+                Aucun compte ne correspond à cette recherche.
+              </p>
+            )}
+
+            <ul className="divide-y divide-slate-100">
+              {sortedClients.map((client) => (
+                <li key={client.organisation} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link
+                      to={`/clients/${encodeURIComponent(client.organisation)}`}
+                      className="min-w-0 font-medium text-blue-600 hover:underline"
+                    >
+                      {client.organisation}
+                    </Link>
+
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${priorityClass(
+                        client.priorite,
+                      )}`}
+                    >
+                      {client.priorite}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                    <span>
+                      <b className="tabular-nums">{client.total_jobs}</b> offres
+                    </span>
+                    <span>
+                      <b className="tabular-nums">{client.total_tenders}</b>{" "}
+                      appels
+                    </span>
+                    <span>
+                      <b className="tabular-nums">{client.total_interactions}</b>{" "}
+                      interactions
+                    </span>
+                    <span>
+                      <b className="tabular-nums">{client.jours_inactivite}</b> j
+                      de silence
+                    </span>
+                    <span
+                      className={`rounded-lg px-2 py-0.5 text-xs font-bold ${scoreClass(
+                        client.score_reactivation,
+                      )}`}
+                    >
+                      score {client.score_reactivation}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-sm text-slate-500">{client.action}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={sortedClients}
+            progressPending={loading}
+            pagination
+            paginationPerPage={25}
+            paginationRowsPerPageOptions={[25, 50, 100]}
+            highlightOnHover
+            striped
+            responsive
+          />
+        )}
       </div>
     </MainLayout>
   );

@@ -293,7 +293,7 @@ export default function Verification() {
     <MainLayout>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-4xl font-bold mb-2">Preuves de veille</h1>
+          <h1 className="mb-2 text-3xl font-bold sm:text-4xl">Preuves de veille</h1>
 
           <p className="text-slate-500 max-w-3xl">
             Chaque ligne est une vérification datée : où l'organisation publie
@@ -559,15 +559,15 @@ export default function Verification() {
               </datalist>
             </label>
 
-            <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1 text-sm">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="grid min-w-0 gap-1 text-sm">
                 <span className="text-slate-600">Source consultée</span>
                 <select
                   value={form.source}
                   onChange={(event) =>
                     setForm({ ...form, source: event.target.value })
                   }
-                  className="border rounded-lg p-2 bg-white"
+                  className="w-full min-w-0 rounded-lg border bg-white p-2"
                 >
                   {SOURCES.map((source) => (
                     <option key={source} value={source}>
@@ -577,7 +577,7 @@ export default function Verification() {
                 </select>
               </label>
 
-              <label className="grid gap-1 text-sm">
+              <label className="grid min-w-0 gap-1 text-sm">
                 <span className="text-slate-600">Résultat</span>
                 <select
                   value={form.result}
@@ -589,7 +589,7 @@ export default function Verification() {
                       confidence: DEFAULT_CONFIDENCE[result] ?? 0,
                     });
                   }}
-                  className="border rounded-lg p-2 bg-white"
+                  className="w-full min-w-0 rounded-lg border bg-white p-2"
                 >
                   {RESULTS.map((result) => (
                     <option key={result} value={result}>
@@ -600,8 +600,8 @@ export default function Verification() {
               </label>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1 text-sm">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="grid min-w-0 gap-1 text-sm">
                 <span className="text-slate-600">Date</span>
                 <input
                   type="date"
@@ -609,11 +609,11 @@ export default function Verification() {
                   onChange={(event) =>
                     setForm({ ...form, checked_on: event.target.value })
                   }
-                  className="border rounded-lg p-2"
+                  className="w-full min-w-0 rounded-lg border p-2"
                 />
               </label>
 
-              <label className="grid gap-1 text-sm">
+              <label className="grid min-w-0 gap-1 text-sm">
                 <span className="text-slate-600">Confiance (0-100)</span>
                 <input
                   type="number"
@@ -626,7 +626,7 @@ export default function Verification() {
                       confidence: Number(event.target.value),
                     })
                   }
-                  className="border rounded-lg p-2"
+                  className="w-full min-w-0 rounded-lg border p-2"
                 />
               </label>
             </div>
