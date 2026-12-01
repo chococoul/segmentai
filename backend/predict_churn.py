@@ -5,28 +5,6 @@ def predict_clients():
 
     df = build_client_scores()
 
-    print(
-        df[
-            [
-                "organisation",
-                "recency_score",
-                "frequency_score",
-                "monetary_score",
-                "rfm_score",
-                "predicted_churn"
-            ]
-        ]
-        .sort_values(
-            "predicted_churn",
-            ascending=False
-        )
-    )
-
-    print(
-        df["predicted_churn"]
-        .value_counts()
-    )
-
     return df
 
 

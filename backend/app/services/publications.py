@@ -23,7 +23,10 @@ from datetime import date
 from sqlalchemy import text
 
 from app.database import engine
-from app.services.organisation_identity import canonical_name, normalize_key
+from app.services.organisation_identity import (
+    canonical_name,
+    normalize_key,
+)
 
 MOIS = {
     "janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6,
@@ -87,6 +90,7 @@ def unified_publications(limit: int | None = 300) -> list[dict]:
                 SELECT id, nom_entreprise, date_publication, type_publication,
                        secteur, ville, titre, montant_fcfa
                 FROM publications
+                WHERE is_active
                 """
             )
         ).mappings():
@@ -115,6 +119,7 @@ def unified_publications(limit: int | None = 300) -> list[dict]:
                 SELECT id, url, organization, category, city,
                        publication_date, deadline, title
                 FROM tenders
+                WHERE is_active
                 """
             )
         ).mappings():

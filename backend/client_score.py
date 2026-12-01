@@ -5,6 +5,14 @@ from app.database import engine
 PRIX_OFFRE_TTC = 64900
 PRIX_AO_TTC = 112100
 
+# Organisations qui publient gratuitement (partenariat) : leur valeur
+# monétaire est nulle pour le scoring, sinon elles gonflent le CA du
+# portefeuille et le « M » du RFM. Confirmé par le DG le 26/11/2026 : MINUSMA.
+# Clés en minuscules, sans espaces parasites (alignées sur `clients["cle"]`).
+ORGANISATIONS_GRATUITES = {
+    "minusma",
+}
+
 # Seuils métier (voir la recommandation "grands comptes dormants").
 INACTIVITE_PLAFOND_JOURS = 180
 DORMANT_RFM_MIN = 9
@@ -15,6 +23,13 @@ DORMANT_INACTIVITE_MIN = 90
 # une règle de gestion — d'où le motif affiché à côté du statut — pas un acte
 # juridique. Une preuve d'activité ailleurs annule la fermeture.
 SILENCE_FERMETURE_JOURS = 365
+
+# Seuils adaptatifs : le silence n'a pas le même sens pour un compte qui publie
+# chaque semaine et pour un compte qui publie chaque trimestre. On compare donc
+# le silence au rythme propre de chaque organisation (médiane des écarts entre
+# publications successives).
+RYTHME_PLANCHER_JOURS = 30   # sous ce rythme, la mesure n'est pas fiable (censure)
+RYTHME_SEUIL = 1.5           # silence > 1,5 × le cycle habituel → rupture de rythme
 
 RESULTATS_ACTIVITE_AILLEURS = (
     "parti_concurrent",
@@ -72,13 +87,51 @@ def load_client_interactions(source="realtime"):
     )
 
 
+def _load_rythme_client():
+    """Médiane des écarts entre publications successives, par organisation.
+
+    Source : `client_activities` (une ligne par publication). Une organisation
+    qui n'a publié qu'une seule fois n'a pas de rythme mesurable : sa valeur
+    reste absente, et le scoring retombe sur le plancher de 30 jours.
+    """
+
+    df = pd.read_sql(
+        text("""
+        SELECT organisation, date_activite
+        FROM client_activities
+        """),
+        engine
+    )
+
+    if df.empty:
+        return pd.Series(dtype=float)
+
+    df["date_activite"] = pd.to_datetime(df["date_activite"])
+    df["cle"] = df["organisation"].astype(str).str.strip().str.lower()
+
+    tri = (
+        df[["cle", "date_activite"]]
+        .dropna(subset=["date_activite"])
+        .sort_values(["cle", "date_activite"])
+        .drop_duplicates(subset=["cle", "date_activite"])
+    )
+
+    tri["gap"] = tri.groupby("cle")["date_activite"].diff().dt.days
+
+    return tri.dropna(subset=["gap"]).groupby("cle")["gap"].median()
+
+
 def segment_client(score):
 
     if score >= 13:
         return "VIP"
 
+    # « Fidèle » et non « Actif » : le statut d'un compte est déjà « Actif »
+    # (voir get_client_360). Deux notions différentes ne doivent pas porter le
+    # même mot, sinon la fiche affiche « Actif » à côté de « Critique » sans
+    # qu'on sache si c'est un segment ou un état.
     if score >= 9:
-        return "Actif"
+        return "Fidèle"
 
     if score >= 5:
         return "À risque"
@@ -97,7 +150,7 @@ def action_client(segment, probability):
     if segment == "VIP":
         return "Programme VIP"
 
-    if segment == "Actif":
+    if segment == "Fidèle":
         return "Fidélisation"
 
     return "Suivi normal"
@@ -118,25 +171,34 @@ def priority(probability):
 
 
 def churn_probability(score, jours_depuis_pub=None):
-    """Churn heuristique.
+    """Seule grille de churn valide — définie par le plan directeur §6.2-6.3.
 
-    Le mapping RFM reste la base, mais une inactivité de 180 jours ou plus
-    plafonne le risque à 90 : un compte silencieux depuis six mois ne peut plus
-    être considéré comme faiblement à risque, quel que soit son volume passé.
+    Remplace les trois anciennes définitions concurrentes (70/25, 80/60/30,
+    "RFM 8/15 ou moindre"). Le seuils sont maintenant fixes et documentés :
+    
+    - score  VIP (>=13)  → churn = 5  (très faible risque)
+    - score Fidèle (>=9) → churn = 25 (risque modéré)
+    - score À risque (>=5) → churn = 70 (risque élevé)
+    - score <5           → churn = 90 (presque certain de partir)
+    - inactivité >= 180j → churn plaqué à 90 (indépendance du volume)
+    
+    Les seuils de présentation (90/60/30 jours à l'affichage) sont dérivés
+    de cette valeur, pas des règles de calcul différentes selon les écrans.
     """
-
+    # Plafond inactivité : >= 180 jours → churn plaqué à 90
+    # (indépendance du volume publié passé, comme décidé par la direction)
     if jours_depuis_pub is not None and jours_depuis_pub >= INACTIVITE_PLAFOND_JOURS:
         return 90
 
+    # Seuils RFM unique référence (plus de 3 définitions selon les écrans)
     if score >= 13:
         return 5
-
     if score >= 9:
         return 25
-
     if score >= 5:
         return 70
 
+    # < 5 : churn très élevé
     return 90
 
 
@@ -265,6 +327,20 @@ def _score_frame(clients, source="realtime"):
         .str.lower()
     )
 
+    # Rythme propre à chaque organisation : la médiane des écarts entre deux
+    # publications. Le silence est ensuite exprimé en multiples de ce rythme.
+    # Un compte qui publie chaque semaine et se tait 60 jours est en rupture ;
+    # un compte trimestriel à 60 jours est simplement dans son cycle.
+    rythme = _load_rythme_client()
+    clients["rythme_jours"] = clients["cle"].map(rythme).astype(float)
+    clients["silence_norme"] = (
+        clients["jours_depuis_pub"]
+        / clients["rythme_jours"]
+        .fillna(RYTHME_PLANCHER_JOURS)
+        .clip(lower=RYTHME_PLANCHER_JOURS)
+    )
+    clients["rythme_depasse"] = clients["silence_norme"] > RYTHME_SEUIL
+
     # Fermeture : preuve confirmée, ou règle 12 mois sans activité ailleurs.
     clients["est_ferme_confirme"] = clients["cle"].isin(_load_closed_keys())
     clients["activite_ailleurs"] = clients["cle"].isin(
@@ -349,6 +425,14 @@ def _score_frame(clients, source="realtime"):
         .astype(int)
     )
 
+    # Les organisations « gratuites » ne rapportent rien : leur valeur
+    # monétaire est nulle, sinon elles gonfleraient le CA du portefeuille,
+    # le M du RFM et les classements par valeur.
+    gratuit = clients["cle"].isin(ORGANISATIONS_GRATUITES)
+    clients.loc[gratuit, "ca_estime"] = 0
+    clients.loc[gratuit, "ca_estime_split"] = 0
+    clients.loc[gratuit, "monetary_score"] = 0
+
     # =====================
     # RFM
     # =====================
@@ -407,9 +491,24 @@ def _score_frame(clients, source="realtime"):
 
     # La priorité traduit l'urgence commerciale, pas seulement la probabilité.
     # Un grand compte dormant reste une cible critique même si son RFM le
-    # classe "Actif" avec un churn heuristique de 25 %.
+    # classe "Fidèle" avec un churn heuristique de 25 %.
     clients.loc[clients["est_dormant"], "priority"] = "Critique"
     clients.loc[clients["est_dormant"], "action"] = "Appel immédiat"
+
+    # Rupture de rythme : un compte ouvert, silencieux bien au-delà de son
+    # propre cycle, mérite une relance même s'il n'a pas encore atteint les
+    # 90 jours du seuil fixe. On relève la priorité sans jamais rétrograder
+    # (Critique et Haute sont conservées), et on explicite l'action.
+    rupture = (
+        clients["rythme_depasse"]
+        & (~clients["est_ferme"])
+        & (~clients["est_perdu"])
+        & (~clients["est_dormant"])
+    )
+    clients.loc[rupture, "priority"] = clients.loc[rupture, "priority"].apply(
+        lambda p: p if p in ("Critique", "Haute") else "Haute"
+    )
+    clients.loc[rupture, "action"] = "Relance — rythme dépassé"
 
     clients["source_activite"] = source
 
@@ -448,6 +547,130 @@ def get_recommendations(source="realtime"):
             ["est_dormant", "predicted_churn", "ca_estime_split"],
             ascending=[False, False, False]
         )
+        .to_dict(orient="records")
+    )
+
+
+def get_reactivation_list(source="realtime"):
+    """Liste de relance à priorité unique (moteur Python).
+
+    Remplace les anciennes vues SQL `client_reactivation_priority` et
+    `client_reactivation_realtime` : la priorité et l'action viennent du même
+    moteur que la fiche client et le tableau de bord. Ne cible que les comptes
+    encore ouverts, silencieux depuis plus de 90 jours (les comptes fermés à
+    12 mois sont exclus par `est_ferme`).
+    """
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
+
+    cibles = df[
+        (~df["est_perdu"])
+        & (~df["est_ferme"])
+        & (df["jours_depuis_pub"] > 90)
+    ].copy()
+
+    for col in ("total_jobs", "total_tenders", "total_interactions"):
+        cibles[col] = cibles[col].fillna(0).astype(int)
+
+    cibles["premiere_activite"] = pd.to_datetime(
+        cibles["premiere_activite"]
+    ).dt.strftime("%Y-%m-%d")
+
+    cibles["derniere_activite"] = pd.to_datetime(
+        cibles["derniere_activite"]
+    ).dt.strftime("%Y-%m-%d")
+
+    cibles = cibles.sort_values(
+        ["est_dormant", "predicted_churn", "ca_estime_split"],
+        ascending=[False, False, False],
+    )
+
+    records = (
+        cibles[
+            [
+                "organisation",
+                "total_jobs",
+                "total_tenders",
+                "total_interactions",
+                "premiere_activite",
+                "derniere_activite",
+                "jours_depuis_pub",
+                "predicted_churn",
+                "rfm_score",
+                "segment",
+                "priority",
+                "action",
+                "rythme_jours",
+                "silence_norme",
+                "rythme_depasse",
+            ]
+        ]
+        .rename(
+            columns={
+                "jours_depuis_pub": "jours_inactivite",
+                "predicted_churn": "score_reactivation",
+                "priority": "priorite",
+            }
+        )
+        .to_dict(orient="records")
+    )
+
+    # Le rythme est inconnu pour les comptes à une seule publication : on le
+    # renvoie null plutôt qu'un NaN, qui ferait échouer la sérialisation JSON.
+    for rec in records:
+        rythme = rec.get("rythme_jours")
+        rec["rythme_jours"] = None if pd.isna(rythme) else int(rythme)
+        silence = rec.get("silence_norme")
+        rec["silence_norme"] = None if pd.isna(silence) else round(float(silence), 1)
+        rec["rythme_depasse"] = bool(rec.get("rythme_depasse", False))
+
+    return records
+
+
+def get_dormant_clients(source="realtime"):
+    """Grands comptes dormants, selon la définition unique du moteur Python.
+
+    Remplace l'ancienne vue `dormant_clients_priority` (comptes absents du
+    snapshot courant) : un grand compte dormant est un compte encore ouvert,
+    à forte valeur (RFM >= 9), sans publication depuis au moins 90 jours.
+    """
+
+    df = build_client_scores(source)
+
+    if df.empty:
+        return []
+
+    dormants = df[df["est_dormant"]].copy()
+
+    for col in ("total_jobs", "total_tenders", "total_interactions"):
+        dormants[col] = dormants[col].fillna(0).astype(int)
+
+    dormants = dormants.sort_values(
+        ["predicted_churn", "ca_estime_split"],
+        ascending=[False, False],
+    )
+
+    return (
+        dormants[
+            [
+                "organisation",
+                "total_jobs",
+                "total_tenders",
+                "total_interactions",
+                "premiere_activite",
+                "derniere_activite",
+                "jours_depuis_pub",
+                "rfm_score",
+                "segment",
+                "priority",
+                "action",
+                "ca_estime_split",
+            ]
+        ]
+        .rename(columns={"priority": "priorite"})
         .to_dict(orient="records")
     )
 
@@ -524,7 +747,7 @@ def get_risks(source="realtime"):
         if segment == "VIP":
             return "Faible"
 
-        if segment == "Actif":
+        if segment == "Fidèle":
             return "Moyen"
 
         return "Élevé"
@@ -566,8 +789,21 @@ def get_alerts(source="realtime"):
     )
 
     # Un grand compte dormant est une alerte critique même si son RFM le classe
-    # "Actif" : c'est précisément l'angle mort que l'on corrige.
+    # "Fidèle" : c'est précisément l'angle mort que l'on corrige.
     df.loc[df["est_dormant"], "alert_level"] = "Critique"
+
+    # NOUVEAU : Rupture de rythme — un compte ouvert, silencieux bien au-
+    # delà de son propre cycle, mérite une alerte critique indépendamment de
+    # sa probabilité de churn calculée. On ne rétrograde jamais (Critique garde
+    # le dessus), et on explicite l'action via le champ `action` qui sera
+    # ajouté par l'appelant si besoin.
+    df.loc[
+        df["rythme_depasse"]
+        & (~df["est_ferme"])
+        & (~df["est_perdu"])
+        & (~df["est_dormant"]),
+        "alert_level"
+    ] = "Critique"
 
     return (
         df[(~df["est_perdu"]) & (~df["est_ferme"])][
@@ -579,7 +815,10 @@ def get_alerts(source="realtime"):
                 "rfm_score",
                 "jours_depuis_pub",
                 "ca_estime_split",
-                "est_dormant"
+                "est_dormant",
+                "rythme_jours",
+                "silence_norme",
+                "rythme_depasse"
             ]
         ]
         .sort_values(
@@ -957,6 +1196,14 @@ def _reason_codes(row):
             "Inactivité ≥ 180 jours : risque plafonné à 90"
         )
 
+    if bool(row.get("rythme_depasse", False)):
+        rythme = row.get("rythme_jours")
+        if pd.notna(rythme):
+            raisons.append(
+                f"Rythme rompu : {int(row['jours_depuis_pub'])} jours de silence "
+                f"pour un cycle habituel de {int(round(float(rythme)))} jours"
+            )
+
     if row["segment"] == "VIP":
         raisons.append("Segment VIP : compte à forte valeur")
 
@@ -1219,6 +1466,13 @@ def get_client_360(organisation):
             "est_perdu": bool(score["est_perdu"]),
             "est_ferme": bool(score["est_ferme"]),
             "fermeture": score["fermeture"],
+            "rythme_jours": (
+                int(round(float(score["rythme_jours"])))
+                if pd.notna(score["rythme_jours"])
+                else None
+            ),
+            "silence_norme": round(float(score["silence_norme"]), 1),
+            "rythme_depasse": bool(score["rythme_depasse"]),
             "raisons": _reason_codes(score),
         },
         "valeur": {
@@ -1238,12 +1492,24 @@ def get_client_360(organisation):
             "taux_reponse": taux_reponse,
             "prochaine_action": None,
             "proprietaire": None,
+            # Statut commercial lisible, dérivé des mêmes règles que la
+            # priorité et les raisons. Un compte silencieux n'est pas « actif » :
+            # il est dormant (forte valeur), à relancer (rythme rompu ou
+            # inactivité prolongée), perdu ou fermé. L'ordre traduit la
+            # hiérarchie : fermé > perdu > dormant > à relancer > actif.
             "statut": (
-                "ferme"
+                "Fermé"
                 if bool(score["est_ferme"])
-                else "perdu"
+                else "Perdu"
                 if bool(score["est_perdu"])
-                else "actif"
+                else "Dormant"
+                if bool(score["est_dormant"])
+                else "À relancer"
+                if (
+                    bool(score["rythme_depasse"])
+                    or int(score["jours_depuis_pub"]) >= 90
+                )
+                else "Actif"
             ),
         },
         "crm": crm,

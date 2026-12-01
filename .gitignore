@@ -20,6 +20,18 @@ __pycache__/
 *.pkl
 *.joblib
 
+# Lac de données local (Phase 2) : sauvegardes, DuckDB, Parquet
+data/
+
+# Artefacts dbt locaux
+backend/analytics/target/
+backend/analytics/logs/
+backend/analytics/dbt_packages/
+backend/analytics/.user.yml
+
+# Le seed dbt est du code, pas une donnée locale
+!backend/analytics/seeds/organisation_aliases.csv
+
 # Editors
 .vscode/
 .idea/
