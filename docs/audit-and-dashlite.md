@@ -181,7 +181,7 @@ Reste à faire : les deux familles coexistent toujours — le **volume** de publ
 
 Tous les `catch` font `console.error` et rien d'autre. Sur une panne réseau, l'écran affiche des zéros — pire que vide, car faux.
 
-### 15. `analytics.py` : 1 344 lignes, ~60 endpoints dans un seul routeur
+### 15. `analytics.py` : 1 272 lignes, ~60 endpoints dans un seul routeur
 
 Classes Pydantic redéfinies deux fois (`ReactivationAction` lignes 27 et 212 ; `BaseModel` importé lignes 25 et 753), imports au milieu du fichier.
 **Correctif :** découper en `routers/clients.py`, `tenders.py`, `risk.py`, `automations.py`, `sync.py`.

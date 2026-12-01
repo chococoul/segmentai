@@ -132,7 +132,7 @@ Liste triée par `ca_estime_split` décroissant : `organisation`, volumes,
 
 ## Tests réalisés
 
-- `build_client_scores()` : 693 organisations, 31 dormants, 0 perdu.
+- `build_client_scores()` : 680 organisations, 22 dormants, 0 perdu.
 - Tous les endpoints GET testés en HTTP local : `200 OK`.
 - TypeScript vérifié avec `tsc -p tsconfig.app.json --noUnusedLocals false`.
 - `npm run build` échoue sur des variables inutilisées **préexistantes**
