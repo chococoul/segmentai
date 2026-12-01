@@ -1,0 +1,104 @@
+{
+  "name": "Notifier échéances des contrats (commerciales)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "schedule-node",
+      "name": "Tous les matins à 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-240, 0],
+      "notes": "Réglez l'heure : paramètres du nœud → Trigger Times → quotidien à 08:00."
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/api/contrats/echeances",
+        "options": {}
+      },
+      "id": "http-node",
+      "name": "Récupérer les échéances",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// L'API renvoie un tableau JSON : soit en un seul item, soit éclaté.\nconst items = $input.all();\nconst source = items[0]?.json;\nconst contrats = Array.isArray(source) ? source : items.map((i) => i.json);\n\nif (!contrats.length) {\n  return [{ json: { subject: 'Aucune échéance de contrat à traiter', body: '<p>Aucun contrat n\\'arrive à échéance dans les 90 prochains jours.</p>' } }];\n}\n\nconst lignes = contrats\n  .map((c) => {\n    const e =\n      c.jours_restants < 0\n        ? `EXPIRÉ depuis ${Math.abs(c.jours_restants)} j`\n        : `J-${c.jours_restants}`;\n    const valeur = (c.valeur_estimee / 1000000).toFixed(1).replace('.', ',');\n    const badge = c.confidentiel ? ' (confidentiel)' : '';\n    return `<li><b>${c.organisation}</b>${badge} — ${e} — ${valeur} M FCFA</li>`;\n  })\n  .join('');\n\nconst total = contrats.reduce((s, c) => s + c.valeur_estimee, 0);\n\nreturn [\n  {\n    json: {\n      subject: `Contrats à traiter — ${contrats.length} échéance(s), ${(total / 1000000).toFixed(1).replace('.', ',')} M FCFA`,\n      body: `<h3>Échéances de contrats de publication</h3><ul>${lignes}</ul><p>Valeur à risque : ${(total / 1000000).toFixed(1).replace('.', ',')} M FCFA (estimée).</p>`,\n    },\n  },\n];"
+      },
+      "id": "code-node",
+      "name": "Construire l'email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "fromEmail": "no-reply@malibaara.com",
+        "toEmail": "commerciales@malibaara.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "html": "={{ $json.body }}"
+      },
+      "id": "email-node",
+      "name": "Envoyer aux commerciales",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [440, 0],
+      "credentials": {
+        "smtp": {
+          "id": "1",
+          "name": "SMTP Malibaara"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tous les matins à 8h": {
+      "main": [
+        [
+          {
+            "node": "Récupérer les échéances",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Récupérer les échéances": {
+      "main": [
+        [
+          {
+            "node": "Construire l'email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construire l'email": {
+      "main": [
+        [
+          {
+            "node": "Envoyer aux commerciales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "1"
+}

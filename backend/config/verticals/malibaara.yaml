@@ -1,0 +1,90 @@
+# Verticale Malibaara : publication d'offres d'emploi et d'appels d'offres.
+# Les seuils reproduisent la grille validée en phase 0 (RFM 15 points).
+id: malibaara
+label: Malibaara / D3K
+currency: FCFA
+
+event_types:
+  offre_publiee:
+    label: Offre d'emploi
+  ao_publiee:
+    label: Appel d'offres
+  formation_publiee:
+    label: Formation
+
+# Valeur d'un événement. `counts` s'appuie sur les colonnes jobs/tenders du
+# portefeuille ; `monetary` somme les montants portés par les événements.
+value:
+  mode: counts
+  counts:
+    jobs: 64900
+    tenders: 112100
+  free_parties:
+    - minusma
+
+features:
+  recency:
+    label: Récence
+    metric: days_since_last_event
+    buckets:
+      - {max: 30, points: 5}
+      - {max: 90, points: 4}
+      - {max: 180, points: 2}
+      - {max: null, points: 1}
+    missing_points: 0
+  frequency:
+    label: Fréquence
+    metric: total_events
+    buckets:
+      - {max: 5, points: 1}
+      - {max: 20, points: 2}
+      - {max: 100, points: 4}
+      - {max: null, points: 5}
+    missing_points: 0
+  monetary:
+    label: Valeur
+    metric: ca_estime
+    buckets:
+      - {max: 500000, points: 1}
+      - {max: 2000000, points: 2}
+      - {max: 10000000, points: 4}
+      - {max: null, points: 5}
+    missing_points: 0
+
+score:
+  max: 15
+
+churn:
+  # Première bande dont `min_score` est atteinte.
+  bands:
+    - {min_score: 13, value: 5}
+    - {min_score: 9, value: 25}
+    - {min_score: 5, value: 70}
+    - {min_score: 0, value: 90}
+  cap:
+    days: 180
+    value: 90
+  adaptive:
+    floor_days: 30
+    threshold: 1.5
+    priority: Haute
+    action: Relance — rythme dépassé
+
+segments:
+  - {name: VIP, min_score: 13}
+  - {name: Fidèle, min_score: 9}
+  - {name: À risque, min_score: 5}
+  - {name: À reconquérir, min_score: 0}
+
+priority:
+  - {min: 80, label: Critique, action: Appel immédiat}
+  - {min: 60, label: Haute, action: Relance commerciale}
+  - {min: 30, label: Normale, action: Suivi normal}
+  - {min: 0, label: Faible, action: Suivi normal}
+
+dormancy:
+  min_score: 9
+  days: 90
+
+closure:
+  days: 365

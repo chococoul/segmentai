@@ -1,0 +1,10 @@
+segmentai:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('SEGMENTAI_DUCKDB', '../../data/warehouse/segmentai.duckdb') }}"
+      threads: 4
+      settings:
+        memory_limit: "2GB"
+        preserve_insertion_order: false

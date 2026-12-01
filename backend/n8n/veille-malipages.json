@@ -1,0 +1,67 @@
+{
+  "name": "Veille Malipages — propositions quotidiennes",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 6,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "b1f0c1a0-0001-4000-8000-000000000001",
+      "name": "Chaque jour 06:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/verification-ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.SEGMENTAI_WRITE_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"limit_companies\": 40, \"max_jobs\": 120, \"delay\": 1}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "b1f0c1a0-0001-4000-8000-000000000002",
+      "name": "POST verification-ingest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0]
+    }
+  ],
+  "connections": {
+    "Chaque jour 06:30": {
+      "main": [
+        [
+          {
+            "node": "POST verification-ingest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

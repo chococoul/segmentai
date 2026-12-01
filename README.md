@@ -117,9 +117,48 @@ SegmentAI follows a frontend–backend architecture:
 
 ## Getting Started
 
-To run SegmentAI locally, you will need the project's source code, the required dependencies, and a configured PostgreSQL database.
+**Prerequisites:** Python 3.13, Node.js 20+, PostgreSQL 15+.
 
-Setup instructions, environment variables, and startup commands should be documented according to the repository's actual directory structure and configuration.
+### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows
+pip install fastapi "uvicorn[standard]" sqlalchemy psycopg2-binary pandas numpy scikit-learn joblib requests playwright
+cp .env.example .env              # then fill in DATABASE_URL and N8N_API_KEY
+uvicorn app.main:app --reload     # http://127.0.0.1:8000
+```
+
+The API reads `backend/.env` (git-ignored). On Linux/macOS use `source .venv/bin/activate`.
+Run the backend **from the `backend/` directory**: `client_score.py` and `predict_churn.py`
+are imported as top-level modules.
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local        # then set VITE_API_URL
+npm run dev                       # http://127.0.0.1:5180
+npm run build                     # type-check + production bundle in dist/
+```
+
+### 3. Configuration
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `backend/.env` | PostgreSQL connection string |
+| `N8N_API_KEY` | `backend/.env` | n8n public API key (optional; `/api/automation-workflows` returns 503 without it) |
+| `N8N_BASE_URL` | `backend/.env` | n8n instance URL, default `http://localhost:5678` |
+| `CORS_ORIGINS` | `backend/.env` | Comma-separated allowed browser origins |
+| `WRITE_API_KEY` | `backend/.env` | Required as `X-API-Key` on every write; empty disables writes |
+| `VITE_API_URL` | `frontend/.env.local` | Backend base URL used by the frontend |
+| `VITE_WRITE_API_KEY` | `frontend/.env.local` | Must match `WRITE_API_KEY`, otherwise every save returns 401 |
+
+Writes (`POST`, `PUT`, `PATCH`, `DELETE` under `/api`) are refused without the
+`X-API-Key` header. The key is compiled into the frontend bundle, so it keeps
+anonymous callers out but is not per-user authentication.
 
 ## Roadmap
 

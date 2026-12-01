@@ -1,0 +1,91 @@
+# Verticale e-commerce : commandes, paniers abandonnés, remboursements.
+# Même moteur que Malibaara ; seuls les événements, variables et seuils changent.
+id: ecommerce
+label: Démonstration e-commerce
+currency: FCFA
+
+event_types:
+  commande:
+    label: Commande
+  panier_abandonne:
+    label: Panier abandonné
+  remboursement:
+    label: Remboursement
+
+value:
+  mode: monetary
+
+features:
+  recency:
+    label: Récence
+    metric: days_since_last_event
+    buckets:
+      - {max: 15, points: 5}
+      - {max: 45, points: 4}
+      - {max: 90, points: 2}
+      - {max: null, points: 1}
+    missing_points: 0
+  frequency:
+    label: Fréquence
+    metric: total_events
+    buckets:
+      - {max: 2, points: 1}
+      - {max: 5, points: 2}
+      - {max: 15, points: 4}
+      - {max: null, points: 5}
+    missing_points: 0
+  monetary:
+    label: Panier cumulé
+    metric: ca_estime
+    buckets:
+      - {max: 50000, points: 1}
+      - {max: 150000, points: 2}
+      - {max: 500000, points: 4}
+      - {max: null, points: 5}
+    missing_points: 0
+  returns:
+    label: Taux de retour
+    metric: refund_rate
+    buckets:
+      - {max: 0.05, points: 5}
+      - {max: 0.1, points: 3}
+      - {max: 0.2, points: 1}
+      - {max: null, points: 0}
+    missing_points: 5
+
+score:
+  max: 20
+
+churn:
+  bands:
+    - {min_score: 17, value: 5}
+    - {min_score: 12, value: 25}
+    - {min_score: 7, value: 70}
+    - {min_score: 0, value: 90}
+  cap:
+    days: 120
+    value: 90
+  adaptive:
+    floor_days: 14
+    threshold: 1.5
+    priority: Haute
+    action: Relance — cycle dépassé
+
+segments:
+  - {name: VIP, min_score: 17}
+  - {name: Fidèle, min_score: 12}
+  - {name: À risque, min_score: 7}
+  - {name: À reconquérir, min_score: 0}
+
+priority:
+  - {min: 80, label: Critique, action: Appel immédiat}
+  - {min: 60, label: Haute, action: Relance commerciale}
+  - {min: 30, label: Normale, action: Suivi normal}
+  - {min: 0, label: Faible, action: Suivi normal}
+
+dormancy:
+  min_score: 12
+  days: 60
+
+closure:
+  days: 365

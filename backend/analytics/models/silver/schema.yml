@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: silver_party
+    description: Référentiel des organisations, une ligne par nom canonique et par tenant.
+    columns:
+      - name: party_id
+        tests: [not_null, unique]
+      - name: tenant_id
+        tests: [not_null]
+      - name: organisation
+        tests: [not_null]
+      - name: name_key
+        tests: [not_null]
+
+  - name: silver_event
+    description: Fait daté (offre, appel d'offres, événement synthétique), dédoublonné par référence source.
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: tenant_id
+        tests: [not_null]
+      - name: source
+        tests: [not_null]
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - offre_publiee
+                - ao_publiee
+                - evenement
+                - commande
+                - panier_abandonne
+                - remboursement
+                - rendez_vous
+                - absence
+      - name: party_id
+        tests:
+          - relationships:
+              to: ref('silver_party')
+              field: party_id
+              config:
+                severity: warn
+                where: "party_id is not null"
+
+  - name: silver_contract
+    description: Contrat, rattaché à une partie quand le nom est connu.
+    columns:
+      - name: contract_id
+        tests: [not_null, unique]
+      - name: tenant_id
+        tests: [not_null]
+      - name: organisation
+        tests: [not_null]
+
+  - name: silver_interaction
+    columns:
+      - name: interaction_id
+        tests: [not_null, unique]
+
+  - name: silver_document
+    columns:
+      - name: document_id
+        tests: [not_null, unique]
+
+  - name: silver_loss
+    columns:
+      - name: loss_id
+        tests: [not_null, unique]

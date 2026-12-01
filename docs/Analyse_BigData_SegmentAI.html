@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SegmentAI — Analyse Big Data & trajectoire produit</title>
+<style>
+  @page { size: 210mm 297mm; margin: 0; }
+
+  :root{
+    --ink:#0b1220; --body:#2b3648; --muted:#6b7789; --line:#e3e8ef;
+    --paper:#fcfbf8;
+    --blue:#1d4ed8; --blue-deep:#0b2a6b; --blue-soft:#e8efff;
+    --teal:#0f766e; --teal-deep:#073b36; --teal-soft:#e6fbf7;
+    --amber:#b45309; --amber-soft:#fef3c7;
+    --red:#b91c1c; --red-soft:#fef2f2;
+    --violet:#6d28d9; --violet-soft:#f1eafe;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); background:#dce3ed; padding:10mm 0;
+    display:flex; flex-direction:column; align-items:center; gap:10mm;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+
+  .page{
+    position:relative; width:210mm; height:297mm; flex:none; overflow:hidden;
+    background:
+      radial-gradient(rgba(15,23,42,.5) .4px, transparent .4px) 0 0/3.2mm 3.2mm,
+      var(--paper);
+    padding:23mm 16mm 17mm;
+    box-shadow:0 3mm 10mm rgba(15,23,42,.18);
+    break-after:page; page-break-after:always;
+  }
+  .page:last-child{break-after:auto; page-break-after:auto}
+  .page.cover{background:#08101f; padding:0}
+
+  .ph{
+    position:absolute; top:9mm; left:16mm; right:16mm;
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:6.2pt; letter-spacing:.17em; text-transform:uppercase; color:var(--muted);
+    border-bottom:.2mm solid var(--line); padding-bottom:2mm;
+  }
+  .ph b{color:var(--blue); font-weight:800}
+  .pf{
+    position:absolute; bottom:8mm; left:16mm; right:16mm;
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:6pt; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+    border-top:.2mm solid var(--line); padding-top:2mm;
+  }
+  .pf .n{font-weight:800; color:var(--body); letter-spacing:.06em}
+
+  .eyebrow{
+    font-size:6.9pt; font-weight:800; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--blue); margin:0 0 2.6mm;
+  }
+  h1.title{margin:0; font-size:24.5pt; line-height:1.04; letter-spacing:-.035em; font-weight:850}
+  h1.title em{font-style:normal; color:var(--blue)}
+  .lede{margin:3.8mm 0 0; font-size:10.2pt; line-height:1.55; color:var(--body); max-width:172mm}
+  .lede b{color:var(--ink)}
+  h3{font-size:7.2pt; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 2.4mm; font-weight:800}
+  p{margin:0}
+  .small{font-size:8.2pt; line-height:1.48; color:var(--muted)}
+  .tiny{font-size:7.2pt; line-height:1.42; color:var(--muted)}
+
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; margin:6mm 0}
+  .kpi{background:#fff; border:.3mm solid var(--line); border-radius:2.4mm; padding:3.2mm 3.4mm; position:relative; overflow:hidden}
+  .kpi::before{content:""; position:absolute; left:0; top:0; bottom:0; width:.9mm; background:var(--blue)}
+  .kpi.t::before{background:var(--teal)}
+  .kpi.a::before{background:var(--amber)}
+  .kpi.v::before{background:var(--violet)}
+  .kpi .v{font-size:19pt; font-weight:900; letter-spacing:-.04em; line-height:1; color:var(--ink)}
+  .kpi .l{font-size:7.2pt; color:var(--muted); margin-top:1.6mm; line-height:1.25; text-transform:uppercase; letter-spacing:.06em}
+
+  .cols{display:grid; gap:4mm}
+  .cols.c3{grid-template-columns:repeat(3,1fr)}
+  .cols.c2{grid-template-columns:1fr 1fr}
+  .cols.c2b{grid-template-columns:1.15fr .85fr}
+  .cols.c2s{grid-template-columns:1.35fr .65fr}
+
+  .card{background:#fff; border:.3mm solid var(--line); border-radius:2.4mm; padding:3.8mm 4.2mm}
+  .card.tint{background:var(--blue-soft); border-color:#c9d8ff}
+  .card.tint-t{background:var(--teal-soft); border-color:#bfe9e2}
+  .card h4{margin:0 0 2mm; font-size:9pt; letter-spacing:-.01em; font-weight:800}
+  .card h4 .dot{display:inline-block; width:2mm; height:2mm; border-radius:50%; background:var(--blue); margin-right:1.6mm; vertical-align:middle}
+  .card.tint-t h4 .dot{background:var(--teal)}
+
+  ul.pts{list-style:none; margin:0; padding:0}
+  ul.pts li{position:relative; padding-left:3.8mm; margin-bottom:2.2mm; font-size:9pt; line-height:1.42; color:var(--body)}
+  ul.pts li:last-child{margin-bottom:0}
+  ul.pts li::before{content:""; position:absolute; left:0; top:1.2mm; width:1.5mm; height:1.5mm; border-radius:.3mm; background:var(--blue); transform:rotate(45deg)}
+  ul.pts.t li::before{background:var(--teal)}
+  ul.pts li b{color:var(--ink)}
+
+  .callout{
+    margin-top:4mm; background:#fff; border:.3mm solid var(--line); border-left:1.1mm solid var(--amber);
+    border-radius:0 2.4mm 2.4mm 0; padding:3.2mm 3.8mm; font-size:8.9pt; line-height:1.48; color:#3b2a12;
+  }
+  .callout b{color:#7c3a06}
+  .callout.t{border-left-color:var(--teal); color:#123b36}
+  .callout.t b{color:var(--teal-deep)}
+
+  table.tbl{width:100%; border-collapse:collapse; font-size:8.1pt; line-height:1.38}
+  table.tbl th{
+    text-align:left; font-size:6.4pt; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--muted); font-weight:800; padding:0 2mm 1.8mm; border-bottom:.35mm solid var(--ink);
+  }
+  table.tbl td{padding:2.4mm 2mm; border-bottom:.2mm solid var(--line); vertical-align:top; color:var(--body)}
+  table.tbl tr:last-child td{border-bottom:0}
+  table.tbl.compact td{padding:1.5mm 2mm}
+  table.tbl td b{color:var(--ink)}
+  table.tbl .tag{display:inline-block; font-size:5.8pt; font-weight:800; padding:.6mm 1.6mm; border-radius:99mm; background:var(--blue-soft); color:var(--blue-deep); white-space:nowrap}
+  table.tbl .tag.t{background:var(--teal-soft); color:var(--teal-deep)}
+  table.tbl .tag.a{background:var(--amber-soft); color:#7c3a06}
+  table.tbl .tag.r{background:var(--red-soft); color:#991b1b}
+
+  /* as-is flow */
+  .flow{display:flex; align-items:stretch; gap:0; margin-top:1mm}
+  .step{flex:1; border:.3mm solid var(--line); border-top:.9mm solid var(--blue); border-radius:2mm; background:#fff; padding:2.4mm 2.4mm; min-height:27mm}
+  .step .n{font-size:6pt; font-weight:800; letter-spacing:.14em; color:var(--blue)}
+  .step .t{font-size:8.4pt; font-weight:800; margin-top:.7mm; line-height:1.15}
+  .step .s{font-size:7pt; color:var(--muted); line-height:1.32; margin-top:.9mm}
+  .flow.tight .step{min-height:21mm}
+  .step.red{border-top-color:var(--red)}
+  .step.red .n{color:var(--red)}
+  .arrow{width:5mm; flex:none; display:grid; place-items:center; color:#94a3b8; font-size:9pt}
+
+  /* architecture */
+  .arch{display:flex; flex-direction:column; gap:1.6mm}
+  .arow{display:grid; grid-template-columns:26mm 1fr; gap:3mm; align-items:stretch}
+  .alabel{
+    border-radius:2mm; padding:2mm 2.2mm; display:flex; flex-direction:column; justify-content:center;
+    background:var(--blue-soft); color:var(--blue-deep);
+  }
+  .alabel.t{background:var(--teal-soft); color:var(--teal-deep)}
+  .alabel.a{background:var(--amber-soft); color:#6b3a05}
+  .alabel.d{background:#0f172a; color:#fff}
+  .alabel .k{font-size:5.8pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; opacity:.75}
+  .alabel .v{font-size:8.7pt; font-weight:800; margin-top:.6mm; line-height:1.1}
+  .abody{display:grid; gap:1.8mm}
+  .abox{border:.3mm solid var(--line); border-radius:1.8mm; background:#fff; padding:2mm 2.4mm; font-size:7.7pt; line-height:1.35; color:var(--body)}
+  .abox b{display:block; font-size:8.3pt; color:var(--ink); margin-bottom:.5mm}
+  .abox.hi{background:var(--teal-soft); border-color:#bfe9e2}
+  .adown{text-align:center; color:#94a3b8; font-size:8pt; line-height:1; margin:-.2mm 0}
+
+  /* levens */
+  .lev{display:flex; flex-direction:column; gap:0; margin-top:1mm}
+  .levrow{display:grid; grid-template-columns:9mm 42mm 1fr 30mm; gap:2.6mm; align-items:center; padding:2.9mm 0; border-bottom:.2mm solid var(--line)}
+  .levrow:last-child{border-bottom:0}
+  .levrow .id{width:7mm; height:7mm; border-radius:1.4mm; display:grid; place-items:center; background:var(--blue); color:#fff; font-size:7.4pt; font-weight:900}
+  .levrow.t .id{background:var(--teal)}
+  .levrow.a .id{background:var(--amber)}
+  .levrow.v .id{background:var(--violet)}
+  .levrow .nm{font-size:8.7pt; font-weight:800; line-height:1.2}
+  .levrow .ds{font-size:7.9pt; color:var(--body); line-height:1.35}
+  .levrow .no{font-size:6.9pt; color:var(--muted); line-height:1.3}
+
+  /* sources */
+  .srclist{display:flex; flex-direction:column; gap:1.5mm}
+  .src{display:grid; grid-template-columns:6.4mm 1fr; gap:2.2mm; align-items:start}
+  .src .b{width:6.4mm; height:6.4mm; border-radius:1.2mm; background:var(--blue-soft); color:var(--blue); display:grid; place-items:center; font-size:7pt; font-weight:900}
+  .src.t .b{background:var(--teal-soft); color:var(--teal)}
+  .src b{display:block; font-size:7.6pt; line-height:1.15}
+  .src span{display:block; font-size:6.6pt; color:var(--muted); line-height:1.3; margin-top:.3mm}
+
+  /* lifecycle */
+  .life{display:flex; align-items:flex-start; gap:0; margin-top:1mm}
+  .life .st{flex:1; text-align:center; position:relative; padding:0 1mm}
+  .life .cir{width:7.6mm; height:7.6mm; border-radius:50%; margin:0 auto 1.5mm; background:var(--teal-soft); border:.45mm solid var(--teal); color:var(--teal-deep); font-size:7.4pt; font-weight:900; display:grid; place-items:center}
+  .life .t{font-size:7.9pt; font-weight:800; line-height:1.15}
+  .life .s{font-size:6.9pt; color:var(--muted); line-height:1.28; margin-top:.6mm}
+  .life .st::after{content:"→"; position:absolute; top:1.4mm; right:-1.6mm; color:#94a3b8; font-size:8pt}
+  .life .st:last-child::after{content:""}
+
+  /* alerts */
+  .alerts{display:grid; grid-template-columns:repeat(3,1fr); gap:3mm}
+  .alert{background:#fff; border:.3mm solid var(--line); border-top:1mm solid var(--amber); border-radius:2mm; padding:2.6mm 3mm}
+  .alert.crit{border-top-color:var(--red)}
+  .alert .hd{display:flex; justify-content:space-between; align-items:baseline}
+  .alert .d{font-size:15pt; font-weight:900; color:var(--amber); letter-spacing:-.04em}
+  .alert.crit .d{color:var(--red)}
+  .alert .lb{font-size:6.4pt; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800}
+  .alert .t{font-size:8.5pt; font-weight:800; margin-top:1.6mm}
+  .alert .s{font-size:7.5pt; color:var(--body); line-height:1.38; margin-top:.8mm}
+
+  /* wireframe */
+  .browser{border:.35mm solid #c9d2df; border-radius:2.4mm; overflow:hidden; background:#fff; margin-top:1mm}
+  .btop{display:flex; align-items:center; gap:1.4mm; background:#f1f5f9; padding:2mm 2.8mm; border-bottom:.25mm solid #dbe3ec}
+  .btop i{width:2.2mm; height:2.2mm; border-radius:50%; background:#cbd5e1; display:block}
+  .btop .u{margin-left:2mm; font-size:6.4pt; color:#64748b}
+  .bbody{display:grid; grid-template-columns:1.38fr .72fr; min-height:96mm}
+  .bleft{padding:3mm 3.4mm; border-right:.25mm solid #e2e8f0; min-width:0}
+  .bright{padding:3mm 3.4mm; background:#fbfcfe; min-width:0}
+  .chips{display:flex; gap:1.4mm; flex-wrap:wrap; margin-bottom:2.4mm}
+  .chip{font-size:6.2pt; font-weight:700; padding:.9mm 1.9mm; border-radius:99mm; background:#eef2f7; color:#475569; border:.2mm solid #e2e8f0}
+  .chip.on{background:var(--blue); color:#fff; border-color:var(--blue)}
+  .chip.w{background:var(--amber-soft); color:#7c3a06; border-color:#fde68a}
+  table.mini{width:100%; border-collapse:collapse; font-size:6.9pt; table-layout:fixed}
+  table.mini th{text-align:left; font-size:5.8pt; text-transform:uppercase; letter-spacing:.1em; color:#94a3b8; padding:0 1.2mm 1.4mm; border-bottom:.25mm solid #e2e8f0; overflow:hidden; white-space:nowrap}
+  table.mini td{padding:1.7mm 1.2mm; border-bottom:.2mm solid #eef2f7; color:#334155; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+  table.mini tr.hl td{background:var(--amber-soft)}
+  table.mini td b{color:#0f172a}
+  .pill{display:inline-block; font-size:5.7pt; font-weight:800; padding:.6mm 1.5mm; border-radius:99mm; white-space:nowrap}
+  .pill.ok{background:#dcfce7; color:#166534}
+  .pill.warn{background:#fef3c7; color:#92400e}
+  .pill.bad{background:#fee2e2; color:#991b1b}
+  .panel-h{font-size:6.6pt; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800; margin-bottom:1.8mm}
+  .panel-t{font-size:10pt; font-weight:850; letter-spacing:-.02em}
+  .panel-s{font-size:7pt; color:var(--muted); margin-top:.7mm; line-height:1.3}
+  .kv{display:flex; justify-content:space-between; font-size:7pt; padding:1.4mm 0; border-bottom:.2mm solid #eef2f7}
+  .kv span{color:var(--muted)}
+  .kv b{color:var(--ink)}
+  .bar{height:2.4mm; border-radius:99mm; background:#e8edf4; overflow:hidden; margin-top:1.4mm}
+  .bar i{display:block; height:100%; width:62%; background:linear-gradient(90deg,var(--teal),#2dd4bf)}
+  .tl{margin-top:2.4mm; border-left:.35mm solid #cbd5e1; padding-left:2.6mm}
+  .tl .e{position:relative; font-size:6.8pt; color:#475569; padding-bottom:2mm}
+  .tl .e::before{content:""; position:absolute; left:-3.55mm; top:1.1mm; width:1.8mm; height:1.8mm; border-radius:50%; background:var(--teal)}
+  .tl .e b{color:var(--ink)}
+
+  /* phases */
+  .phases{display:grid; grid-template-columns:repeat(3,1fr); gap:3mm; margin-top:1mm}
+  .phase{background:#fff; border:.3mm solid var(--line); border-top:1mm solid var(--blue); border-radius:2mm; padding:3mm 3.2mm}
+  .phase.p2{border-top-color:var(--teal)}
+  .phase.p3{border-top-color:var(--violet)}
+  .phase .w{font-size:6.2pt; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:800}
+  .phase h4{margin:1.2mm 0 1.8mm; font-size:9.4pt; line-height:1.15}
+  .phase ul{list-style:none; margin:0; padding:0}
+  .phase li{position:relative; padding-left:3.2mm; font-size:7.5pt; line-height:1.38; color:var(--body); margin-bottom:1.3mm}
+  .phase li::before{content:""; position:absolute; left:0; top:1.1mm; width:1.3mm; height:1.3mm; border-radius:50%; background:var(--blue)}
+  .phase.p2 li::before{background:var(--teal)}
+  .phase.p3 li::before{background:var(--violet)}
+  .phase .kpi2{margin-top:2.4mm; padding-top:1.8mm; border-top:.2mm dashed var(--line); font-size:6.6pt; color:var(--muted)}
+  .phase .kpi2 b{color:var(--ink)}
+
+  .rules{display:grid; grid-template-columns:repeat(3,1fr); gap:3mm; margin-top:4mm}
+  .rule{background:var(--teal-soft); border:.3mm solid #bfe9e2; border-radius:2mm; padding:2.6mm 3mm}
+  .rule b{display:block; font-size:8.2pt; color:var(--teal-deep)}
+  .rule span{display:block; font-size:7.3pt; color:#245c55; line-height:1.38; margin-top:.8mm}
+
+  /* cover */
+  .cover-inner{position:absolute; inset:0; padding:26mm 20mm 20mm; display:flex; flex-direction:column; z-index:2}
+  .cover .rings{position:absolute; right:-52mm; top:-52mm; width:176mm; height:176mm; opacity:.85}
+  .cover .rings svg{width:100%; height:100%}
+  .ck{font-size:6.4pt; letter-spacing:.26em; text-transform:uppercase; color:#93c5fd; font-weight:700}
+  .cover h1{margin:6mm 0 0; font-size:27mm; line-height:.82; letter-spacing:-.065em; font-weight:900; color:#fff; white-space:nowrap}
+  .cover h1 .out{color:transparent; -webkit-text-stroke:.45mm #60a5fa}
+  .cover .sub{margin-top:7mm; font-size:15pt; font-weight:600; color:#dbeafe; letter-spacing:-.01em; max-width:150mm; line-height:1.2}
+  .cover .desc{margin-top:3.6mm; font-size:8.4pt; color:#94a3b8; line-height:1.55; max-width:132mm}
+  .cover .keys{display:grid; grid-template-columns:repeat(3,1fr); gap:4mm; margin-top:16mm; max-width:168mm}
+  .cover .key{border-top:.35mm solid rgba(255,255,255,.18); padding-top:3mm}
+  .cover .key .k{font-size:5.8pt; letter-spacing:.18em; text-transform:uppercase; color:#60a5fa; font-weight:800}
+  .cover .key .v{font-size:8.6pt; color:#cbd5e1; margin-top:1.2mm; line-height:1.35}
+  .cover .toc{margin-top:12mm; max-width:168mm}
+  .cover .toc-h{font-size:5.8pt; letter-spacing:.2em; text-transform:uppercase; color:#60a5fa; font-weight:800}
+  .cover .toc-g{display:grid; grid-template-columns:1fr 1fr; gap:0 10mm; margin-top:2.4mm}
+  .cover .toc-i{display:flex; align-items:baseline; gap:3mm; font-size:7.4pt; color:#cbd5e1; border-bottom:.2mm solid rgba(255,255,255,.08); padding:1.5mm 0}
+  .cover .toc-i span{color:#60a5fa; font-weight:800; font-size:6.4pt; letter-spacing:.08em}
+  .cover .toc-i b{margin-left:auto; color:#94a3b8; font-weight:600; font-size:6.6pt}
+  .cover .claim{margin-top:9mm; font-size:9.6pt; line-height:1.45; color:#94a3b8; max-width:150mm; border-left:.4mm solid #1d4ed8; padding-left:3.4mm}
+  .cover .claim b{color:#e2e8f0; font-weight:700}
+  .cover .meta{margin-top:auto; display:grid; grid-template-columns:repeat(3,1fr); gap:5mm; border-top:.3mm solid rgba(255,255,255,.16); padding-top:4mm}
+  .cover .meta .k{font-size:5.6pt; letter-spacing:.18em; text-transform:uppercase; color:#64748b; font-weight:700}
+  .cover .meta .v{font-size:8.4pt; color:#e2e8f0; margin-top:1mm; line-height:1.3}
+  .cover .foot{margin-top:5mm; display:flex; justify-content:space-between; font-size:5.8pt; color:#64748b; letter-spacing:.14em; text-transform:uppercase}
+  .cover .foot b{color:#cbd5e1}
+
+  @media print{
+    body{background:#fff; padding:0; gap:0; display:block}
+    .page{margin:0; box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================== 01 · COUVERTURE ============================== -->
+<section class="page cover">
+  <div class="rings">
+    <svg viewBox="0 0 200 200" fill="none">
+      <circle cx="100" cy="100" r="92" stroke="#1d4ed8" stroke-width="1" opacity=".5"/>
+      <circle cx="100" cy="100" r="76" stroke="#0f766e" stroke-width="1" opacity=".6"/>
+      <circle cx="100" cy="100" r="58" stroke="#60a5fa" stroke-width="1" opacity=".45"/>
+      <circle cx="100" cy="100" r="40" stroke="#2dd4bf" stroke-width="1" opacity=".5"/>
+      <circle cx="100" cy="100" r="22" fill="#1d4ed8" opacity=".2"/>
+      <circle cx="100" cy="8" r="2.4" fill="#60a5fa"/>
+      <circle cx="176" cy="100" r="2.4" fill="#2dd4bf"/>
+      <circle cx="100" cy="192" r="2.4" fill="#93c5fd"/>
+    </svg>
+  </div>
+  <div class="cover-inner">
+    <div class="ck">Rapport d'analyse · Novembre 2026</div>
+    <h1>SEGMENT<span class="out">AI</span></h1>
+    <div class="sub">Du scoring de rétention au pilotage des contrats annuels</div>
+    <div class="desc">Analyse du dépôt <b>github.com/chococoul/segmentai</b> : architecture, données, modèle de churn, et trajectoire Big Data au service d'une plateforme utilisée par une seule société.</div>
+    <div class="keys">
+      <div class="key"><div class="k">La question</div><div class="v">Quels contrats vont être perdus, quand, et pour combien ?</div></div>
+      <div class="key"><div class="k">La réponse</div><div class="v">Contract 360 : échéances, préavis, valeur et usage sur un seul écran.</div></div>
+      <div class="key"><div class="k">L'effort</div><div class="v">2 semaines pour la phase 0, 6 semaines pour le socle data.</div></div>
+    </div>
+    <div class="toc">
+      <div class="toc-h">Dans ce rapport</div>
+      <div class="toc-g">
+        <div class="toc-i"><span>01</span>Synthèse &amp; décisions<b>02</b></div>
+        <div class="toc-i"><span>02</span>État des lieux<b>03</b></div>
+        <div class="toc-i"><span>03</span>Diagnostic : la variété<b>04</b></div>
+        <div class="toc-i"><span>04</span>Sept leviers<b>05</b></div>
+        <div class="toc-i"><span>05</span>Focus L1 — sources internes<b>06</b></div>
+        <div class="toc-i"><span>06</span>Contract 360 — modèle<b>07</b></div>
+        <div class="toc-i"><span>07</span>Contract 360 — écran<b>08</b></div>
+        <div class="toc-i"><span>08</span>Architecture cible<b>09</b></div>
+        <div class="toc-i"><span>09</span>Trajectoire &amp; rapports<b>10</b></div>
+        <div class="toc-i"><span>10</span>Méthode &amp; sources<b>10</b></div>
+      </div>
+    </div>
+    <div class="claim">Ce rapport tient en une phrase : le produit sait déjà prédire <b>l'activité</b> ; il doit apprendre à piloter les <b>contrats</b>.</div>
+    <div class="meta">
+      <div><div class="k">Périmètre</div><div class="v">FastAPI · React · PostgreSQL<br>Données Malibaara</div></div>
+      <div><div class="k">Base observée</div><div class="v">11 806 faits · 679 organisations<br>2014 → 2026</div></div>
+      <div><div class="k">Version</div><div class="v">1.0 — 17/11/2026<br>10 pages</div></div>
+    </div>
+    <div class="foot"><span>Support de décision — <b>direction générale</b></span><span>Confidentiel</span></div>
+  </div>
+</section>
+
+<!-- ============================== 02 · SYNTHÈSE ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">01 · Synthèse</div>
+  <h1 class="title">Un MVP validé,<br>une demande clarifiée</h1>
+  <p class="lede">Le MVP répond à une question réelle — <b>qui risque de partir</b> — avec des données réelles et un modèle validé. La présentation au DG a déplacé la priorité : il faut désormais <b>piloter les contrats annuels</b>, leurs échéances et leur valeur.</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">11 806</div><div class="l">faits observés, dédoublonnés</div></div>
+    <div class="kpi t"><div class="v">679</div><div class="l">organisations suivies</div></div>
+    <div class="kpi a"><div class="v">0,838</div><div class="l">AUC en split temporel</div></div>
+    <div class="kpi v"><div class="v">3 / j</div><div class="l">publications en moyenne</div></div>
+  </div>
+
+  <div class="cols c3">
+    <div class="card">
+      <h4><span class="dot"></span>Ce qui est solide</h4>
+      <ul class="pts">
+        <li>Historique <b>2014 → 2026</b> reconstitué et dédoublonné (11 806 faits).</li>
+        <li>Modèle <b>non circulaire</b>, calibré et explicable (Shapley).</li>
+        <li>Socle lisible : FastAPI, React, PostgreSQL.</li>
+        <li>Audit interne déjà exigeant (secrets, CORS, build).</li>
+      </ul>
+    </div>
+    <div class="card tint">
+      <h4><span class="dot"></span>Ce qui manque au DG</h4>
+      <ul class="pts">
+        <li>Une <b>entité contrat</b> : dates, valeur, préavis, mode de renouvellement.</li>
+        <li>La jonction <b>contrat ↔ usage</b> (publications, appels d'offres).</li>
+        <li>Les <b>alertes d'échéance</b> et la valeur à risque.</li>
+        <li>La distinction <b>churn d'activité</b> / <b>non-renouvellement</b>.</li>
+      </ul>
+    </div>
+    <div class="card tint-t">
+      <h4><span class="dot"></span>La décision proposée</h4>
+      <ul class="pts t">
+        <li><b>P1 — Contract 360</b> : 2 semaines, répond à la demande du DG.</li>
+        <li><b>P2 — socle data</b> : 4 à 6 semaines, historisation et qualité.</li>
+        <li><b>P3 — Big Data ciblé</b> : alertes, multi-sources, uplift.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Le point contre-intuitif.</b> Le modèle prédit très bien la <b>baisse d'activité</b>, pas la <b>perte de contrat</b>. Un compte peut publier encore et ne pas renouveler (budget coupé) ; un compte institutionnel peut rester silencieux et renouveler. Ce sont deux risques différents — et le second est celui qui coûte.
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Trois décisions à prendre cette semaine</h3>
+    <div class="cols c3">
+      <div class="card">
+        <h4><span class="dot"></span>D1 · Le périmètre</h4>
+        <p class="small">Valider les <b>six champs</b> du contrat et la liste des contrats annuels à importer en premier — US Embassy en tête.</p>
+        <div class="tiny" style="margin-top:2.2mm;border-top:.2mm solid var(--line);padding-top:1.6mm"><b>Qui :</b> DG + commercial<br><b>Effet :</b> développement sans hypothèse</div>
+      </div>
+      <div class="card">
+        <h4><span class="dot"></span>D2 · Le propriétaire</h4>
+        <p class="small">Nommer qui tient le registre des contrats et qui valide une extraction automatique. Une seule source de vérité.</p>
+        <div class="tiny" style="margin-top:2.2mm;border-top:.2mm solid var(--line);padding-top:1.6mm"><b>Qui :</b> direction + finance<br><b>Effet :</b> fin des versions parallèles</div>
+      </div>
+      <div class="card">
+        <h4><span class="dot"></span>D3 · L'atelier</h4>
+        <p class="small">Bloquer <b>90 minutes</b> avec le DG, le commercial et la finance pour écrire les règles d'alerte et les trois rapports attendus.</p>
+        <div class="tiny" style="margin-top:2.2mm;border-top:.2mm solid var(--line);padding-top:1.6mm"><b>Quand :</b> avant tout code<br><b>Effet :</b> 2 semaines tenues</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:3.5mm">
+    <h3>Ce que la présentation au DG a changé</h3>
+    <div class="cols c2">
+      <div class="card" style="border-left:1mm solid #94a3b8">
+        <h4 style="color:var(--muted)">Avant — un tableau d'activité</h4>
+        <p class="small">« Qui publie, qui ralentit, qui risque de s'arrêter. » Un outil utile au quotidien, mais qui ne dit rien de l'argent engagé ni des dates de décision.</p>
+      </div>
+      <div class="card tint-t" style="border-left:1mm solid var(--teal)">
+        <h4 style="color:var(--teal-deep)">Après — un pilotage commercial</h4>
+        <p class="small">« Qui paie, jusqu'à quand, pour combien, et que faut-il faire avant l'échéance. » Le même moteur, mais relié à la réalité du contrat.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">02 / 10</span></footer>
+</section>
+
+<!-- ============================== 03 · ÉTAT DES LIEUX ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">02 · État des lieux</div>
+  <h1 class="title">Un moteur de rétention,<br>pas encore un pilotage commercial</h1>
+  <p class="lede">La chaîne actuelle est courte et lisible. Elle excelle pour compter l'activité, mais elle <b>écrase l'historique</b> à chaque synchronisation et ne connaît <b>aucune donnée contractuelle</b>.</p>
+
+  <div class="flow">
+    <div class="step"><div class="n">01 · SOURCES</div><div class="t">Malibaara</div><div class="s">Offres d'emploi et appels d'offres, deux listes</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">02 · COLLECTE</div><div class="t">Playwright</div><div class="s">Scraping par regex, fichiers JSON/CSV</div></div>
+    <div class="arrow">→</div>
+    <div class="step red"><div class="n">03 · STOCKAGE</div><div class="t">PostgreSQL</div><div class="s">TRUNCATE puis réinsertion complète</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">04 · CALCUL</div><div class="t">Pandas</div><div class="s">Tout recalculé à chaque requête</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">05 · USAGE</div><div class="t">React + n8n</div><div class="s">Dashboards, e-mails quotidiens et hebdomadaires</div></div>
+  </div>
+
+  <div class="cols c3" style="margin-top:4mm">
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Volume réel</b><br>≈ 3 publications/jour, 1 000/an. Le volume n'est pas le problème.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Variété manquante</b><br>Contrats, factures, e-mails, campagnes : absents du schéma.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Historisation</b><br>Un TRUNCATE raté vide la base : aucun rejeu possible.</div></div>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Les six constats qui coûtent</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:36%">Constat</th><th style="width:40%">Effet</th><th>Notion du cours</th></tr></thead>
+      <tbody>
+        <tr><td><b>TRUNCATE + réinsertion</b></td><td>Historique écrasé, reprise impossible après incident</td><td><span class="tag r">panne &amp; reprise</span></td></tr>
+        <tr><td><b>Pandas à chaque requête</b></td><td>O(N) par appel, latence, aucun cache</td><td><span class="tag">Amdahl</span></td></tr>
+        <tr><td><b>Dates en texte français</b></td><td>Tri faux, pas de partitionnement possible</td><td><span class="tag">véracité</span></td></tr>
+        <tr><td><b>Organisations libres, jointures ILIKE</b></td><td>Doublons, KPI contradictoires d'une page à l'autre</td><td><span class="tag">identifiant</span></td></tr>
+        <tr><td><b>Une base locale, aucune sauvegarde</b></td><td>Une panne efface l'actif principal</td><td><span class="tag">réplication</span></td></tr>
+        <tr><td><b>Aucun événement produit</b></td><td>Pas de labels d'action, pas de mesure des campagnes</td><td><span class="tag">données manquantes</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Le coût de l'angle mort, en trois situations</h3>
+    <div class="cols c3">
+      <div class="card" style="border-top:1mm solid var(--red)">
+        <h4 style="color:#991b1b">Une échéance manquée</h4>
+        <p class="small">Le préavis court de 30 à 90 jours. Découvrir la date trop tard, c'est subir une reconduction — ou perdre le compte sans avoir négocié.</p>
+      </div>
+      <div class="card" style="border-top:1mm solid var(--amber)">
+        <h4 style="color:#7c3a06">Une valeur inconnue</h4>
+        <p class="small">Prioriser à l'intuition revient à traiter les comptes les plus visibles, pas les plus rentables. Le commercial ne sait pas où mettre son temps.</p>
+      </div>
+      <div class="card" style="border-top:1mm solid var(--violet)">
+        <h4 style="color:#5b21b6">Un client sans contrat</h4>
+        <p class="small">679 organisations suivies, aucune ne dit laquelle paie. Impossible de distinguer un prospect actif d'un client à reconquérir.</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Ce qu'on ajoute à cette chaîne — trois briques, pas une refonte</h3>
+    <div class="cols c3">
+      <div class="card" style="border-top:1mm solid var(--blue)">
+        <h4>Une entrée documentaire</h4>
+        <p class="small">Contrats PDF, e-mails, factures : une boîte unique, une zone brute et un OCR. La pièce d'origine reste intacte.</p>
+      </div>
+      <div class="card" style="border-top:1mm solid var(--teal)">
+        <h4>Une entité contrat</h4>
+        <p class="small">Dates, valeur, préavis, mode de renouvellement : la table qui manque, reliée à l'organisation existante.</p>
+      </div>
+      <div class="card" style="border-top:1mm solid var(--amber)">
+        <h4>Un journal d'événements</h4>
+        <p class="small">Relances, rendez-vous, décisions, usages : la mémoire du compte, sans laquelle aucun effet n'est mesurable.</p>
+      </div>
+    </div>
+    <p class="tiny" style="margin-top:2.2mm">La chaîne existante ne bouge pas : elle gagne une colonne vertébrale commerciale. C'est ce qui rend la phase 0 tenable en deux semaines.</p>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">03 / 10</span></footer>
+</section>
+
+<!-- ============================== 04 · DIAGNOSTIC ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">03 · Diagnostic</div>
+  <h1 class="title">Le manque n'est pas le volume,<br>c'est la variété</h1>
+  <p class="lede">Le système connaît l'activité publiée. Il ne connaît pas la <b>relation commerciale</b> : ce qui a été signé, pour combien, jusqu'à quand, avec quel préavis. Or c'est exactement ce que le DG demande.</p>
+
+  <div style="margin-top:5mm">
+    <h3>Les questions du DG, et ce que le système sait aujourd'hui</h3>
+    <table class="tbl compact">
+      <thead><tr><th style="width:34%">Question</th><th style="width:33%">Réponse actuelle</th><th>Ce qu'il faudrait</th></tr></thead>
+      <tbody>
+        <tr><td><b>Quels contrats arrivent à échéance ?</b></td><td>Aucune table contrat</td><td><b>contracts.end_date</b> + fenêtre de préavis + alertes J-90/60/30</td></tr>
+        <tr><td><b>Combien vaut ce client ?</b></td><td>Publications × 64 900 FCFA (proxy)</td><td>Valeur contractuelle, facturation réelle, avenants</td></tr>
+        <tr><td><b>Va-t-il renouveler ?</b></td><td>Churn d'activité (AUC 0,84)</td><td>Label <b>contract_churn</b> observé + modèle de renouvellement</td></tr>
+        <tr><td><b>Qui contacter, et quand ?</b></td><td>Score RFM + action générique</td><td>Propriétaire du compte, préavis, historique d'échanges</td></tr>
+        <tr><td><b>Que s'est-il dit ?</b></td><td>Notes CRM partielles</td><td>E-mails, comptes rendus, avenants, décisions</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols c2" style="margin-top:5mm">
+    <div class="card" style="border-left:1mm solid var(--red)">
+      <h4 style="color:#991b1b">Churn d'activité</h4>
+      <p class="small">Silence de publication sur la plateforme. C'est ce que le modèle mesure aujourd'hui : 0,838 d'AUC en split temporel, calibration validée. Il déclenche une <b>relance commerciale</b>.</p>
+    </div>
+    <div class="card" style="border-left:1mm solid var(--teal)">
+      <h4 style="color:var(--teal-deep)">Churn de contrat</h4>
+      <p class="small">Non-renouvellement à l'échéance. Ce n'est pas la même cible : un compte actif peut partir, un compte silencieux peut rester. C'est le <b>risque financier</b> que le DG veut voir.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Conséquence directe.</b> Sans entité contrat, le « CA » reste une reconstitution et le « risque » une hypothèse sur l'activité. Aucun des deux ne répond à « combien va-t-on perdre ce trimestre, et sur quels comptes ».
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Ce que le DG verra en deux semaines</h3>
+    <div class="flow tight">
+      <div class="step"><div class="n">ÉCRAN 1</div><div class="t">Calendrier</div><div class="s">Les échéances des 90 prochains jours, triées par date et par valeur.</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">ÉCRAN 2</div><div class="t">Valeur</div><div class="s">Le contrat, la facturation réelle et l'écart éventuel.</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">ÉCRAN 3</div><div class="t">Usage</div><div class="s">Publications et AO face au volume prévu au contrat.</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">ÉCRAN 4</div><div class="t">Décision</div><div class="s">Relancer, proposer un avenant, escalader ou acter la perte.</div></div>
+    </div>
+  </div>
+
+  <div style="margin-top:4mm">
+    <h3>La matrice de décision qui manque aujourd'hui</h3>
+    <table class="tbl compact">
+      <thead><tr><th style="width:40%">Situation</th><th style="width:28%">Ce que voit le modèle</th><th>Action juste</th></tr></thead>
+      <tbody>
+        <tr><td><b>Actif, usage faible, échéance proche</b></td><td>« rien à signaler »</td><td>Revue de compte immédiate : c'est le risque silencieux.</td></tr>
+        <tr><td><b>Silencieux, contrat institutionnel</b></td><td>« churn élevé »</td><td>Vérifier le cycle budgétaire avant de conclure à une perte.</td></tr>
+        <tr><td><b>Actif, usage fort</b></td><td>« fidèle »</td><td>Proposer un avenant ou un upsell avant l'échéance.</td></tr>
+        <tr><td><b>Sans contrat, mais actif</b></td><td>« prospect »</td><td>Qualifier : client, prospect, ou ancien client à reconquérir ?</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">04 / 10</span></footer>
+</section>
+
+<!-- ============================== 05 · LEVIERS ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">04 · Leviers</div>
+  <h1 class="title">Sept leviers,<br>un seul ordre de priorité</h1>
+  <p class="lede">Chaque levier est relié à une notion du cours et à un gain observable. L'ordre ci-dessous est celui de la valeur, pas celui de la technique.</p>
+
+  <div class="lev">
+    <div class="levrow"><div class="id">L1</div><div class="nm">Sources internes<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">contrats, factures, e-mails, campagnes</span></div><div class="ds">Faire entrer le dossier client dans le système : c'est ce qui rend le Contract 360 possible.</div><div class="no"><b>Variété · véracité</b><br>Maintenant · 2 semaines</div></div>
+    <div class="levrow t"><div class="id">L2</div><div class="nm">Historisation immuable<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">bronze, Parquet, snapshots</span></div><div class="ds">Remplacer le TRUNCATE par des snapshots datés : rejeu, audit, backtest enfin possibles.</div><div class="no"><b>Chaîne · reprise</b><br>Maintenant · 3 semaines</div></div>
+    <div class="levrow a"><div class="id">L3</div><div class="nm">Marts incrémentaux<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">RFM, contract_360, agrégats</span></div><div class="ds">Calculer une fois, servir vite : moins de latence, moins de coût, moins de skew.</div><div class="no"><b>MapReduce · skew</b><br>1–2 mois</div></div>
+    <div class="levrow"><div class="id">L4</div><div class="nm">Temps réel ciblé<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">échéances, alertes, CDC</span></div><div class="ds">Prévenir à J-90, pas dans le rapport du lundi : la fenêtre de renouvellement se joue tôt.</div><div class="no"><b>Vélocité · streaming</b><br>2–3 mois</div></div>
+    <div class="levrow t"><div class="id">L5</div><div class="nm">Qualité &amp; identité<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">org_id, dates ISO, tests</span></div><div class="ds">Un client, un identifiant, une vérité : les KPI cessent de se contredire.</div><div class="no"><b>Identifiant · jointure</b><br>Maintenant · 2 semaines</div></div>
+    <div class="levrow v"><div class="id">L6</div><div class="nm">Le bon label ML<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">contract_churn, survie, uplift</span></div><div class="ds">Prédire le non-renouvellement et l'effet d'une action, pas seulement le silence.</div><div class="no"><b>Fuite de données · label</b><br>2–3 mois</div></div>
+    <div class="levrow a"><div class="id">L7</div><div class="nm">Fiabilité &amp; mesure<br><span style="font-weight:500;color:var(--muted);font-size:6.4pt">réplica, PITR, T(1)/T(P)</span></div><div class="ds">Ne rien perdre, et prouver le gain par la mesure plutôt que par l'intuition.</div><div class="no"><b>Réplication · Amdahl</b><br>Maintenant · 2 semaines</div></div>
+  </div>
+
+  <div class="cols c3" style="margin-top:5mm">
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--red)">Piège 1 — surdimensionner.</b><br>Hadoop ou Spark pour 12 000 lignes : complexité sans gain.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--red)">Piège 2 — confondre.</b><br>Réplication ≠ sauvegarde : un réplica ne protège pas d'un TRUNCATE.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--red)">Piège 3 — optimiser.</b><br>Le modèle avant les données : les prochains points viennent des sources.</div></div>
+  </div>
+
+  <div class="callout t" style="margin-top:5mm">
+    <b>L'effet combiné L1 + L2, et pourquoi ils vont ensemble.</b> L1 seul fait entrer les contrats, mais sans historique on ne sait pas si la valeur baisse ni ce qui a été tenté. L2 seul historise, mais il n'y a encore rien de commercial à historiser. Ensemble, ils produisent la seule mesure qui compte pour le DG : <b>le taux de renouvellement, la valeur à risque et l'effet réel des relances</b>.
+  </div>
+
+  <div class="cols c3" style="margin-top:4mm">
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--teal-deep)">L1 — la variété</b><br>Contrats, factures, e-mails : la relation devient lisible.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--teal-deep)">L2 — la mémoire</b><br>Snapshots datés : chaque décision laisse une trace exploitable.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--teal-deep)">L1 + L2 — la preuve</b><br>On mesure le renouvellement au lieu de le raconter.</div></div>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Trois indicateurs qui prouvent que les leviers fonctionnent</h3>
+    <div class="cols c3">
+      <div class="card" style="padding:3mm 3.4mm">
+        <div style="font-size:15pt;font-weight:900;letter-spacing:-.03em;color:var(--teal)">&gt; 80 %</div>
+        <div class="tiny" style="margin-top:1mm"><b style="color:var(--ink)">Taux de renouvellement</b><br>renouvelés ÷ contrats arrivés à échéance, mesuré et non estimé.</div>
+      </div>
+      <div class="card" style="padding:3mm 3.4mm">
+        <div style="font-size:15pt;font-weight:900;letter-spacing:-.03em;color:var(--blue)">J-90</div>
+        <div class="tiny" style="margin-top:1mm"><b style="color:var(--ink)">Délai de détection</b><br>chaque échéance entre dans le radar trois mois avant, pas après.</div>
+      </div>
+      <div class="card" style="padding:3mm 3.4mm">
+        <div style="font-size:15pt;font-weight:900;letter-spacing:-.03em;color:var(--amber)">100 %</div>
+        <div class="tiny" style="margin-top:1mm"><b style="color:var(--ink)">Couverture du registre</b><br>des contrats annuels visibles, avec un propriétaire et une date de fin.</div>
+      </div>
+    </div>
+    <p class="tiny" style="margin-top:2.2mm">Ce sont des cibles de pilotage proposées, pas des résultats observés. Elles se mesurent dès la première échéance traitée.</p>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">05 / 10</span></footer>
+</section>
+
+<!-- ============================== 06 · L1 ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">05 · Focus L1</div>
+  <h1 class="title">Multiplier les sources,<br>oui — mais les sources internes</h1>
+  <p class="lede">Pour une plateforme utilisée par <b>une seule société</b>, la variété qui compte n'est pas celle du web : c'est celle du <b>dossier client</b>. Contrats, factures, e-mails, campagnes, support et événements produit.</p>
+
+  <div class="cols c2" style="margin-top:5mm">
+    <div class="card tint">
+      <h4><span class="dot"></span>Priorité 1 — les sources internes</h4>
+      <div class="srclist">
+        <div class="src"><div class="b">C</div><div><b>Contrats &amp; avenants</b><span>dates, valeur, préavis, clauses de renouvellement</span></div></div>
+        <div class="src"><div class="b">F</div><div><b>Factures &amp; paiements</b><span>revenu réel, retards, fréquence de facturation</span></div></div>
+        <div class="src"><div class="b">E</div><div><b>E-mails &amp; comptes rendus</b><span>signaux de satisfaction, intentions, décisions</span></div></div>
+        <div class="src"><div class="b">P</div><div><b>Campagnes</b><span>envois, ouvertures, réponses, effets mesurés</span></div></div>
+        <div class="src"><div class="b">S</div><div><b>Support</b><span>incidents, délais, motifs de mécontentement</span></div></div>
+        <div class="src"><div class="b">U</div><div><b>Événements produit</b><span>vues, clics, téléchargements d'AO, recherches</span></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h4><span class="dot" style="background:var(--teal)"></span>Phase 2 — les sources externes</h4>
+        <p class="small" style="margin-bottom:2mm">Utiles, mais <b>pas pour le MVP</b> : elles servent à qualifier le marché, pas à gérer la relation.</p>
+        <ul class="pts t" style="margin-bottom:0">
+          <li><b>Autres portails</b> et bailleurs : mesurer l'activité réelle d'un compte hors Malibaara.</li>
+          <li><b>Veille marché</b> : justifier un upsell avec les volumes du secteur du client.</li>
+          <li><b>Prospection</b> : repérer une organisation active ailleurs avant qu'elle ne publie chez vous.</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:3mm;background:#0f172a;border-color:#0f172a">
+        <div style="font-size:6pt;letter-spacing:.16em;text-transform:uppercase;color:#94a3b8;font-weight:800">Ce que L1 voulait dire</div>
+        <div style="display:flex;gap:4mm;margin-top:2mm;align-items:flex-start">
+          <div style="flex:1"><div style="font-size:6.4pt;color:#64748b;text-transform:uppercase;letter-spacing:.1em">Version produit public</div><div style="font-size:7.4pt;color:#e2e8f0;margin-top:.8mm;line-height:1.35">Scraper plus de sites pour vendre de la veille.</div></div>
+          <div style="width:.3mm;background:#334155;align-self:stretch"></div>
+          <div style="flex:1"><div style="font-size:6.4pt;color:#2dd4bf;text-transform:uppercase;letter-spacing:.1em">Version Malibaara</div><div style="font-size:7.4pt;color:#fff;margin-top:.8mm;line-height:1.35">Brancher le dossier client pour piloter les contrats.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout t" style="margin-top:5mm">
+    <b>Pourquoi c'est un sujet Big Data même à petite échelle.</b> Le volume restera faible (1 à 5 Go de documents par an), mais la <b>variété</b> est maximale : PDF scannés, e-mails, Excel, formats hétérogènes. Il faut du stockage objet, de l'OCR et de l'extraction par LLM avec score de confiance, une file de traitement et une zone brute immuable. C'est la variété, pas le volume, qui impose l'architecture — et c'est aussi ce qui rend le produit difficile à copier.
+  </div>
+
+  <div class="cols c3" style="margin-top:4mm">
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">679 organisations</b><br>× 10 documents × 3 ans ≈ 20 000 pièces à indexer.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">1 à 5 Go / an</b><br>Documents et pièces jointes : rien d'ingérable, tout à structurer.</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Le volume viendra</b><br>des événements produit, pas des publications.</div></div>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Le pipeline documentaire, en quatre étapes</h3>
+    <div class="flow">
+      <div class="step"><div class="n">01 · REÇOIR</div><div class="t">Boîte unique</div><div class="s">E-mail dédié, dossier partagé, scan : toute pièce arrive au même endroit.</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">02 · EXTRAIRE</div><div class="t">OCR + LLM</div><div class="s">Référence, dates, valeur, préavis — chaque champ avec un score.</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">03 · VALIDER</div><div class="t">Humain</div><div class="s">Contrôle sur les champs sous le seuil ; le reste passe seul.</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">04 · PUBLIER</div><div class="t">Bronze → Gold</div><div class="s">Pièce conservée, contrat normalisé, écran mis à jour.</div></div>
+    </div>
+    <p class="tiny" style="margin-top:2.2mm">Le document d'origine n'est jamais modifié : l'extraction est une lecture, pas un remplacement. C'est ce qui permet de revenir à la pièce en cas de litige.</p>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">06 / 10</span></footer>
+</section>
+
+<!-- ============================== 07 · CONTRACT 360 · MODÈLE ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">06 · Contract 360</div>
+  <h1 class="title">Le module qui répond<br>à la demande du DG</h1>
+  <p class="lede">Un contrat = une ligne. Un document = une preuve. Un événement = une trace. C'est la structure minimale pour voir les échéances, la valeur et le risque — sans reconstruire toute la plateforme.</p>
+
+  <div class="life" style="margin-top:6mm">
+    <div class="st"><div class="cir">1</div><div class="t">Prospect</div><div class="s">compte suivi, sans contrat</div></div>
+    <div class="st"><div class="cir">2</div><div class="t">Contrat actif</div><div class="s">dates, valeur, préavis</div></div>
+    <div class="st"><div class="cir">3</div><div class="t">Usage</div><div class="s">publications, AO, connexions</div></div>
+    <div class="st"><div class="cir">4</div><div class="t">Fenêtre</div><div class="s">J-90 → J-30, décision</div></div>
+    <div class="st"><div class="cir">5</div><div class="t">Issue</div><div class="s">renouvelé · avenant · perdu</div></div>
+  </div>
+
+  <div style="margin-top:6mm">
+    <h3>Le modèle de données minimal</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:26%">Table</th><th style="width:48%">Champs clés</th><th>Rôle</th></tr></thead>
+      <tbody>
+        <tr><td><b>contracts</b></td><td>organisation_id · référence · type · start_date · end_date · notice_days · value_fcfa · billing · renewal_mode · owner · status</td><td>La vérité commerciale</td></tr>
+        <tr><td><b>contract_documents</b></td><td>contract_id · chemin · type · extracted_json · confidence</td><td>La preuve et l'extraction</td></tr>
+        <tr><td><b>contract_events</b></td><td>contract_id · type · date · acteur · note</td><td>Signature, avenant, relance, décision</td></tr>
+        <tr><td><b>vues</b></td><td>contract_360 · renewals_due · revenue_at_risk · usage_vs_contract</td><td>Le calcul fait une fois</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols c2" style="margin-top:5mm">
+    <div class="card">
+      <h4><span class="dot" style="background:var(--teal)"></span>Trois règles d'or</h4>
+      <ul class="pts t">
+        <li><b>Un identifiant client</b> partagé par les contrats, les publications et les campagnes.</li>
+        <li><b>Une date typée</b> (pas un texte français) pour calculer les échéances sans erreur.</li>
+        <li><b>Aucune donnée écrasée</b> : un contrat se clôt, il ne se supprime pas.</li>
+      </ul>
+    </div>
+    <div class="card tint">
+      <h4><span class="dot"></span>Migration sans big bang</h4>
+      <p class="small">Commencer par un import CSV/Excel des contrats en cours, puis extraire les PDF existants (référence, dates, valeur, préavis). Les comptes sans contrat restent visibles dans une file « à qualifier » — c'est déjà une information commerciale.</p>
+    </div>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Six champs suffisent pour démarrer</h3>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm">
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--ink)">1 · Client</b><br>org_id, une seule identité partagée</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--ink)">2 · Dates</b><br>début, fin, durée en mois</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--ink)">3 · Préavis</b><br>nombre de jours avant échéance</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--ink)">4 · Valeur</b><br>FCFA, HT/TTC, mode de facturation</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--ink)">5 · Renouvellement</b><br>tacite, exprès ou option</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--ink)">6 · Propriétaire</b><br>qui décide, qui relance</div></div>
+    </div>
+    <p class="tiny" style="margin-top:2.4mm">Tout le reste — avenants, SLA, conditions particulières — vient après. Ces six champs suffisent à produire l'écran du DG, et chacun porte un score de confiance : en dessous de 0,9, validation humaine.</p>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Ce que le module ne fait pas — volontairement</h3>
+    <div class="cols c3">
+      <div class="card" style="padding:2.8mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Pas de facturation</b><br>Il lit la facture et l'écart avec le contrat ; il n'émet pas de facture.</div></div>
+      <div class="card" style="padding:2.8mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Pas de signature</b><br>Le PDF signé reste la preuve légale ; le module en extrait les termes.</div></div>
+      <div class="card" style="padding:2.8mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Pas un CRM complet</b><br>Il se greffe sur l'existant : aucun outil à remplacer, aucune double saisie.</div></div>
+    </div>
+    <p class="tiny" style="margin-top:2.2mm">Un périmètre étroit est une condition de délai : deux semaines, pas deux trimestres.</p>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">07 / 10</span></footer>
+</section>
+
+<!-- ============================== 08 · CONTRACT 360 · ÉCRAN ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">07 · Contract 360 — suite</div>
+  <h1 class="title">Trois alertes, une valeur à risque,<br>un écran</h1>
+
+  <div class="alerts" style="margin-top:4mm">
+    <div class="alert">
+      <div class="hd"><span class="d">J-90</span><span class="lb">Revue de compte</span></div>
+      <div class="t">Bilan et objectif</div>
+      <div class="s">Le propriétaire du compte prépare le renouvellement : usage, résultats, upsell possible.</div>
+    </div>
+    <div class="alert">
+      <div class="hd"><span class="d">J-60</span><span class="lb">Rendez-vous</span></div>
+      <div class="t">Décision et avenant</div>
+      <div class="s">Rendez-vous planifié, proposition envoyée, avenant préparé si le périmètre change.</div>
+    </div>
+    <div class="alert crit">
+      <div class="hd"><span class="d">J-30</span><span class="lb">Escalade</span></div>
+      <div class="t">DG si pas de décision</div>
+      <div class="s">Vérifier le préavis contractuel, sécuriser la signature, ou documenter la perte.</div>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:3.5mm;font-size:7.6pt">
+    <b>Règle d'usage.</b> Un compte qui utilise moins de 50 % du volume prévu par son contrat est à risque de non-renouvellement — <b>même s'il publie encore</b>. C'est le signal que l'activité seule ne voit pas.
+  </div>
+
+  <div class="browser">
+    <div class="btop"><i></i><i></i><i></i><span class="u">segmentai.app / contrats</span></div>
+    <div class="bbody">
+      <div class="bleft">
+        <div class="chips">
+          <span class="chip on">Tous</span><span class="chip w">Échéance &lt; 90 j</span><span class="chip">Sans contrat</span><span class="chip">À risque</span>
+        </div>
+        <table class="mini">
+          <thead><tr><th style="width:26%">Client</th><th style="width:13%">Type</th><th style="width:13%">Valeur</th><th style="width:20%">Échéance</th><th style="width:11%">Usage</th><th style="width:17%">Statut</th></tr></thead>
+          <tbody>
+            <tr class="hl"><td><b>US Embassy</b></td><td>Annuel</td><td>12,0 M</td><td>31/12/2026</td><td>62 %</td><td><span class="pill warn">J-44</span></td></tr>
+            <tr><td>ONG internationale</td><td>Annuel</td><td>8,5 M</td><td>15/01/2027</td><td>81 %</td><td><span class="pill ok">J-59</span></td></tr>
+            <tr><td>Groupe BTP</td><td>Annuel</td><td>4,2 M</td><td>28/02/2027</td><td>34 %</td><td><span class="pill bad">risque</span></td></tr>
+            <tr><td>Ministère</td><td>Cadre</td><td>—</td><td>—</td><td>—</td><td><span class="pill">à qualifier</span></td></tr>
+          </tbody>
+        </table>
+        <div class="tiny" style="margin-top:2.2mm">Maquette — toutes les valeurs, dates et taux sont fictifs. Seuls le nom du client cité par le DG et la notion de contrat annuel sont réels.</div>
+        <div style="margin-top:3.8mm;border-top:.25mm solid #e2e8f0;padding-top:2.4mm">
+          <div class="panel-h">À traiter cette semaine</div>
+          <div class="tl" style="margin-top:.4mm">
+            <div class="e"><b>US Embassy</b> · préparer le bilan · J-7</div>
+            <div class="e"><b>Groupe BTP</b> · revue d'usage · 34 %</div>
+            <div class="e"><b>Ministère</b> · qualifier le contrat · sans date</div>
+          </div>
+        </div>
+      </div>
+      <div class="bright">
+        <div class="panel-h">Fiche contrat</div>
+        <div class="panel-t">US Embassy</div>
+        <div class="panel-s">Contrat annuel · propriétaire : compte stratégique</div>
+        <div style="margin-top:2.4mm">
+          <div class="kv"><span>Échéance</span><b>31/12/2026</b></div>
+          <div class="kv"><span>Préavis</span><b>60 jours</b></div>
+          <div class="kv"><span>Valeur</span><b>12,0 M FCFA</b></div>
+          <div class="kv"><span>Usage</span><b>62 %</b></div>
+        </div>
+        <div class="bar"><i></i></div>
+        <div class="tiny" style="margin-top:1.4mm">Consommation du volume contractuel</div>
+        <div class="tl">
+          <div class="e"><b>Signature</b> · 01/01/2026</div>
+          <div class="e"><b>Relance J-90</b> · 02/10/2026</div>
+          <div class="e"><b>Rendez-vous</b> · planifié</div>
+          <div class="e"><b>Décision</b> · à venir</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols c3" style="margin-top:4mm">
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Taux de renouvellement</b><br>renouvelés ÷ arrivés à échéance</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Valeur à risque 90 j</b><br>somme des contrats non sécurisés</div></div>
+    <div class="card" style="padding:2.6mm 3.2mm"><div class="tiny"><b style="color:var(--ink)">Préavis respecté</b><br>% de décisions prises avant l'échéance</div></div>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Trois indicateurs, trois formules — auditables</h3>
+    <table class="tbl compact">
+      <thead><tr><th style="width:30%">Indicateur</th><th style="width:42%">Calcul</th><th>Lecture pour le DG</th></tr></thead>
+      <tbody>
+        <tr><td><b>Taux de renouvellement</b></td><td>contrats renouvelés ÷ contrats arrivés à échéance, sur 12 mois glissants</td><td>La performance réelle, pas la promesse.</td></tr>
+        <tr><td><b>Valeur à risque 90 j</b></td><td>Σ valeur des contrats à échéance &lt; 90 j dont la décision n'est pas prise</td><td>Ce qui peut être perdu ce trimestre.</td></tr>
+        <tr><td><b>Préavis respecté</b></td><td>décisions prises avant J-30 ÷ total des échéances</td><td>La qualité du pilotage commercial.</td></tr>
+      </tbody>
+    </table>
+    <p class="tiny" style="margin-top:2.2mm">Chaque formule se recalcule à partir des mêmes tables : un chiffre affiché se vérifie toujours à la ligne près.</p>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">08 / 10</span></footer>
+</section>
+
+<!-- ============================== 09 · ARCHITECTURE ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">08 · Architecture cible</div>
+  <h1 class="title">Une architecture simple,<br>dimensionnée pour la variété</h1>
+  <p class="lede">Pas de cluster inutile : une chaîne en zones, des transformations testées, des marts calculés une fois. C'est ce qui permet de brancher les contrats <b>sans casser</b> l'existant.</p>
+
+  <div class="arch" style="margin-top:5mm">
+    <div class="arow">
+      <div class="alabel"><div class="k">Sources</div><div class="v">Internes<br>+ externes</div></div>
+      <div class="abody" style="grid-template-columns:1fr 1fr">
+        <div class="abox"><b>Internes — priorité 1</b>CRM, contrats (PDF), factures, e-mails, campagnes, support, événements produit</div>
+        <div class="abox"><b>Externes — phase 2</b>Malibaara, Malipages, ARMP, bailleurs, presse économique</div>
+      </div>
+    </div>
+    <div class="adown">▼</div>
+    <div class="arow">
+      <div class="alabel"><div class="k">Ingestion</div><div class="v">Collecte</div></div>
+      <div class="abody" style="grid-template-columns:repeat(3,1fr)">
+        <div class="abox"><b>Connecteurs</b>API, Playwright, import CSV/Excel</div>
+        <div class="abox"><b>Documents</b>OCR + extraction LLM, score de confiance</div>
+        <div class="abox"><b>Temps réel</b>CDC Postgres, file d'attente, idempotence</div>
+      </div>
+    </div>
+    <div class="adown">▼</div>
+    <div class="arow">
+      <div class="alabel t"><div class="k">Bronze</div><div class="v">Immuable</div></div>
+      <div class="abody" style="grid-template-columns:1fr 1fr">
+        <div class="abox hi"><b>Documents &amp; snapshots</b>MinIO / S3, Parquet, partition source / année / mois</div>
+        <div class="abox hi"><b>Événements</b>Journal append-only : vues, clics, envois, réponses</div>
+      </div>
+    </div>
+    <div class="adown">▼</div>
+    <div class="arow">
+      <div class="alabel t"><div class="k">Transformation</div><div class="v">Silver</div></div>
+      <div class="abody" style="grid-template-columns:repeat(3,1fr)">
+        <div class="abox"><b>dbt</b>nettoyage, dates ISO, org_id, dédoublonnage, tests</div>
+        <div class="abox"><b>Spark / DuckDB</b>agrégats, jointures, MapReduce incrémental</div>
+        <div class="abox"><b>Qualité</b>unicité, complétude, référentiel organisations</div>
+      </div>
+    </div>
+    <div class="adown">▼</div>
+    <div class="arow">
+      <div class="alabel a"><div class="k">Gold</div><div class="v">Marts</div></div>
+      <div class="abody" style="grid-template-columns:repeat(3,1fr)">
+        <div class="abox"><b>Contract 360</b>contracts, renewals_due, revenue_at_risk</div>
+        <div class="abox"><b>Client 360</b>usage, RFM, churn d'activité, valeur</div>
+        <div class="abox"><b>Marché</b>volumes, secteurs, villes, prix (phase 2)</div>
+      </div>
+    </div>
+    <div class="adown">▼</div>
+    <div class="arow">
+      <div class="alabel d"><div class="k">Serving</div><div class="v">Produit</div></div>
+      <div class="abody" style="grid-template-columns:repeat(3,1fr)">
+        <div class="abox"><b>Base de service</b>PostgreSQL / ClickHouse, index, partitions</div>
+        <div class="abox"><b>Cache &amp; API</b>Redis, FastAPI, pagination</div>
+        <div class="abox"><b>Expérience</b>React, alertes, e-mails n8n</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div class="rule"><b>Idempotence</b><span>Upsert par clé naturelle + staging + swap atomique. Rejouer ne duplique pas, ne vide pas.</span></div>
+    <div class="rule"><b>Partitions</b><span>Par date et par source : on recalcule le jour, pas les douze ans.</span></div>
+    <div class="rule"><b>Marts</b><span>Le calcul lourd sort de la requête. L'API sert un résultat, elle ne le fabrique pas.</span></div>
+  </div>
+
+  <div class="callout" style="margin-top:4mm;font-size:7.6pt;border-left-color:var(--red)">
+    <b>Ce qu'on ne fait pas (encore).</b> Pas de Hadoop, pas de cluster Spark pour 12 000 lignes. Spark ou DuckDB deviennent utiles au-delà de 10⁶ lignes, et le streaming quand une alerte doit partir en minutes, pas en jours.
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Du symptôme à la brique : ce que chaque zone corrige</h3>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm">
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--red)">TRUNCATE</b> → <b style="color:var(--ink)">zone bronze</b><br>On rejoue un snapshot au lieu de réinsérer.</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--red)">Pandas par requête</b> → <b style="color:var(--ink)">marts Gold</b><br>Le calcul sort de la requête et se fait une fois.</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--red)">Dates en texte</b> → <b style="color:var(--ink)">dbt + tests</b><br>Dates ISO typées, échéances calculables.</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--red)">Jointures ILIKE</b> → <b style="color:var(--ink)">référentiel org_id</b><br>Un client, un identifiant, une vérité.</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--red)">Base unique</b> → <b style="color:var(--ink)">réplica + PITR</b><br>Une panne ne détruit plus l'actif principal.</div></div>
+      <div class="card" style="padding:2.4mm 3mm"><div class="tiny"><b style="color:var(--red)">Aucun événement</b> → <b style="color:var(--ink)">journal append-only</b><br>Chaque action laisse une trace mesurable.</div></div>
+    </div>
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">09 / 10</span></footer>
+</section>
+
+<!-- ============================== 10 · ROADMAP ============================== -->
+<section class="page">
+  <header class="ph"><span><b>SegmentAI</b> · analyse &amp; trajectoire</span><span>Novembre 2026</span></header>
+
+  <div class="eyebrow">09 · Trajectoire</div>
+  <h1 class="title">Deux semaines pour les contrats,<br>six pour le socle</h1>
+  <p class="lede">L'ordre est volontaire : d'abord ce que le DG peut montrer, ensuite ce qui rend le produit fiable, enfin ce qui le rend difficile à copier.</p>
+
+  <div class="phases">
+    <div class="phase">
+      <div class="w">Phase 0 · 2 semaines</div>
+      <h4>Contract 360</h4>
+      <ul>
+        <li>Table <b>contracts</b> + événements + documents.</li>
+        <li>Import CSV/Excel, extraction des PDF en cours.</li>
+        <li>Écran contrats, filtres échéance, fiche compte.</li>
+        <li>Alertes J-90 / J-60 / J-30, valeur à risque.</li>
+        <li>Réparation du pipeline : upsert, dates typées, org_id.</li>
+      </ul>
+      <div class="kpi2"><b>KPI :</b> 100 % des contrats annuels visibles, 0 échéance sans alerte.</div>
+    </div>
+    <div class="phase p2">
+      <div class="w">Phase 1 · 4 à 6 semaines</div>
+      <h4>Socle data</h4>
+      <ul>
+        <li>Zone bronze immuable, snapshots Parquet.</li>
+        <li>dbt : silver + marts, tests de qualité.</li>
+        <li>Référentiel organisations et entity resolution.</li>
+        <li>Événements produit instrumentés.</li>
+        <li>Réplica PostgreSQL, sauvegardes testées.</li>
+      </ul>
+      <div class="kpi2"><b>KPI :</b> latence p95, % champs renseignés, rejeu réussi.</div>
+    </div>
+    <div class="phase p3">
+      <div class="w">Phase 2 · 3 à 6 mois</div>
+      <h4>Différenciation</h4>
+      <ul>
+        <li>Label <b>contract_churn</b>, survie, uplift.</li>
+        <li>Alertes temps réel et next-best-action.</li>
+        <li>Sources externes et marts marché.</li>
+        <li>A/B test des campagnes avec témoin.</li>
+        <li>Monitoring, lineage, registre de modèles.</li>
+      </ul>
+      <div class="kpi2"><b>KPI :</b> taux de renouvellement, FCFA sécurisés, AUC temporelle.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:6mm">
+    <h3>Dimensionnement : la bonne stack au bon moment</h3>
+    <table class="tbl">
+      <thead><tr><th style="width:34%">Volume / besoin</th><th style="width:36%">Stack raisonnable</th><th>Quand y aller</th></tr></thead>
+      <tbody>
+        <tr><td>&lt; 10⁶ lignes, batch quotidien</td><td><b>PostgreSQL + dbt + Dagster/Prefect</b> + Parquet</td><td><span class="tag t">maintenant</span></td></tr>
+        <tr><td>10⁶ – 10⁸ lignes, multi-sources</td><td>DuckDB / ClickHouse + Spark batch + lakehouse</td><td>phase 2</td></tr>
+        <tr><td>&gt; 10⁸ lignes ou alerte &lt; 1 min</td><td>Kafka + Flink / Spark Streaming + serving dédié</td><td>si le besoin est prouvé</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:5mm">
+    <h3>Trois rapports, trois rythmes</h3>
+    <div class="cols c3">
+      <div class="card" style="padding:2.8mm 3.2mm;border-top:1mm solid var(--blue)">
+        <div class="tiny"><b style="color:var(--blue);text-transform:uppercase;letter-spacing:.1em;font-size:6.2pt">Chaque lundi</b><br><b style="color:var(--ink)">Échéances à 90 jours</b><br>Contrats concernés, actions faites, actions en retard.</div>
+      </div>
+      <div class="card" style="padding:2.8mm 3.2mm;border-top:1mm solid var(--teal)">
+        <div class="tiny"><b style="color:var(--teal);text-transform:uppercase;letter-spacing:.1em;font-size:6.2pt">Chaque mois</b><br><b style="color:var(--ink)">Valeur à risque</b><br>FCFA non sécurisés, taux de renouvellement, préavis respecté.</div>
+      </div>
+      <div class="card" style="padding:2.8mm 3.2mm;border-top:1mm solid var(--violet)">
+        <div class="tiny"><b style="color:var(--violet);text-transform:uppercase;letter-spacing:.1em;font-size:6.2pt">Chaque trimestre</b><br><b style="color:var(--ink)">Cohortes et effets</b><br>Qui renouvelle, qui part, ce que les relances ont changé.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout t" style="margin-top:5mm">
+    <b>La prochaine étape est un atelier de 90 minutes, pas un sprint technique.</b> Objectif : lister les douze champs du contrat, les cinq règles d'alerte et les trois rapports attendus par le DG. Une fois cela écrit, le Contract 360 se développe en deux semaines — et tout le reste de la trajectoire Big Data devient une conséquence de ce cadre.
+  </div>
+
+  <div class="tiny" style="margin-top:6mm;border-top:.2mm solid var(--line);padding-top:2.4mm">
+    <b>Méthode.</b> Dépôt analysé au commit <b>24323da</b> (branche <b>main</b>), complété par la branche <b>feature/client360-p0</b> et son rapport de validation. Chiffres : 11 806 faits, 679 organisations, AUC 0,785 (validation groupée) et 0,838 (split temporel), Brier 0,163. Tarifs : 64 900 FCFA TTC par offre, 112 100 par appel d'offres. Les valeurs de la maquette contractuelle sont fictives et signalées comme telles.
+  </div>
+
+  <footer class="pf"><span>Support de décision — direction générale</span><span class="n">10 / 10</span></footer>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,35 @@
+name: segmentai
+version: "1.0.0"
+config-version: 2
+
+profile: segmentai
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Surchargé par la CLI avec un chemin absolu.
+  lake: "../../data/lake"
+  tenant: "all"
+
+models:
+  segmentai:
+    staging:
+      +materialized: view
+      +schema: staging
+    silver:
+      +materialized: table
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+
+seeds:
+  segmentai:
+    organisation_aliases:
+      +column_types:
+        name_key: varchar
+        canonical_name: varchar

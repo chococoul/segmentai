@@ -5,18 +5,32 @@ frontend/dist-ssr/
 
 # Backend
 backend/venv/
-backend/__pycache__/
-backend/*.pyc
+backend/.venv/
+__pycache__/
+*.pyc
 
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Data files
 *.csv
 *.db
 *.pkl
 *.joblib
+
+# Lac de données local (Phase 2) : sauvegardes, DuckDB, Parquet
+data/
+
+# Artefacts dbt locaux
+backend/analytics/target/
+backend/analytics/logs/
+backend/analytics/dbt_packages/
+backend/analytics/.user.yml
+
+# Le seed dbt est du code, pas une donnée locale
+!backend/analytics/seeds/organisation_aliases.csv
 
 # Editors
 .vscode/
@@ -28,3 +42,5 @@ backend/*.pyc
 # OS files
 .DS_Store
 Thumbs.db
+# Etat local de l'outil (ne pas versionner)
+.opencode/

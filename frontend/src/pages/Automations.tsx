@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import MainLayout from "../layouts/MainLayout";
 import DataTable from "react-data-table-component";
 import axios from "axios";
+import { apiUrl } from "../lib/api";
+import { useCompactLayout } from "../lib/useCompactLayout";
+import { CHURN_SEUILS } from "../lib/seuils";
 
 interface WorkflowItem {
   id: string;
@@ -11,17 +14,56 @@ interface WorkflowItem {
   updated_at: string;
 }
 
+interface OpportunityItem {
+  organisation: string;
+  action: string;
+  score_reactivation: number;
+}
+
+function opportunityBadge(score: number): string {
+  if (score >= CHURN_SEUILS.critique) return "bg-red-100 text-red-700";
+  if (score >= CHURN_SEUILS.haute) return "bg-orange-100 text-orange-700";
+  if (score >= CHURN_SEUILS.normale) return "bg-blue-100 text-blue-700";
+  return "bg-green-100 text-green-700";
+}
+
 export default function Automations() {
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([]);
-  const [opportunities, setOpportunities] = useState([]);
+  const [opportunities, setOpportunities] = useState<OpportunityItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const compact = useCompactLayout();
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+
+    const [workflowsRes, oppsRes] = await Promise.allSettled([
+      axios.get<WorkflowItem[]>(apiUrl("/api/automation-workflows")),
+      axios.get<OpportunityItem[]>(apiUrl("/api/top-opportunities")),
+    ]);
+
+    if (workflowsRes.status === "fulfilled") {
+      setWorkflows(workflowsRes.value.data);
+    }
+    if (oppsRes.status === "fulfilled") {
+      setOpportunities(oppsRes.value.data);
+    }
+
+    if (workflowsRes.status === "rejected") {
+      setError(
+        "Impossible de joindre n8n : les workflows ne sont pas affichés. Vérifiez que le service est démarré.",
+      );
+    } else if (oppsRes.status === "rejected") {
+      setError("Impossible de charger les opportunités du jour.");
+    }
+
+    setLoading(false);
+  };
 
   useEffect(() => {
-    axios
-      .get("http://127.0.0.1:8000/api/automation-workflows")
-      .then((res) => setWorkflows(res.data));
-    axios
-      .get("http://127.0.0.1:8000/api/top-opportunities")
-      .then((res) => setOpportunities(res.data));
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const columns = [
@@ -91,73 +133,160 @@ export default function Automations() {
     // },
   ];
   const activeWorkflows = workflows.filter((w) => w.statut === "Actif").length;
+
+  // Aucune date inventée : on prend la plus récente réellement renvoyée.
+  const latestUpdate = workflows
+    .map((workflow) => workflow.updated_at?.substring(0, 10))
+    .filter(Boolean)
+    .sort()
+    .at(-1);
   return (
     <MainLayout>
-      <h1 className="text-4xl font-bold mb-2">⚙️ Automatisations</h1>
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-800"
+        >
+          <p className="text-sm">{error}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {loading && !error && (
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          Chargement des automatisations…
+        </div>
+      )}
+
+      <h1 className="mb-2 text-3xl font-bold sm:text-4xl">⚙️ Automatisations</h1>
 
       <p className="text-slate-500 mb-6">
         Gestion des workflows automatisés et intégration n8n.
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Workflows Actifs</p>
+      {/*
+        Ces quatre tuiles ne montrent que ce que l'API renvoie. Les anciennes
+        « Exécutions planifiées : Quotidien » et « Taux de succès : 100 % »
+        étaient écrites en dur : elles n'avaient aucune source.
+      */}
+      <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Workflows</p>
 
-          <p className="text-4xl font-bold mt-2">{workflows.length}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums">
+            {workflows.length}
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Automatisations IA</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Actifs</p>
 
-          <p className="text-4xl font-bold mt-2">{activeWorkflows}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-green-600">
+            {activeWorkflows}
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Exécutions Planifiées</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Inactifs</p>
 
-          <p className="text-4xl font-bold mt-2">Quotidien</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums">
+            {workflows.length - activeWorkflows}
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm">
-          <p className="text-slate-500 text-sm">Taux de Succès</p>
+        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-slate-500">Dernière mise à jour</p>
 
-          <p className="text-4xl font-bold mt-2 text-green-600">100%</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums">
+            {latestUpdate ?? "—"}
+          </p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-sm mb-8">
-        <h2 className="text-xl font-semibold mb-4">🤖 Workflow du Jour</h2>
+      <div className="mb-8 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="mb-4 text-xl font-semibold">🤖 Workflow du jour</h2>
 
-        <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-xl">
-          <p className="font-medium">{workflows[0]?.nom}</p>
+        {workflows[0] ? (
+          <div className="rounded-xl border-l-4 border-blue-500 bg-blue-50 p-4">
+            <p className="font-medium">{workflows[0].nom}</p>
 
-          <p className="text-slate-600 mt-2">
-            Analyse 100 clients chaque matin à 08h00, sélectionne les 10
-            meilleures opportunités de réactivation et génère automatiquement un
-            rapport commercial.
+            <p className="mt-2 text-sm text-slate-600">
+              Statut {workflows[0].statut.toLowerCase()} · dernière mise à jour
+              le {workflows[0].updated_at?.substring(0, 10) ?? "date inconnue"}.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Aucun workflow n'est remonté par n8n pour le moment. Cette page lit
+            l'instance ; elle ne la modifie pas.
           </p>
-        </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-sm">
         <h2 className="text-xl font-semibold mb-6">📋 Workflows</h2>
 
-        <DataTable
-          columns={columns}
-          data={workflows}
-          pagination
-          highlightOnHover
-          striped
-          responsive
-          dense
-        />
+        {compact ? (
+          <ul className="divide-y divide-slate-100">
+            {workflows.length === 0 && (
+              <li className="py-2 text-sm text-slate-500">
+                Aucun workflow enregistré.
+              </li>
+            )}
+
+            {workflows.map((workflow) => (
+              <li key={workflow.id} className="py-3 first:pt-0 last:pb-0">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 break-words font-medium">
+                    {workflow.nom}
+                  </p>
+
+                  <span
+                    className={`shrink-0 rounded px-2 py-0.5 text-xs ${
+                      workflow.statut === "Actif"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {workflow.statut}
+                  </span>
+                </div>
+
+                <p className="mt-1 break-all text-xs text-slate-500">
+                  {workflow.id}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Créé le {workflow.created_at?.substring(0, 10)} · mis à jour le{" "}
+                  {workflow.updated_at?.substring(0, 10)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={workflows}
+            pagination
+            highlightOnHover
+            striped
+            responsive
+            dense
+          />
+        )}
       </div>
 
       <div className="bg-white rounded-2xl p-6 shadow-sm mt-8">
         <h2 className="text-xl font-semibold mb-4">🎯 Opportunités du Jour</h2>
 
         <div className="space-y-3">
-          {opportunities.map((client: any) => (
+          {opportunities.map((client) => (
             <div
               key={client.organisation}
               className="
@@ -177,14 +306,7 @@ export default function Automations() {
 
               <div className="text-right">
                 <span
-                  className="
-              bg-red-100
-              text-red-700
-              px-3
-              py-1
-              rounded-lg
-              font-semibold
-            "
+                  className={`${opportunityBadge(client.score_reactivation)} px-3 py-1 rounded-lg font-semibold`}
                 >
                   {client.score_reactivation}
                 </span>
