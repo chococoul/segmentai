@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: mart_portfolio
+    description: Agrégat par organisation (volumes, récence, rythme, contrat).
+    columns:
+      - name: party_id
+        tests: [not_null, unique]
+      - name: tenant_id
+        tests: [not_null]
+      - name: total_events
+        tests: [not_null]
+
+  - name: mart_contracts
+    description: Échéances contractuelles J-90 / J-60 / J-30.
+    columns:
+      - name: contract_id
+        tests: [not_null, unique]
+      - name: echeance_palier
+        tests:
+          - accepted_values:
+              values: ["expiré", "J-30", "J-60", "J-90", "au-delà de 90 j", "sans date"]
+
+  - name: mart_contract_usage
+    columns:
+      - name: contract_id
+        tests: [not_null, unique]
+
+  - name: mart_events_monthly
+    columns:
+      - name: mois
+        tests: [not_null]
