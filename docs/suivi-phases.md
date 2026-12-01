@@ -4,7 +4,7 @@
 **Étude de cas :** Malibaara / D3K Inc.
 **Auteur :** Sayon COULIBALY
 **Échéance :** soutenance mi-mars 2027
-**Dernière mise à jour :** 27 novembre 2026
+**Dernière mise à jour :** 1er décembre 2026
 
 > Cochez les cases au fur et à mesure (`[ ]` → `[x]`) et notez les dates dans le
 > journal en bas. Une phase est « terminée » quand toutes ses cases sont cochées.
@@ -18,7 +18,7 @@
 | **0 — Reprendre la main** | scoring unifié, seuils, backfill | 30 h | ✅ **Terminé** | 18/11/2026 | 18/11/2026 |
 | **1 — Contract 360** | échéances de contrats (demande DG) | 55 h | ✅ **Terminé** | 26/11/2026 | 26/11/2026 |
 | **2 — Socle de données** | bronze/silver/gold, 18 285 fiches | 70 h | ✅ **Terminé** | 27/11/2026 | 27/11/2026 |
-| **3 — Universalisation** | tenant, moteur YAML, démos | 20 h | ⏳ **En cours (2/3)** | 27/11/2026 | — |
+| **3 — Universalisation** | tenant, moteur YAML, démos | 20 h | ✅ **Terminé** | 27/11/2026 | 01/12/2026 |
 | **Laboratoire Spark** | Amdahl, skew, T(1)/T(P) | 30 h | ⬜ À faire | — | — |
 | **Intelligence artificielle** | identité, renouvellement | 15 h | ⬜ À faire | — | — |
 | **Soutenance** | rapport, slides, démo | 25 h | ⬜ À faire | — | — |
@@ -65,11 +65,11 @@
 
 ---
 
-## Phase 3 — Universalisation · ⏳ En cours (2/3)
+## Phase 3 — Universalisation · ✅ Terminé (01/12/2026)
 
 - [x] Colonne `tenant_id` + filtrage systématique
 - [x] Moteur de scoring configurable (variables, seuils, segments en YAML)
-- [ ] Deux jeux de données synthétiques : e-commerce + cabinet
+- [x] Deux jeux de données synthétiques : e-commerce + cabinet
 
 ---
 
@@ -104,3 +104,4 @@
 | 26/11/2026 | **Phase 1 terminée** : module contrats, 13 contrats importés, écran des échéances, valeurs estimées et taux de consommation |
 | 27/11/2026 | **Phase 2 terminée** : migrations, bronze/silver/gold (dbt, 36 tests au vert), sauvegarde et restauration testées |
 | 27/11/2026 | **Phase 3 démarrée** : `tenant_id`, moteur de scoring YAML, 3 verticales configurées ; jeux de démonstration à générer |
+| 01/12/2026 | **Phase 3 terminée** : jeux synthétiques e-commerce (13 clients) et cabinet (14 clients), génération déterministe, scoring des deux verticales |

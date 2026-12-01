@@ -21,6 +21,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 from pipeline.config import (
@@ -285,6 +286,75 @@ def cmd_restore(args) -> int:
         sys.argv = sauvegarde_argv
 
 
+def _resume_demo() -> None:
+    """Repartition des segments par tenant de demonstration."""
+
+    from pipeline.lake import duckdb_connect
+
+    with duckdb_connect(read_only=True) as conn:
+        lignes = conn.execute(
+            """
+            select tenant_id, segment, count(*) as clients,
+                   round(avg(churn_probability)) as churn_moyen
+            from main_gold.mart_retention
+            where tenant_id in ('ecommerce', 'cabinet')
+            group by tenant_id, segment
+            order by tenant_id, churn_moyen, segment
+            """
+        ).fetchall()
+
+    if not lignes:
+        print("    ---  aucun score de demonstration dans mart_retention")
+        return
+
+    print("\n    repartition des segments :")
+    for tenant_id, segment, clients, churn in lignes:
+        print(f"      {tenant_id:10} {str(segment):16} {clients:3} clients  churn {churn}/100")
+
+
+def cmd_demo(args) -> int:
+    """Genere les jeux synthetiques e-commerce et cabinet, puis les score."""
+
+    _titre("JEUX DE DEMONSTRATION (phase 3)")
+    from pipeline.demo import DEMO_TENANTS, build_all
+
+    reference = date.fromisoformat(args.date) if args.date else date.today()
+    tenants = list(DEMO_TENANTS) if args.tenant == "all" else [args.tenant]
+    print(f"    reference {reference.isoformat()} · graine {args.seed} · {', '.join(tenants)}")
+
+    try:
+        resultats = build_all(
+            reference_date=reference,
+            seed=args.seed,
+            tenants=tenants,
+            reset=not args.keep,
+        )
+    except Exception as exc:
+        _echec(f"{type(exc).__name__}: {exc}")
+        return 1
+
+    for resultat in resultats:
+        _ok(
+            f"{resultat['tenant_id']:10} {resultat['clients']:2} clients · "
+            f"{resultat['events']:3} evenements · {resultat['rows_written']:3} lignes bronze"
+        )
+        print(f"      {resultat['fichier']}")
+
+    if args.no_score:
+        print("\n    --no-score : lancez `python -m pipeline.cli dbt` puis `score`.")
+        return 0
+
+    code = cmd_dbt(argparse.Namespace(full_refresh=False))
+    if code:
+        return code
+    code = cmd_score(argparse.Namespace())
+    if code:
+        return code
+
+    _resume_demo()
+    return 0
+
+
 def cmd_status(_args) -> int:
     """Etat de la chaine, sans rien modifier."""
 
@@ -423,6 +493,7 @@ def build_parser() -> argparse.ArgumentParser:
             "exemples :\n"
             "  python -m pipeline.cli all\n"
             "  python -m pipeline.cli dbt --full-refresh\n"
+            "  python -m pipeline.cli demo --tenant ecommerce\n"
             "  python -m pipeline.cli restore --liste\n"
             "  python -m pipeline.cli restore segmentai_restore_test\n"
         ),
@@ -434,6 +505,33 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sous.add_parser("bronze", help="ingeste les archives JSONL en Parquet")
     p.set_defaults(fonction=cmd_bronze)
+
+    p = sous.add_parser(
+        "demo",
+        help="genere les jeux de demonstration e-commerce et cabinet",
+    )
+    p.add_argument(
+        "--tenant",
+        choices=["all", "ecommerce", "cabinet"],
+        default="all",
+        help="jeu a generer (defaut : les deux)",
+    )
+    p.add_argument(
+        "--date",
+        help="date de reference AAAA-MM-JJ (defaut : aujourd'hui)",
+    )
+    p.add_argument("--seed", type=int, default=42, help="graine du generateur")
+    p.add_argument(
+        "--keep",
+        action="store_true",
+        help="conserver le bronze existant au lieu de le reinitialiser",
+    )
+    p.add_argument(
+        "--no-score",
+        action="store_true",
+        help="generer seulement, sans enchainer dbt et le scoring",
+    )
+    p.set_defaults(fonction=cmd_demo)
 
     p = sous.add_parser("export", help="publie operationnel / martes")
     p.add_argument(
