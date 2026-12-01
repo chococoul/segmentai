@@ -11,12 +11,10 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/react-query": "^5.103.2",
     "axios": "^1.20.0",
     "framer-motion": "^14.2.0",
     "lucide-react": "^1.47.0",
     "react": "^19.2.8",
-    "react-countup": "^6.5.3",
     "react-data-table-component": "^8.11.0",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4",

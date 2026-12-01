@@ -10,6 +10,7 @@ import {
   Bot,
   Settings,
   X,
+  CalendarClock,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -21,6 +22,7 @@ const navigation: {
   end?: boolean;
 }[] = [
   { to: "/", label: "Tableau de bord", icon: LayoutDashboard, end: true },
+  { to: "/contrats", label: "Contrats", icon: CalendarClock },
   { to: "/customers", label: "Clients", icon: Users },
   { to: "/publications", label: "Publications", icon: FileText },
   { to: "/analytic", label: "Analytics", icon: BarChart3 },

@@ -30,6 +30,7 @@ import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
 import { useCompactLayout } from "../lib/useCompactLayout";
+import { churnColor } from "../lib/seuils";
 
 import PortfolioHealth from "../components/portfolio/PortfolioHealth";
 import type { PortfolioHealthData } from "../components/portfolio/PortfolioHealth";
@@ -195,46 +196,95 @@ export default function Dashboard() {
   const [structuralLosses, setStructuralLosses] = useState<StructuralLoss[]>(
     [],
   );
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const compact = useCompactLayout();
 
+  const loadData = async () => {
+    setLoading(true);
+    setLoadError(null);
+
+    const calls = [
+      ["segments", axios.get(apiUrl("/api/client-segments"))],
+      ["risks", axios.get(apiUrl("/api/client-risk"))],
+      ["recommendations", axios.get(apiUrl("/api/recommendations"))],
+      ["metrics", axios.get(apiUrl("/api/business-metrics"))],
+      ["dashboard", axios.get(apiUrl("/api/dashboard"))],
+      ["portfolioHealth", axios.get(apiUrl("/api/portfolio-health"))],
+      ["history", axios.get(apiUrl("/api/interaction-history"))],
+      ["insight", axios.get(apiUrl("/api/executive-insight"))],
+      ["riskSummary", axios.get(apiUrl("/api/risk-summary"))],
+      [
+        "dormantAccounts",
+        axios.get(apiUrl("/api/dormant-key-accounts?limit=10")),
+      ],
+      ["structuralLosses", axios.get(apiUrl("/api/structural-losses"))],
+    ] as const;
+
+    const settled = await Promise.allSettled(calls.map(([, promise]) => promise));
+    const failed: string[] = [];
+
+    settled.forEach((result, index) => {
+      const [key] = calls[index];
+
+      if (result.status === "rejected") {
+        failed.push(key);
+        return;
+      }
+
+      const data = result.value.data;
+
+      switch (key) {
+        case "segments":
+          setSegments(data);
+          break;
+        case "risks":
+          setRisks(data);
+          break;
+        case "recommendations":
+          setRecommendations(data);
+          break;
+        case "metrics":
+          setMetrics(data);
+          break;
+        case "dashboard":
+          setDashboard(data);
+          break;
+        case "portfolioHealth":
+          setPortfolioHealth(data);
+          break;
+        case "history":
+          setHistory(data);
+          break;
+        case "insight":
+          setExecutiveInsight(data.insight);
+          break;
+        case "riskSummary":
+          setRiskSummary(data);
+          break;
+        case "dormantAccounts":
+          setDormantAccounts(data);
+          break;
+        case "structuralLosses":
+          setStructuralLosses(data);
+          break;
+      }
+    });
+
+    if (failed.length > 0) {
+      setLoadError(
+        `Certaines données n'ont pas pu être chargées (${failed.length} source${
+          failed.length > 1 ? "s" : ""
+        } indisponible${failed.length > 1 ? "s" : ""}). Les chiffres affichés peuvent être partiels.`,
+      );
+    }
+
+    setLoading(false);
+  };
+
   useEffect(() => {
-    axios.get(apiUrl("/api/client-segments")).then((res) => setSegments(res.data));
-
-    axios.get(apiUrl("/api/client-risk")).then((res) => setRisks(res.data));
-
-    axios
-      .get(apiUrl("/api/recommendations"))
-      .then((res) => setRecommendations(res.data));
-
-    axios
-      .get(apiUrl("/api/business-metrics"))
-      .then((res) => setMetrics(res.data));
-
-    axios.get(apiUrl("/api/dashboard")).then((res) => setDashboard(res.data));
-
-    axios
-      .get(apiUrl("/api/portfolio-health"))
-      .then((res) => setPortfolioHealth(res.data));
-
-    axios
-      .get(apiUrl("/api/interaction-history"))
-      .then((res) => setHistory(res.data));
-
-    axios
-      .get(apiUrl("/api/executive-insight"))
-      .then((res) => setExecutiveInsight(res.data.insight));
-
-    axios
-      .get(apiUrl("/api/risk-summary"))
-      .then((res) => setRiskSummary(res.data));
-
-    axios
-      .get(apiUrl("/api/dormant-key-accounts?limit=10"))
-      .then((res) => setDormantAccounts(res.data));
-
-    axios
-      .get(apiUrl("/api/structural-losses"))
-      .then((res) => setStructuralLosses(res.data));
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const activite = portfolioHealth?.activite;
@@ -325,17 +375,7 @@ export default function Dashboard() {
       sortable: true,
       center: true,
       cell: (row: RecommendationItem) => (
-        <span
-          className={
-            row.predicted_churn >= 80
-              ? "font-bold text-red-600"
-              : row.predicted_churn >= 60
-                ? "font-bold text-orange-600"
-                : row.predicted_churn >= 30
-                  ? "font-bold text-yellow-600"
-                  : "font-bold text-green-600"
-          }
-        >
+        <span className={`font-bold ${churnColor(row.predicted_churn)}`}>
           {row.predicted_churn}%
         </span>
       ),
@@ -376,6 +416,28 @@ export default function Dashboard() {
 
   return (
     <MainLayout>
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-800"
+        >
+          <p className="text-sm">{loadError}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {loading && !loadError && (
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          Chargement du tableau de bord…
+        </div>
+      )}
+
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
@@ -539,9 +601,9 @@ export default function Dashboard() {
 
         {dashboard && (
           <p className="mt-3 text-xs text-slate-500">
-            Segments de ce flux : {dashboard.premium} Premium ·{" "}
-            {dashboard.actives} Actives · {dashboard.occasionnelles}{" "}
-            Occasionnelles.
+            Volume de publications : {dashboard.premium} Fréquents ·{" "}
+            {dashboard.actives} Réguliers · {dashboard.occasionnelles}{" "}
+            Occasionnels.
           </p>
         )}
       </section>
@@ -724,15 +786,7 @@ export default function Dashboard() {
                     <span>
                       Risque{" "}
                       <b
-                        className={`tabular-nums ${
-                          row.predicted_churn >= 80
-                            ? "text-red-600"
-                            : row.predicted_churn >= 60
-                              ? "text-orange-600"
-                              : row.predicted_churn >= 30
-                                ? "text-yellow-600"
-                                : "text-green-600"
-                        }`}
+                        className={`tabular-nums ${churnColor(row.predicted_churn)}`}
                       >
                         {row.predicted_churn}%
                       </b>

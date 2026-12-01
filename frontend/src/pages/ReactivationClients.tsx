@@ -5,6 +5,7 @@ import DataTable from "react-data-table-component";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
 import { useCompactLayout } from "../lib/useCompactLayout";
+import { CHURN_SEUILS } from "../lib/seuils";
 
 interface ReactivationClient {
   organisation: string;
@@ -65,9 +66,9 @@ function priorityClass(priorite: string): string {
 }
 
 function scoreClass(score: number): string {
-  if (score >= 120) return "bg-red-100 text-red-700";
-  if (score >= 90) return "bg-orange-100 text-orange-700";
-  if (score >= 60) return "bg-blue-100 text-blue-700";
+  if (score >= CHURN_SEUILS.critique) return "bg-red-100 text-red-700";
+  if (score >= CHURN_SEUILS.haute) return "bg-orange-100 text-orange-700";
+  if (score >= CHURN_SEUILS.normale) return "bg-blue-100 text-blue-700";
   return "bg-green-100 text-green-700";
 }
 
@@ -76,13 +77,30 @@ export default function ReactivationClients() {
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const compact = useCompactLayout();
 
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await axios.get<ReactivationClient[]>(
+        apiUrl("/api/client-reactivation-realtime"),
+      );
+      setClients(res.data);
+    } catch {
+      setError(
+        "Impossible de charger la liste de réactivation. Réessayez dans un instant.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    axios
-      .get(apiUrl("/api/client-reactivation-realtime"))
-      .then((res) => setClients(res.data))
-      .finally(() => setLoading(false));
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const counts = useMemo(() => {
@@ -146,7 +164,7 @@ export default function ReactivationClients() {
       ),
     },
     {
-      name: "Score",
+      name: "Churn",
       selector: (row: ReactivationClient) => row.score_reactivation,
       center: true,
       width: "110px",
@@ -156,6 +174,7 @@ export default function ReactivationClients() {
           className={`${scoreClass(row.score_reactivation)} font-bold px-3 py-1 rounded-lg`}
         >
           {row.score_reactivation}
+          <span className="font-normal text-slate-400">/100</span>
         </span>
       ),
     },
@@ -189,6 +208,22 @@ export default function ReactivationClients() {
 
   return (
     <MainLayout>
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-300 bg-red-50 px-5 py-4 text-red-800"
+        >
+          <p className="text-sm">{error}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
       <header className="mb-6">
         <h1 className="text-3xl sm:text-4xl font-bold text-slate-900">
           Réactivation clients

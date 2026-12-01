@@ -7,6 +7,7 @@ import {
 
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
+import Contrats from "./pages/Contrats";
 import Automations from "./pages/Automations";
 import Settings from "./pages/Settings";
 import Analytics from "./pages/Analytics";
@@ -21,6 +22,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/customers" element={<Customers />} />
+        <Route path="/contrats" element={<Contrats />} />
         <Route path="/publications" element={<Publications />} />
         {/* Legacy path, kept so old links keep working. */}
         <Route path="/segments" element={<Navigate to="/publications" replace />} />

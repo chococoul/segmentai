@@ -10,16 +10,17 @@ interface Organisation {
   offres_emploi: number;
   appels_offre: number;
   appels_ouverts: number;
-  /** Total offres + appels. C'est la base du segment commercial. */
+  /** Total offres + appels. C'est la base du segment de volume. */
   publications: number;
-  segment: string;
+  /** Segment de VOLUME (Fréquent/Régulier/Occasionnel), distinct du segment de valeur RFM. */
+  segment_volume: string;
 }
 
 function SegmentBadge({ segment }: { segment: string }) {
   const className =
-    segment === "Premium"
+    segment === "Fréquent"
       ? "bg-yellow-100 text-yellow-700"
-      : segment === "Active"
+      : segment === "Régulier"
         ? "bg-blue-100 text-blue-700"
         : "bg-orange-100 text-orange-700";
 
@@ -194,7 +195,7 @@ export default function Customers() {
                 </td>
 
                 <td className="p-4">
-                  <SegmentBadge segment={org.segment} />
+                  <SegmentBadge segment={org.segment_volume} />
                 </td>
 
                 <td className="p-4">
@@ -228,7 +229,7 @@ export default function Customers() {
                 {org.nom_entreprise}
               </p>
 
-              <SegmentBadge segment={org.segment} />
+              <SegmentBadge segment={org.segment_volume} />
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">

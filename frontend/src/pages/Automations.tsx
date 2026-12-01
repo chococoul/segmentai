@@ -4,6 +4,7 @@ import DataTable from "react-data-table-component";
 import axios from "axios";
 import { apiUrl } from "../lib/api";
 import { useCompactLayout } from "../lib/useCompactLayout";
+import { CHURN_SEUILS } from "../lib/seuils";
 
 interface WorkflowItem {
   id: string;
@@ -19,18 +20,50 @@ interface OpportunityItem {
   score_reactivation: number;
 }
 
+function opportunityBadge(score: number): string {
+  if (score >= CHURN_SEUILS.critique) return "bg-red-100 text-red-700";
+  if (score >= CHURN_SEUILS.haute) return "bg-orange-100 text-orange-700";
+  if (score >= CHURN_SEUILS.normale) return "bg-blue-100 text-blue-700";
+  return "bg-green-100 text-green-700";
+}
+
 export default function Automations() {
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([]);
   const [opportunities, setOpportunities] = useState<OpportunityItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const compact = useCompactLayout();
 
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+
+    const [workflowsRes, oppsRes] = await Promise.allSettled([
+      axios.get<WorkflowItem[]>(apiUrl("/api/automation-workflows")),
+      axios.get<OpportunityItem[]>(apiUrl("/api/top-opportunities")),
+    ]);
+
+    if (workflowsRes.status === "fulfilled") {
+      setWorkflows(workflowsRes.value.data);
+    }
+    if (oppsRes.status === "fulfilled") {
+      setOpportunities(oppsRes.value.data);
+    }
+
+    if (workflowsRes.status === "rejected") {
+      setError(
+        "Impossible de joindre n8n : les workflows ne sont pas affichés. Vérifiez que le service est démarré.",
+      );
+    } else if (oppsRes.status === "rejected") {
+      setError("Impossible de charger les opportunités du jour.");
+    }
+
+    setLoading(false);
+  };
+
   useEffect(() => {
-    axios
-      .get(apiUrl("/api/automation-workflows"))
-      .then((res) => setWorkflows(res.data));
-    axios
-      .get(apiUrl("/api/top-opportunities"))
-      .then((res) => setOpportunities(res.data));
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const columns = [
@@ -109,6 +142,28 @@ export default function Automations() {
     .at(-1);
   return (
     <MainLayout>
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-800"
+        >
+          <p className="text-sm">{error}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {loading && !error && (
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          Chargement des automatisations…
+        </div>
+      )}
+
       <h1 className="mb-2 text-3xl font-bold sm:text-4xl">⚙️ Automatisations</h1>
 
       <p className="text-slate-500 mb-6">
@@ -251,14 +306,7 @@ export default function Automations() {
 
               <div className="text-right">
                 <span
-                  className="
-              bg-red-100
-              text-red-700
-              px-3
-              py-1
-              rounded-lg
-              font-semibold
-            "
+                  className={`${opportunityBadge(client.score_reactivation)} px-3 py-1 rounded-lg font-semibold`}
                 >
                   {client.score_reactivation}
                 </span>

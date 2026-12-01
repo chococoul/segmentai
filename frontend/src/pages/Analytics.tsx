@@ -75,16 +75,36 @@ function RankedList({
 export default function Analytics() {
   const [secteurData, setSecteurData] = useState<Secteur[]>([]);
   const [villeData, setVilleData] = useState<Ville[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const compact = useCompactLayout();
 
-  useEffect(() => {
-    axios.get(apiUrl("/api/secteurs")).then((response) => {
-      setSecteurData(response.data);
-    });
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
 
-    axios.get(apiUrl("/api/villes")).then((response) => {
-      setVilleData(response.data);
-    });
+    const [secteursRes, villesRes] = await Promise.allSettled([
+      axios.get<Secteur[]>(apiUrl("/api/secteurs")),
+      axios.get<Ville[]>(apiUrl("/api/villes")),
+    ]);
+
+    if (secteursRes.status === "fulfilled") {
+      setSecteurData(secteursRes.value.data);
+    }
+    if (villesRes.status === "fulfilled") {
+      setVilleData(villesRes.value.data);
+    }
+
+    if (secteursRes.status === "rejected" || villesRes.status === "rejected") {
+      setError("Impossible de charger les données d'analyse.");
+    }
+
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const secteurs = [...secteurData]
@@ -106,6 +126,28 @@ export default function Analytics() {
         Analyse des secteurs et des zones géographiques.
       </p>
 
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-300 bg-red-50 px-5 py-4 text-red-800"
+        >
+          <p className="text-sm">{error}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {loading && !error && (
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          Chargement des analyses…
+        </div>
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm">
           <h2 className="text-xl font-semibold mb-4">
@@ -125,7 +167,7 @@ export default function Analytics() {
           ) : (
             <div className="h-80">
               <ResponsiveContainer>
-                <BarChart data={secteurData}>
+                <BarChart data={secteurs}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="secteur" tick={{ fontSize: 11 }} />
                   <YAxis />
@@ -155,7 +197,7 @@ export default function Analytics() {
           ) : (
             <div className="h-80">
               <ResponsiveContainer>
-                <BarChart data={villeData}>
+                <BarChart data={villes}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="ville" tick={{ fontSize: 11 }} />
                   <YAxis />

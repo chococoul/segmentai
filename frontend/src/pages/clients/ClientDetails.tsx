@@ -16,6 +16,8 @@ import DataTable from "react-data-table-component";
 import { motion } from "framer-motion";
 import InfoTooltip from "../../components/ui/InfoTooltip";
 import { useCompactLayout } from "../../lib/useCompactLayout";
+import { apiUrl } from "../../lib/api";
+import { churnBarColor, churnColor } from "../../lib/seuils";
 import {
   formatFcfa,
   formatCompactFcfa,
@@ -142,13 +144,13 @@ const AUTEUR_DEFAUT = "Sayon";
 const PRIORITE_STYLE: Record<string, string> = {
   Critique: "bg-red-100 text-red-700",
   Haute: "bg-orange-100 text-orange-700",
-  Normale: "bg-amber-100 text-amber-700",
+  Normale: "bg-blue-100 text-blue-700",
   Faible: "bg-green-100 text-green-700",
 };
 
 const SEGMENT_STYLE: Record<string, string> = {
   VIP: "bg-purple-100 text-purple-700",
-  Actif: "bg-green-100 text-green-700",
+  Fidèle: "bg-green-100 text-green-700",
   "À risque": "bg-orange-100 text-orange-700",
   "À reconquérir": "bg-red-100 text-red-700",
 };
@@ -175,12 +177,6 @@ function formatDateTimeFr(value?: string | null): string {
   if (Number.isNaN(date.getTime())) return value;
 
   return date.toLocaleString("fr-FR");
-}
-
-function churnColor(score: number): string {
-  if (score >= 70) return "text-red-600";
-  if (score >= 25) return "text-orange-600";
-  return "text-green-600";
 }
 
 function resultStyle(result: string): string {
@@ -216,7 +212,7 @@ export default function ClientDetails() {
   const [actionSaving, setActionSaving] = useState(false);
   const [actionError, setActionError] = useState("");
 
-  const API = "http://127.0.0.1:8000/api";
+  const API = apiUrl("/api");
 
   // Source unique de vérité : le même moteur que la liste et le dashboard.
   const loadClient = async () => {
@@ -523,7 +519,9 @@ export default function ClientDetails() {
             {!scoring.est_ferme && (
               <span
                 className={`${PRIORITE_STYLE[scoring.priority] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
+                title="Urgence commerciale, dérivée du risque de churn et de la valeur du compte"
               >
+                <span className="font-normal opacity-70">Priorité · </span>
                 {scoring.priority}
               </span>
             )}
@@ -531,7 +529,9 @@ export default function ClientDetails() {
             {!scoring.est_ferme && (
               <span
                 className={`${SEGMENT_STYLE[scoring.segment] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
+                title="Segment RFM : valeur historique du compte (Récence, Fréquence, Montant)"
               >
+                <span className="font-normal opacity-70">Segment RFM · </span>
                 {scoring.segment}
               </span>
             )}
@@ -645,15 +645,18 @@ export default function ClientDetails() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-slate-50 rounded-xl p-4">
-                <p className="text-sm text-slate-500">Segment</p>
+                <p className="text-sm text-slate-500">Segment RFM</p>
                 <p className="text-2xl font-bold mt-1">
                   {scoring.segment}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Valeur historique (récence, fréquence, montant)
                 </p>
               </div>
 
               <div className="bg-slate-50 rounded-xl p-4">
                 <p className="text-sm text-slate-500">
-                  Indice de churn
+                  Risque de churn
                 </p>
                 <p
                   className={`text-2xl font-bold mt-1 ${churnColor(scoring.predicted_churn)}`}
@@ -666,13 +669,7 @@ export default function ClientDetails() {
 
                 <div className="w-full bg-slate-200 rounded-full h-2 mt-2">
                   <div
-                    className={`h-2 rounded-full ${
-                      scoring.predicted_churn >= 70
-                        ? "bg-red-500"
-                        : scoring.predicted_churn >= 25
-                          ? "bg-orange-500"
-                          : "bg-green-500"
-                    }`}
+                    className={`h-2 rounded-full ${churnBarColor(scoring.predicted_churn)}`}
                     style={{
                       width: `${Math.min(100, Math.max(0, scoring.predicted_churn))}%`,
                     }}
@@ -680,7 +677,7 @@ export default function ClientDetails() {
                 </div>
 
                 <p className="text-xs text-slate-400 mt-1">
-                  Indice heuristique, pas une probabilité
+                  Indice de récence (silence actuel), pas une probabilité
                 </p>
               </div>
 
@@ -691,6 +688,9 @@ export default function ClientDetails() {
                 </p>
                 <p className="text-sm text-slate-500 mt-1">
                   {scoring.action}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Urgence commerciale, pas un segment
                 </p>
               </div>
             </div>
