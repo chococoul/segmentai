@@ -4,6 +4,10 @@ Scripts de travail **en lecture seule**, conservés pour trace. Aucun module de
 `backend/app/` ne les importe et ils ne participent à aucune logique métier :
 l'API, le scoring (`client_score.py`) et les vues SQL fonctionnent sans eux.
 
+Seule exception : le **laboratoire Big Data** (`lab/bigdata/`), qui écrit ses
+propres artefacts (Parquet, JSON de résultats) et une table de travail
+PostgreSQL. Il est décrit en fin de document.
+
 ## Origine
 
 Sondes écrites le 03/11/2026 pendant l'exploration d'un modèle de churn
@@ -34,6 +38,33 @@ depuis `backend/`.
 | `probe_vues.py` | Définitions SQL des vues `client_*` et dernière date par source. |
 | `probe_tenders_actifs.py` | Table `tenders` : colonnes, volume, activité des 6 derniers mois. |
 | `probe_dedup.py` | Impact de chaque règle de dédoublonnage sur le journal, titres vides, structure des silences. |
+
+## Laboratoire Big Data (`lab/bigdata/`)
+
+Trois expériences mesurées sur les 18 285 fiches réelles, avec un rapport
+détaillé dans `docs/laboratoire-bigdata.md`.
+
+| Script | Question | Sortie |
+|---|---|---|
+| `dataset.py` | Exporte le corpus commun en Parquet (base, amplifié uniforme, amplifié + clé chaude) | `data/lab/*.parquet` (ignoré par git) |
+| `amdahl.py` | Quelle accélération réelle, et quelle part reste séquentielle ? | `results/amdahl.json` |
+| `skew.py` | Que coûte une clé qui concentre 66 % des lignes, et le salting le répare-t-il ? | `results/skew.json` |
+| `tp_engines.py` | T(1)/T(P) sur la même requête : PostgreSQL vs DuckDB vs Spark | `results/tp_engines.json` |
+
+Utilisation, depuis `backend/` :
+
+```powershell
+.venv\Scripts\python.exe -m lab.bigdata.amdahl
+.venv\Scripts\python.exe -m lab.bigdata.skew
+.venv\Scripts\python.exe -m lab.bigdata.tp_engines
+```
+
+L'expérience 3 crée une table de travail `public.lab_bigdata_events` dans la
+base applicative (rechargée si le volume change) :
+
+```sql
+drop table if exists public.lab_bigdata_events;
+```
 
 ## Portée
 

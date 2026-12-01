@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "experience": "amdahl",
+    "timestamp": "2026-12-01T08:54:26",
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu_logical": 8,
+    "cpu_physical": 4,
+    "files": [
+      {
+        "path": "C:\\Users\\Awa\\Documents\\CIAR\\Segmentation clients\\segmentai\\data\\backfill\\jobs.jsonl",
+        "bytes": 255631304,
+        "records": 15354
+      },
+      {
+        "path": "C:\\Users\\Awa\\Documents\\CIAR\\Segmentation clients\\segmentai\\data\\backfill\\tenders.jsonl",
+        "bytes": 60675451,
+        "records": 2931
+      }
+    ],
+    "repeat": 3
+  },
+  "io_seconds": 0.17523469997104257,
+  "sequential": {
+    "runs": [
+      1.6722216999623924,
+      1.837946099927649,
+      1.8027625000104308
+    ],
+    "cpu_runs": [
+      1.65625,
+      1.84375,
+      1.75
+    ],
+    "spawn_runs": [
+      0.010060300002805889,
+      0.010447900043800473,
+      0.009958400041796267
+    ],
+    "best": 1.6722216999623924,
+    "best_total": 1.6822819999651983
+  },
+  "parallel": [
+    {
+      "workers": 2,
+      "parts": 32,
+      "map_runs": [
+        0.9419254999374971,
+        1.2650598998880014,
+        1.0910607000114396
+      ],
+      "spawn_runs": [
+        0.04046589997597039,
+        0.01975570002105087,
+        0.05367659998591989
+      ],
+      "total_runs": [
+        0.9823913999134675,
+        1.2848155999090523,
+        1.1447372999973595
+      ],
+      "best_map": 0.9419254999374971,
+      "best_total": 0.9823913999134675,
+      "best_spawn": 0.01975570002105087,
+      "speedup": 1.7753226768713186,
+      "efficiency": 0.8876613384356593,
+      "karp_flatt": 0.1265557670477313
+    },
+    {
+      "workers": 4,
+      "parts": 32,
+      "map_runs": [
+        0.5810462998924777,
+        0.5902592999627814,
+        0.6287985999369994
+      ],
+      "spawn_runs": [
+        0.0578331999713555,
+        0.06344980001449585,
+        0.04439880000427365
+      ],
+      "total_runs": [
+        0.6388794998638332,
+        0.6537090999772772,
+        0.673197399941273
+      ],
+      "best_map": 0.5810462998924777,
+      "best_total": 0.6388794998638332,
+      "best_spawn": 0.04439880000427365,
+      "speedup": 2.8779491415259613,
+      "efficiency": 0.7194872853814903,
+      "karp_flatt": 0.12995954217118877
+    },
+    {
+      "workers": 8,
+      "parts": 32,
+      "map_runs": [
+        0.5471828998997808,
+        0.6587115000002086,
+        0.6194551000371575
+      ],
+      "spawn_runs": [
+        0.09965669992379844,
+        0.13034929998684675,
+        0.14247039996553212
+      ],
+      "total_runs": [
+        0.6468395998235792,
+        0.7890607999870554,
+        0.7619255000026897
+      ],
+      "best_map": 0.5471828998997808,
+      "best_total": 0.6468395998235792,
+      "best_spawn": 0.09965669992379844,
+      "speedup": 3.056056211311918,
+      "efficiency": 0.38200702641398976,
+      "karp_flatt": 0.23110755668826632
+    }
+  ],
+  "amdahl": {
+    "f_fit": 0.206,
+    "rmse": 0.27489132103254615,
+    "max_speedup": 4.8543689320388355
+  },
+  "digest": {
+    "records": 18285,
+    "active": 401,
+    "durations": 17125,
+    "employers": 687,
+    "locations": 1428,
+    "hashes": 17454,
+    "words": 13113269,
+    "anomalies": 158,
+    "with_budget": 199,
+    "budget_fcfa": 26567931228.0,
+    "duration_sum": 235397,
+    "duration_max": 365,
+    "duration_outliers": 163,
+    "categories": {
+      "1": 25,
+      "32": 3,
+      "Administration": 6555,
+      "Agriculture": 365,
+      "Agriculture-Élevage": 1,
+      "Animation": 44,
+      "Assainissement": 12,
+      "Assurance": 66,
+      "BTP": 509,
+      "BTP-Construction": 5,
+      "Banque": 126,
+      "Banque - Assurance": 1,
+      "Banque-Assurance": 7,
+      "Commerce": 462,
+      "Commerce-Vente": 6,
+      "Communication": 491,
+      "Communication-Marketing": 10,
+      "Comptabilité": 632,
+      "Comptabilité - Finance - Economie": 1,
+      "Comptabilité-Finance": 13,
+      "Construction": 270,
+      "Economie": 117,
+      "Elevage": 50,
+      "Environnement": 188,
+      "Finance": 661,
+      "Finances": 1,
+      "H&#244;tellerie": 2,
+      "Health": 1,
+      "Hotel": 1,
+      "Hotellerie": 10,
+      "Hydraulique": 93,
+      "Hôtellerie": 54,
+      "Immobilier": 18,
+      "Industrie": 289,
+      "Informartique": 1,
+      "Information": 1,
+      "Informatique": 654,
+      "Informatique-Télécomunnication": 2,
+      "Juridique": 98,
+      "Logistique": 632,
+      "Marketing": 424,
+      "Mines": 1900,
+      "Mines-Industrie-Production": 11,
+      "Production": 23,
+      "Ressources Humaines": 391,
+      "Restauration": 87,
+      "Santé": 983,
+      "Sciences Sociales": 531,
+      "Sciences Sociales - Sociologie": 1,
+      "Secteur Informel": 80,
+      "Sociologie": 144,
+      "Tourisme": 14,
+      "Transit": 31,
+      "Transport": 320,
+      "Télécommunication": 124,
+      "Télécomunnication": 20,
+      "Vente": 228,
+      "Véterinaire": 3,
+      "Vétérinaire": 22,
+      "inconnu": 4,
+      "marketing": 1,
+      "mines": 1,
+      "Éducation": 329,
+      "Élevage": 7,
+      "éducation": 129
+    }
+  }
+}

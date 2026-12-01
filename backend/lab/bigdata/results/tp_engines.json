@@ -1,0 +1,199 @@
+{
+  "meta": {
+    "experience": "tp_engines",
+    "timestamp": "2026-12-01T10:03:02",
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "corpus": "C:\\Users\\Awa\\Documents\\CIAR\\Segmentation clients\\segmentai\\data\\lab\\events_malibaara_x100.parquet",
+    "rows": 1828500,
+    "copies": 100,
+    "repeat": 10,
+    "profiles": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "query": "select organisation,\n       count(*) as evenements,\n       sum(unit_value) as valeur,\n       sum(unit_value * unit_value) as carres,\n       avg(unit_value) as moyenne,\n       stddev_samp(unit_value) as ecart_type\nfrom <source>\ngroup by organisation\norder by evenements desc\nlimit 50"
+  },
+  "engines": {
+    "postgres": {
+      "engine": "postgres",
+      "t1": 0.2645,
+      "profiles": [
+        {
+          "workers": 1,
+          "median": 0.2645,
+          "min": 0.2506,
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "karp_flatt": null,
+          "extra": {
+            "workers_planned": 0,
+            "workers_launched": 0
+          }
+        },
+        {
+          "workers": 2,
+          "median": 0.1855,
+          "min": 0.1795,
+          "speedup": 1.426,
+          "efficiency": 0.713,
+          "karp_flatt": 0.4027,
+          "extra": {
+            "workers_planned": 1,
+            "workers_launched": 1
+          }
+        },
+        {
+          "workers": 4,
+          "median": 0.1521,
+          "min": 0.1456,
+          "speedup": 1.739,
+          "efficiency": 0.435,
+          "karp_flatt": 0.4336,
+          "extra": {
+            "workers_planned": 3,
+            "workers_launched": 3
+          }
+        },
+        {
+          "workers": 8,
+          "median": 0.1769,
+          "min": 0.1623,
+          "speedup": 1.495,
+          "efficiency": 0.187,
+          "karp_flatt": 0.6217,
+          "extra": {
+            "workers_planned": 7,
+            "workers_launched": 7
+          }
+        }
+      ],
+      "amdahl": {
+        "f": 0.5198,
+        "max_speedup": 1.92
+      }
+    },
+    "duckdb": {
+      "engine": "duckdb",
+      "t1": 0.0419,
+      "profiles": [
+        {
+          "workers": 1,
+          "median": 0.0419,
+          "min": 0.0289,
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "karp_flatt": null,
+          "extra": {
+            "threads": 1
+          }
+        },
+        {
+          "workers": 2,
+          "median": 0.0238,
+          "min": 0.02,
+          "speedup": 1.758,
+          "efficiency": 0.879,
+          "karp_flatt": 0.1377,
+          "extra": {
+            "threads": 2
+          }
+        },
+        {
+          "workers": 4,
+          "median": 0.0161,
+          "min": 0.0135,
+          "speedup": 2.598,
+          "efficiency": 0.65,
+          "karp_flatt": 0.1798,
+          "extra": {
+            "threads": 4
+          }
+        },
+        {
+          "workers": 8,
+          "median": 0.0313,
+          "min": 0.0182,
+          "speedup": 1.34,
+          "efficiency": 0.168,
+          "karp_flatt": 0.7099,
+          "extra": {
+            "threads": 8
+          }
+        }
+      ],
+      "amdahl": {
+        "f": 0.4304,
+        "max_speedup": 2.32
+      }
+    },
+    "spark": {
+      "engine": "spark",
+      "t1": 1.5851,
+      "profiles": [
+        {
+          "workers": 1,
+          "median": 1.5851,
+          "min": 1.3999,
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "karp_flatt": null,
+          "extra": {
+            "threads": 1,
+            "shuffle_partitions": 8,
+            "max_partition_bytes": 131072,
+            "partitions_lues": 28
+          }
+        },
+        {
+          "workers": 2,
+          "median": 0.6599,
+          "min": 0.5821,
+          "speedup": 2.402,
+          "efficiency": 1.201,
+          "karp_flatt": -0.1674,
+          "extra": {
+            "threads": 2,
+            "shuffle_partitions": 8,
+            "max_partition_bytes": 131072,
+            "partitions_lues": 28
+          }
+        },
+        {
+          "workers": 4,
+          "median": 0.4816,
+          "min": 0.428,
+          "speedup": 3.291,
+          "efficiency": 0.823,
+          "karp_flatt": 0.0718,
+          "extra": {
+            "threads": 4,
+            "shuffle_partitions": 8,
+            "max_partition_bytes": 131072,
+            "partitions_lues": 28
+          }
+        },
+        {
+          "workers": 8,
+          "median": 0.4708,
+          "min": 0.3554,
+          "speedup": 3.367,
+          "efficiency": 0.421,
+          "karp_flatt": 0.1966,
+          "extra": {
+            "threads": 8,
+            "shuffle_partitions": 8,
+            "max_partition_bytes": 131072,
+            "partitions_lues": 28
+          }
+        }
+      ],
+      "amdahl": {
+        "f": 0.0945,
+        "max_speedup": 10.59
+      }
+    }
+  }
+}

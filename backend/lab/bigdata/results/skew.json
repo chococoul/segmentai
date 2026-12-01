@@ -1,0 +1,162 @@
+{
+  "meta": {
+    "experience": "skew",
+    "timestamp": "2026-12-01T09:30:33",
+    "python": "3.13.2",
+    "spark": "4.3.0",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "threads": 4,
+    "partitions": 32,
+    "copies": 100,
+    "hot": 300,
+    "volume": 3605700,
+    "null_rows": 2369600,
+    "null_share": 0.6572,
+    "repeat": 3,
+    "files": {
+      "base": "C:\\Users\\Awa\\Documents\\CIAR\\Segmentation clients\\segmentai\\data\\lab\\events_malibaara.parquet",
+      "amplifie": "C:\\Users\\Awa\\Documents\\CIAR\\Segmentation clients\\segmentai\\data\\lab\\events_malibaara_x100_hot300.parquet"
+    }
+  },
+  "distribution": {
+    "fiches": 18285,
+    "organisations": 672,
+    "max": 5924,
+    "median": 2.0,
+    "p90": 28.0,
+    "p99": 342.0599999999995,
+    "top": [
+      [
+        "(sans organisation)",
+        5924
+      ],
+      [
+        "Save the Children",
+        943
+      ],
+      [
+        "SAER EMPLOI",
+        792
+      ],
+      [
+        "UMO Mali",
+        526
+      ],
+      [
+        "International Rescue Committee",
+        384
+      ],
+      [
+        "Lithium du Mali SA",
+        375
+      ],
+      [
+        "Conseil Norvégien pour les Réfugiés (NRC)",
+        352
+      ],
+      [
+        "Fekola SA",
+        338
+      ],
+      [
+        "Comité international de la Croix-Rouge (CICR)",
+        275
+      ],
+      [
+        "Humanité et Inclusion",
+        270
+      ]
+    ]
+  },
+  "naive": {
+    "timing": {
+      "runs": [
+        0.8162596001056954,
+        0.7662368000019342,
+        0.5714595000026748
+      ],
+      "min": 0.5714595000026748,
+      "median": 0.7662368000019342
+    },
+    "occupancy": {
+      "partitions": 32,
+      "max": 2379400,
+      "median": 32000.0,
+      "min": 2400,
+      "ratio": 74.36
+    }
+  },
+  "salted": [
+    {
+      "salts": 8,
+      "timing": {
+        "runs": [
+          3.016412700060755,
+          2.9107927000150084,
+          2.5263625999214128
+        ],
+        "min": 2.5263625999214128,
+        "median": 2.9107927000150084
+      },
+      "occupancy": {
+        "partitions": 32,
+        "max": 631426,
+        "median": 40055.0,
+        "min": 24844,
+        "ratio": 15.76
+      },
+      "speedup": 0.22619852748787964
+    },
+    {
+      "salts": 32,
+      "timing": {
+        "runs": [
+          2.095428500091657,
+          2.1165666999295354,
+          1.804112800047733
+        ],
+        "min": 1.804112800047733,
+        "median": 2.095428500091657
+      },
+      "occupancy": {
+        "partitions": 32,
+        "max": 265520,
+        "median": 107962.5,
+        "min": 28428,
+        "ratio": 2.46
+      },
+      "speedup": 0.3167537528626565
+    },
+    {
+      "salts": 64,
+      "timing": {
+        "runs": [
+          1.4275917999912053,
+          1.462558800005354,
+          1.4118187999119982
+        ],
+        "min": 1.4118187999119982,
+        "median": 1.4275917999912053
+      },
+      "occupancy": {
+        "partitions": 32,
+        "max": 225465,
+        "median": 117454.0,
+        "min": 33723,
+        "ratio": 1.92
+      },
+      "speedup": 0.40476830315497647
+    }
+  ],
+  "join": {
+    "naive": {
+      "runs": [
+        2.9633909000549465,
+        3.1482061999849975,
+        2.9738961999537423
+      ],
+      "min": 2.9633909000549465,
+      "median": 2.9738961999537423
+    }
+  }
+}
