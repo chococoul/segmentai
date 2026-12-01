@@ -25,6 +25,8 @@ from app.services.segmentation import (
     segment_counts,
     with_segment,
 )
+from app.services.weekly_activity import weekly_activity
+from app.services.contrats import lister_contrats, echeances_a_relancer, clients_sans_contrat
 from app.config import DATABASE_URL, N8N_API_KEY, N8N_BASE_URL, WRITE_API_KEY
 from client_score import (
     get_client_scores,
@@ -36,7 +38,9 @@ from client_score import (
     get_risk_summary,
     get_structural_losses,
     get_verification_queue,
-    get_client_360
+    get_client_360,
+    get_reactivation_list,
+    get_dormant_clients,
 )
 from client_score import build_client_scores
 from predict_churn import predict_clients
@@ -86,21 +90,14 @@ def app_config():
 
 @router.get("/client-reactivation")
 def client_reactivation():
+    """Liste de réactivation à priorité unique (moteur Python unique).
 
-    query = """
-    SELECT *
-    FROM client_reactivation_priority
-    ORDER BY score_reactivation DESC
+    Utilise `build_client_scores()` et `_score_frame()` : la même définition
+    de priorité que la fiche client et le tableau de bord. Remplace les
+ anciennes vues SQL `client_reactivation_priority` et `client_reactivation_realtime`.
     """
 
-    df = pd.read_sql(
-        text(query),
-        engine
-    )
-
-    return df.to_dict(
-        orient="records"
-    )
+    return get_reactivation_list()
     
 @router.get(
     "/client-reactivation/{organisation}"
@@ -108,20 +105,9 @@ def client_reactivation():
 def client_details(
     organisation: str
 ):
+    """Fiche de relance calculée sur le moteur Python (priorité unique)."""
 
-    query = """
-    SELECT *
-    FROM client_reactivation
-    WHERE organisation ILIKE :organisation
-    """
-
-    df = pd.read_sql(
-        text(query),
-        engine,
-        params={
-            "organisation": f"%{organisation}%"
-        }
-    )
+    df = build_client_scores("realtime")
 
     if df.empty:
         return {
@@ -129,46 +115,53 @@ def client_details(
             "insight": "Aucune donnée disponible."
         }
 
+    cle = organisation.strip().lower()
+    match = df[
+        df["organisation"].astype(str).str.strip().str.lower() == cle
+    ]
 
-    def generate_insight(client):
+    if match.empty:
+        return {
+            "organisation": organisation,
+            "insight": "Aucune donnée disponible."
+        }
 
-        insight = (
+    client = match.iloc[0]
+
+    total_jobs = int(client["total_jobs"]) if pd.notna(client["total_jobs"]) else 0
+    total_tenders = int(client["total_tenders"]) if pd.notna(client["total_tenders"]) else 0
+    total_interactions = int(client["total_interactions"]) if pd.notna(client["total_interactions"]) else 0
+
+    priorite = client["priority"]
+    action = client["action"]
+    jours = int(client["jours_depuis_pub"])
+    derniere = str(client["derniere_activite"])
+
+    insight = (
         f"{client['organisation']} représente une opportunité de "
-        f"réactivation {client['priorite'].lower()}. "
-
-        f"L'organisation totalise "
-        f"{client['total_interactions']} interactions historiques "
-        f"sur Malibaara "
-        f"({client['total_jobs']} Jobs et "
-        f"{client['total_tenders']} AO). "
-
-        f"La dernière activité remonte au "
-        f"{client['derniere_activite']}, "
-        f"soit {client['jours_inactivite']} jours d'inactivité. "
-
+        f"réactivation {priorite.lower()}. "
+        f"L'organisation totalise {total_interactions} interactions historiques "
+        f"sur Malibaara ({total_jobs} Jobs et {total_tenders} AO). "
+        f"La dernière activité remonte au {derniere}, "
+        f"soit {jours} jours d'inactivité. "
         f"Compte tenu de son historique important "
         f"et de sa période d'absence prolongée, "
         f"une action de reconquête est recommandée. "
-
-        f"Action suggérée : {client['action']}."
+        f"Action suggérée : {action}."
     )
 
-        return insight
-
-    result = df.iloc[0].to_dict()
-
-    score = (
-        result["total_jobs"]
-        + result["total_tenders"]
-        + result["total_interactions"]
-    )
-
-    result["score"] = score
-    result["insight"] = generate_insight(
-        result
-    )
-
-    return result
+    return {
+        "organisation": client["organisation"],
+        "total_jobs": total_jobs,
+        "total_tenders": total_tenders,
+        "total_interactions": total_interactions,
+        "derniere_activite": derniere,
+        "jours_inactivite": jours,
+        "priorite": priorite,
+        "action": action,
+        "score": total_jobs + total_tenders + total_interactions,
+        "insight": insight,
+    }
 
 @router.get("/client-history/{organisation}")
 def client_history(organisation: str):
@@ -250,8 +243,6 @@ def client_history(organisation: str):
     df["annee"] = df["annee"].astype(int)
     df["jobs"] = df["jobs"].astype(int)
     df["tenders"] = df["tenders"].astype(int)
-
-    print(df)
 
     return df.to_dict(
         orient="records"
@@ -341,31 +332,9 @@ def client_recent_activity(organisation: str):
 
 @router.get("/dormant-clients")
 def dormant_clients():
+    """Grands comptes dormants, selon la définition unique du moteur Python."""
 
-    query = """
-    SELECT *
-    FROM dormant_clients_priority
-    ORDER BY score_reactivation DESC
-    LIMIT 100
-    """
-
-    df = pd.read_sql(
-        text(query),
-        engine
-    )
-
-    df["action"] = df["priorite"].map(
-        {
-            "Critique": "Appel immédiat",
-            "Haute": "Relance commerciale",
-            "Normale": "Campagne email",
-            "Faible": "Surveillance",
-        }
-    )
-
-    return df.to_dict(
-        orient="records"
-    )
+    return get_dormant_clients()
 
 
 @router.get("/executive-overview")
@@ -611,6 +580,9 @@ def executive_insight():
 
     return {
         "insight": " ".join(phrases),
+        # Même synthèse sans la première phrase, qui décrit le portefeuille :
+        # l'e-mail hebdomadaire affiche déjà ces chiffres dans un bloc dédié.
+        "insight_sans_portefeuille": " ".join(phrases[1:]),
         "chiffres": {
             "organisations": total,
             "actifs": actifs,
@@ -633,13 +605,21 @@ def automation_workflows():
             detail="N8N_API_KEY is not configured on the server.",
         )
 
-    response = requests.get(
-        f"{N8N_BASE_URL}/api/v1/workflows",
-        headers={
-            "X-N8N-API-KEY": N8N_API_KEY
-        },
-        timeout=10,
-    )
+    try:
+        response = requests.get(
+            f"{N8N_BASE_URL}/api/v1/workflows",
+            headers={
+                "X-N8N-API-KEY": N8N_API_KEY
+            },
+            timeout=10,
+        )
+        response.raise_for_status()
+    except requests.exceptions.RequestException as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="n8n est indisponible pour le moment. "
+                   "Vérifiez que le service est démarré, puis réessayez.",
+        ) from exc
 
     workflows = []
 
@@ -877,13 +857,18 @@ def add_client_note(
 def weekly_report():
     """Contenu de l'e-mail hebdomadaire, lu tel quel par n8n.
 
+    Trois blocs : l'activité de la semaine (fenêtre glissante de 7 jours),
+    l'état du portefeuille, puis les risques et opportunités. Les cumuls
+    historiques ont été retirés : « Jobs : 10 261 » ne disait rien de la
+    semaine écoulée et laissait croire à un volume courant.
+
     Les opportunités venaient de `client_reactivation_priority`, une table
     d'archive qui plaçait MINUSMA — fermée depuis 2023 — en tête des relances.
-    La liste temps réel applique la règle de fermeture : un compte muet depuis
-    plus de douze mois n'est plus proposé comme piste.
+    La liste temps réel applique la règle de fermeture.
     """
 
     sante = portfolio_health()
+    activite = weekly_activity()
 
     overview = executive_overview()
     # La table d'interactions compte 678 lignes, le scoring 680 : on retient le
@@ -891,6 +876,12 @@ def weekly_report():
     overview["organisations"] = sante["organisations"]
 
     return {
+        "periode": activite["periode"],
+        "semaine": {key: value for key, value in activite.items() if key != "periode"},
+        "portefeuille": {
+            "organisations": sante["organisations"],
+            **sante["activite"],
+        },
         "overview": overview,
         "churn": churn_summary(),
         "opportunities": client_reactivation_realtime()[:5],
@@ -911,17 +902,11 @@ def churn_predictions():
     return (
         df[
             [
-                "nom_entreprise",
+                "organisation",
                 "rfm_score",
                 "predicted_churn"
             ]
         ]
-        .rename(
-            columns={
-                "nom_entreprise":
-                "organisation"
-            }
-        )
         .sort_values(
             "predicted_churn",
             ascending=False
@@ -974,59 +959,15 @@ def structural_losses(source: str = "realtime"):
 
 @router.get("/client-reactivation-realtime")
 def client_reactivation_realtime():
-    """Liste de réactivation calculée sur l'activité temps réel.
+    """Liste de réactivation à priorité unique (moteur Python).
 
-    Même score et mêmes seuils que `client_reactivation_priority`, mais la
-    récence inclut les snapshots courants : évite les faux positifs dus au
-    décalage des archives.
+    Auparavant calculée sur la vue SQL `client_reactivation_realtime` avec ses
+    propres seuils de priorité (80/60/40). Désormais la priorité et l'action
+    viennent du même moteur que la fiche client et le tableau de bord : une
+    seule grille pour toute l'application.
     """
 
-    query = """
-    SELECT
-        organisation,
-        total_jobs,
-        total_tenders,
-        total_interactions,
-        premiere_activite,
-        derniere_activite,
-        jours_inactivite,
-        score_reactivation,
-        CASE
-            WHEN score_reactivation >= 80 THEN 'Critique'
-            WHEN score_reactivation >= 60 THEN 'Haute'
-            WHEN score_reactivation >= 40 THEN 'Normale'
-            ELSE 'Faible'
-        END AS priorite,
-        CASE
-            WHEN score_reactivation >= 80 THEN 'Appel immédiat'
-            WHEN score_reactivation >= 60 THEN 'Relance commerciale'
-            WHEN score_reactivation >= 40 THEN 'Campagne email'
-            ELSE 'Surveillance'
-        END AS action
-    FROM client_reactivation_realtime c
-    WHERE c.jours_inactivite > 90
-      -- Au-delà de 12 mois sans publication, le compte est fermé (règle
-      -- client) : le proposer en relance serait une fausse opportunité.
-      AND c.jours_inactivite <= 365
-      AND NOT EXISTS (
-          SELECT 1
-          FROM organisation_verification v
-          WHERE lower(trim(v.organisation)) = lower(trim(c.organisation))
-            AND v.review = 'confirme'
-            AND v.result = 'ferme'
-      )
-    ORDER BY score_reactivation DESC
-    LIMIT 300
-    """
-
-    df = pd.read_sql(
-        text(query),
-        engine
-    )
-
-    return df.to_dict(
-        orient="records"
-    )
+    return get_reactivation_list()
 
 
 @router.get("/client-segments")
@@ -1056,6 +997,33 @@ def tenders_dashboard():
         "villes": df["city"].nunique(),
         "categories": df["category"].nunique()
     }
+
+
+@router.get("/contrats")
+def contrats():
+    """Liste des contrats de publication (module Contract 360).
+
+    Les montants réels étant confidentiels, `valeur_estimee` est reconstituée
+    depuis le volume publié sur 3 ans × prix unitaire (`source_valeur` =
+    `estimee`). À afficher avec un badge « Estimé ».
+    """
+    return lister_contrats()
+
+
+@router.get("/contrats/echeances")
+def contrats_echeances(seuil: int = 90):
+    """Contrats à notifier aux commerciaux : échéance ≤ `seuil` jours ou expirés.
+
+    C'est la source de données du workflow n8n d'email quotidien.
+    """
+    return echeances_a_relancer(seuil)
+
+
+@router.get("/contrats/sans-contrat")
+def contrats_sans_contrat():
+    """Clients actifs sans contrat (prospects à qualifier)."""
+    return clients_sans_contrat()
+
 
 @router.get("/dashboard")
 def dashboard():
@@ -1087,9 +1055,9 @@ def dashboard():
         "publications": publications,
         "offres_emploi": counts["offres_emploi"],
         "appels_offres": counts["appels_offre"],
-        "premium": segments["Premium"],
-        "actives": segments["Active"],
-        "occasionnelles": segments["Occasionnelle"],
+        "premium": segments["Fréquent"],
+        "actives": segments["Régulier"],
+        "occasionnelles": segments["Occasionnel"],
         "taux_appels_offres": taux_appels_offres
     }
 
@@ -1449,6 +1417,7 @@ def sql_publications():
                 """
                 SELECT *
                 FROM publications
+                WHERE is_active
                 LIMIT 50
                 """
             )
@@ -1472,6 +1441,7 @@ def top_employers():
                     nom_entreprise,
                     COUNT(*) as publications
                 FROM publications
+                WHERE is_active
                 GROUP BY nom_entreprise
                 ORDER BY publications DESC
                 LIMIT 10
@@ -1489,7 +1459,7 @@ def stats():
 
         total_publications = conn.execute(
             text(
-                "SELECT COUNT(*) FROM publications"
+                "SELECT COUNT(*) FROM publications WHERE is_active"
             )
         ).scalar()
 
@@ -1498,6 +1468,7 @@ def stats():
                 """
                 SELECT COUNT(DISTINCT nom_entreprise)
                 FROM publications
+                WHERE is_active
                 """
             )
         ).scalar()
