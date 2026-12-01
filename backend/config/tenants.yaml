@@ -1,0 +1,24 @@
+# Référentiel des tenants (Phase 3).
+# Un tenant = un jeu de données + une configuration de verticale. Le moteur
+# de scoring ne connaît aucun secteur : il lit ce fichier, puis le YAML de la
+# verticale indiquée.
+default_tenant: malibaara
+
+tenants:
+  - id: malibaara
+    label: Malibaara / D3K
+    vertical: malibaara
+    config: verticals/malibaara.yaml
+    actif: true
+
+  - id: ecommerce
+    label: Démonstration e-commerce
+    vertical: ecommerce
+    config: verticals/ecommerce.yaml
+    actif: true
+
+  - id: cabinet
+    label: Démonstration cabinet
+    vertical: cabinet
+    config: verticals/cabinet.yaml
+    actif: true
