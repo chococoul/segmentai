@@ -73,11 +73,11 @@
 
 ---
 
-## Laboratoire Big Data · ⬜ À faire
+## Laboratoire Big Data · ✅ Terminé (01/12/2026)
 
-- [ ] Expérience 1 — **Amdahl** : lecture séquentielle vs parallèle des 18 285 fiches
-- [ ] Expérience 2 — **Skew** : US Embassy (~265 pubs) vs médiane, effet clé chaude
-- [ ] Expérience 3 — **T(1)/T(P)** : Postgres vs DuckDB vs Spark local, accélération mesurée
+- [x] Expérience 1 — **Amdahl** : lecture séquentielle vs parallèle des 18 285 fiches — f = 0,206, plafond 4,9×, plateau dès 4 cœurs
+- [x] Expérience 2 — **Skew** : la clé nulle (32,4 %, 2 962× la médiane) et non l'ambassade — salting mesuré, résultat négatif assumé
+- [x] Expérience 3 — **T(1)/T(P)** : DuckDB 42 ms, PostgreSQL 265 ms, Spark 1 585 ms à P=1 — rapport `docs/laboratoire-bigdata.md`
 
 ---
 
