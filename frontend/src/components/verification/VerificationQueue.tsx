@@ -110,7 +110,7 @@ function formatShortDay(value: string | null): string {
 }
 
 /**
- * File des comptes que la règle « 12 mois de silence » déclare fermés.
+ * File des comptes que « 12 mois de silence » rend candidats à une vérification.
  *
  * La file ne conclut rien : elle propose un travail de vérification. Chaque
  * enregistrement passe par `organisation_verification`, donc un compte revient
@@ -249,8 +249,9 @@ export default function VerificationQueue({
 
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
             Comptes sans publication depuis 12 mois et sans activité trouvée
-            ailleurs. Ce sont des <b>déductions</b>, pas des fermetures : chaque
-            vérification les fait sortir de la file ou confirme la fermeture.
+            ailleurs. Ce sont des <b>candidats à vérifier</b>, pas des
+            fermetures : chaque vérification les fait sortir de la file ou
+            confirme la fermeture.
           </p>
         </div>
 

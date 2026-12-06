@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
+import Avatar from "../components/ui/Avatar";
+import Badge from "../components/ui/Badge";
+import { formatCompactFcfa } from "../components/risk/formatters";
+import { churnColor } from "../lib/seuils";
 
 interface Organisation {
   nom_entreprise: string;
@@ -16,37 +20,129 @@ interface Organisation {
   segment_volume: string;
 }
 
-function SegmentBadge({ segment }: { segment: string }) {
-  const className =
-    segment === "Fréquent"
-      ? "bg-yellow-100 text-yellow-700"
-      : segment === "Régulier"
-        ? "bg-blue-100 text-blue-700"
-        : "bg-orange-100 text-orange-700";
+/**
+ * Vue « valeur » du même compte, issue du moteur de scoring (`/api/client-scores`).
+ * On la joint à la vue « volume » (`/api/organisations`) pour que la liste des
+ * comptes n'affiche pas moins d'informations que la fiche client.
+ */
+interface ClientScoreLite {
+  organisation: string;
+  total_interactions: number;
+  jours_depuis_pub: number;
+  rfm_score: number;
+  predicted_churn: number;
+  segment: string;
+  priority: string;
+  action: string;
+  ca_estime_split: number;
+  est_dormant: boolean;
+  est_perdu: boolean;
+  est_ferme: boolean;
+}
 
+interface OrganisationRow extends Organisation {
+  score?: ClientScoreLite;
+}
+
+const cleOrganisation = (nom: string) => nom.trim().toLowerCase();
+
+/** Suffixes juridiques ignorés pour rapprocher deux orthographes d'un compte. */
+const SUFFIXES_JURIDIQUES = new Set([
+  "sa",
+  "sarl",
+  "sas",
+  "suarl",
+  "ltd",
+  "limited",
+  "cie",
+  "et",
+]);
+
+function motsCles(nom: string): string[] {
+  return nom
+    .toLowerCase()
+    .replace(/[^a-z0-9à-ÿ\s]/g, " ")
+    .split(/\s+/)
+    .filter((mot) => mot.length > 2 && !SUFFIXES_JURIDIQUES.has(mot));
+}
+
+/** Les segments de volume reprennent les tons statut de DashLite. */
+const SEGMENT_TONE: Record<string, "success" | "info" | "neutral"> = {
+  Fréquent: "success",
+  Régulier: "info",
+  Occasionnel: "neutral",
+};
+
+const PRIORITE_TONE: Record<string, "danger" | "warning" | "info" | "neutral"> = {
+  Critique: "danger",
+  Haute: "warning",
+  Normale: "info",
+  Faible: "neutral",
+};
+
+function SegmentBadge({ segment }: { segment: string }) {
   return (
-    <span className={`px-3 py-1 rounded-full text-sm ${className}`}>
+    <Badge tone={SEGMENT_TONE[segment] ?? "neutral"} dot>
       {segment}
-    </span>
+    </Badge>
   );
 }
 
 export default function Customers() {
   const [organisations, setOrganisations] = useState<Organisation[]>([]);
+  const [scores, setScores] = useState<ClientScoreLite[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    axios
-      .get<Organisation[]>(apiUrl("/api/organisations"))
-      .then((response) => {
-        setOrganisations(response.data);
-        setError(null);
+    Promise.allSettled([
+      axios.get<Organisation[]>(apiUrl("/api/organisations")),
+      axios.get<ClientScoreLite[]>(apiUrl("/api/client-scores")),
+    ])
+      .then(([orgRes, scoreRes]) => {
+        if (orgRes.status === "fulfilled") {
+          setOrganisations(orgRes.value.data);
+          setError(null);
+        } else {
+          setError("Impossible de charger les organisations.");
+        }
+
+        if (scoreRes.status === "fulfilled") {
+          setScores(scoreRes.value.data);
+        }
       })
-      .catch(() => setError("Impossible de charger les organisations."))
       .finally(() => setLoading(false));
   }, []);
+
+  const lignes = useMemo<OrganisationRow[]>(() => {
+    const index = new Map<string, ClientScoreLite>();
+    for (const score of scores) {
+      index.set(cleOrganisation(score.organisation), score);
+    }
+
+    return organisations.map((org) => {
+      const direct = index.get(cleOrganisation(org.nom_entreprise));
+      if (direct) {
+        return { ...org, score: direct };
+      }
+
+      // Repli tolérant : « Fekola SA » et « Mine Fekola » désignent le même
+      // compte. On ne retient le rapprochement que s'il est unique.
+      const wanted = motsCles(org.nom_entreprise);
+      const candidats = wanted.length
+        ? scores.filter((score) => {
+            const have = motsCles(score.organisation);
+            return wanted.some((mot) => have.includes(mot));
+          })
+        : [];
+
+      return {
+        ...org,
+        score: candidats.length === 1 ? candidats[0] : undefined,
+      };
+    });
+  }, [organisations, scores]);
 
   const counts = useMemo(() => {
     const offres = organisations.reduce(
@@ -57,16 +153,21 @@ export default function Customers() {
       (total, org) => total + org.appels_offre,
       0,
     );
+    const caEstime = lignes.reduce(
+      (total, row) => total + (row.score?.ca_estime_split ?? 0),
+      0,
+    );
     return {
       offres,
       appels,
+      caEstime,
       sansOffre: organisations.filter((org) => org.offres_emploi === 0).length,
     };
-  }, [organisations]);
+  }, [organisations, lignes]);
 
   const searchTerm = search.trim().toLowerCase();
 
-  const filteredOrganisations = organisations.filter((org) =>
+  const filteredOrganisations = lignes.filter((org) =>
     org.nom_entreprise.toLowerCase().includes(searchTerm),
   );
 
@@ -79,7 +180,7 @@ export default function Customers() {
         d'offres confondus.
       </p>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         <div className="bg-white rounded-xl p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Organisations
@@ -101,6 +202,16 @@ export default function Customers() {
             Appels d'offres
           </p>
           <p className="text-3xl font-bold mt-2 tabular-nums">{counts.appels}</p>
+        </div>
+
+        <div className="bg-white rounded-xl p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            CA estimé
+          </p>
+          <p className="text-3xl font-bold mt-2 tabular-nums">
+            {formatCompactFcfa(counts.caEstime)}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">scoring temps réel</p>
         </div>
 
         <div className="bg-white rounded-xl p-4 shadow-sm">
@@ -149,6 +260,9 @@ export default function Customers() {
               <th className="p-4 text-right">Appels d'offres</th>
               <th className="p-4 text-right">Total</th>
               <th className="p-4 text-left">Segment</th>
+              <th className="p-4 text-right">RFM</th>
+              <th className="p-4 text-right">CA estimé</th>
+              <th className="p-4 text-left">Priorité</th>
               <th className="p-4 text-left"></th>
             </tr>
           </thead>
@@ -156,7 +270,7 @@ export default function Customers() {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={6} className="p-6 text-slate-500">
+                <td colSpan={9} className="p-6 text-slate-500">
                   Chargement…
                 </td>
               </tr>
@@ -164,7 +278,7 @@ export default function Customers() {
 
             {!loading && filteredOrganisations.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-6 text-slate-500">
+                <td colSpan={9} className="p-6 text-slate-500">
                   Aucune organisation ne correspond à cette recherche.
                 </td>
               </tr>
@@ -172,7 +286,12 @@ export default function Customers() {
 
             {filteredOrganisations.map((org) => (
               <tr key={org.nom_entreprise} className="border-t">
-                <td className="p-4 font-medium">{org.nom_entreprise}</td>
+                <td className="p-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={org.nom_entreprise} size="md" />
+                    <span className="font-medium">{org.nom_entreprise}</span>
+                  </div>
+                </td>
 
                 <td className="p-4 text-right tabular-nums">
                   {org.offres_emploi}
@@ -182,10 +301,10 @@ export default function Customers() {
                   <span className="inline-flex items-center gap-2">
                     {org.appels_offre}
                     {org.appels_ouverts > 0 && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
+                      <Badge tone="success">
                         {org.appels_ouverts} ouvert
                         {org.appels_ouverts > 1 ? "s" : ""}
-                      </span>
+                      </Badge>
                     )}
                   </span>
                 </td>
@@ -198,10 +317,43 @@ export default function Customers() {
                   <SegmentBadge segment={org.segment_volume} />
                 </td>
 
+                <td className="p-4 text-right tabular-nums">
+                  {org.score ? (
+                    <>
+                      <span>{org.score.rfm_score}/15</span>
+                      <span
+                        className={`block text-xs font-semibold ${churnColor(org.score.predicted_churn)}`}
+                      >
+                        {org.score.predicted_churn}% churn
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </td>
+
+                <td className="p-4 text-right tabular-nums">
+                  {org.score ? (
+                    formatCompactFcfa(org.score.ca_estime_split)
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </td>
+
+                <td className="p-4">
+                  {org.score ? (
+                    <Badge tone={PRIORITE_TONE[org.score.priority] ?? "neutral"} dot>
+                      {org.score.priority}
+                    </Badge>
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </td>
+
                 <td className="p-4">
                   <Link
                     to={`/clients/${encodeURIComponent(org.nom_entreprise)}`}
-                    className="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1 rounded-lg transition whitespace-nowrap"
+                    className="bg-accent hover:bg-accent-dark text-white px-3 py-1 rounded-lg transition whitespace-nowrap"
                   >
                     Voir
                   </Link>
@@ -225,9 +377,12 @@ export default function Customers() {
         {filteredOrganisations.map((org) => (
           <li key={org.nom_entreprise} className="p-4">
             <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 font-medium text-slate-900">
-                {org.nom_entreprise}
-              </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={org.nom_entreprise} size="sm" />
+                <p className="min-w-0 font-medium text-slate-900">
+                  {org.nom_entreprise}
+                </p>
+              </div>
 
               <SegmentBadge segment={org.segment_volume} />
             </div>
@@ -240,10 +395,10 @@ export default function Customers() {
               <span>
                 <b className="tabular-nums">{org.appels_offre}</b> appels
                 {org.appels_ouverts > 0 && (
-                  <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
+                  <Badge tone="success">
                     {org.appels_ouverts} ouvert
                     {org.appels_ouverts > 1 ? "s" : ""}
-                  </span>
+                  </Badge>
                 )}
               </span>
 
@@ -252,9 +407,29 @@ export default function Customers() {
               </span>
             </div>
 
+            {org.score && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                <span>
+                  RFM <b>{org.score.rfm_score}/15</b>
+                </span>
+                <span>
+                  CA <b>{formatCompactFcfa(org.score.ca_estime_split)}</b>
+                </span>
+                <span className={churnColor(org.score.predicted_churn)}>
+                  Churn {org.score.predicted_churn}%
+                </span>
+                <Badge
+                  tone={PRIORITE_TONE[org.score.priority] ?? "neutral"}
+                  dot
+                >
+                  {org.score.priority}
+                </Badge>
+              </div>
+            )}
+
             <Link
               to={`/clients/${encodeURIComponent(org.nom_entreprise)}`}
-              className="mt-3 inline-block rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white transition hover:bg-slate-700"
+              className="mt-3 inline-block rounded-lg bg-accent px-3 py-1.5 text-sm text-white transition hover:bg-accent-dark"
             >
               Voir la fiche
             </Link>

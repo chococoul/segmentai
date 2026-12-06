@@ -1,0 +1,4740 @@
+﻿.notion-clients {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f7f7f5;
+  --surface-3: #f1f1ef;
+  --border: #e8e8e6;
+  --border-2: #dcdcda;
+  --text: #1d1e20;
+  --text-2: #6b6f76;
+  --text-3: #9a9ea6;
+  --accent: #5b5bd6;
+  --accent-soft: #ededfc;
+  --accent-text: #4a4ac4;
+  --ok: #177a4b;
+  --ok-bg: #e9f6ef;
+  --ok-dot: #22a06b;
+  --warn: #9a5b00;
+  --warn-bg: #fdf3e2;
+  --warn-dot: #e8a33d;
+  --ko: #b42318;
+  --ko-bg: #fdeceb;
+  --ko-dot: #e5484d;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(16, 17, 20, 0.04),
+    0 4px 14px rgba(16, 17, 20, 0.03);
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.notion-clients *,
+.notion-clients *::before,
+.notion-clients *::after {
+  box-sizing: border-box;
+}
+
+.notion-clients button {
+  font-family: inherit;
+}
+
+.notion-clients a {
+  color: inherit;
+}
+
+/* ============ SHELL ============ */
+
+.notion-clients .icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.notion-clients .icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.notion-clients .icon-btn:hover {
+  background: var(--surface-3);
+  border-color: var(--border);
+}
+.notion-clients .user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px;
+}
+
+.notion-clients .avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex: 0 0 24px;
+  background: #e2e5ea;
+  color: #4b5563;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notion-clients .user-meta {
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.notion-clients .user-name {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.notion-clients .user-mail {
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.notion-clients .topbar {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(251, 251, 250, 0.9);
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.notion-clients .crumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.notion-clients .crumb b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.notion-clients .crumb svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.6;
+}
+
+.notion-clients .topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notion-clients .kbd-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--text-3);
+  cursor: pointer;
+  width: 200px;
+}
+
+.notion-clients .kbd-search svg {
+  width: 13px;
+  height: 13px;
+}
+
+.notion-clients .kbd {
+  margin-left: auto;
+  font-size: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: var(--text-3);
+  background: var(--surface-2);
+}
+
+.notion-clients .avatar.top {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+/* Le contenu dÃ©marre exactement au bord du corps de page, comme la page
+   DisponibilitÃ© : ni marge latÃ©rale, ni marge haute (le header fixe est dÃ©jÃ 
+   compensÃ© par .nk-content). */
+.notion-clients .page {
+  padding: 0 0 60px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.notion-clients .page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  /* MÃªme respiration que `.nk-block-head-sm` (padding-bottom: 1rem). */
+  margin-bottom: 16px;
+}
+
+/* Titre de page : mÃªme rendu que `page-title` de la page DisponibilitÃ©
+   (DM Sans 700, 1.5rem puis 1.75rem au-delÃ  de 992px, gris ardoise). */
+.notion-clients h1 {
+  font-family: "DM Sans", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  color: #364a63;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 992px) {
+  .notion-clients h1 {
+    font-size: 1.75rem;
+  }
+}
+
+.notion-clients .sub {
+  color: #8094ae;
+  font-size: 14px;
+  margin-top: 0;
+}
+
+/* --- En-tÃªte de la page Packages --- */
+/* MÃªme cadran que la page DisponibilitÃ© : titre Ã  gauche, outil Ã  droite,
+   alignÃ©s sur la ligne de l'en-tÃªte (nk-block-between). */
+.d3k-pkg-head {
+  align-items: center;
+}
+
+.d3k-pkg-head .nk-block-head-content:last-child {
+  margin-left: auto;
+}
+
+/* Champ de recherche standard, alignÃ© Ã  droite sur la ligne du titre. */
+.d3k-pkg-search {
+  width: 320px;
+  max-width: 100%;
+  font-size: 14px;
+}
+
+.notion-clients .head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.notion-clients .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 1px 1px rgba(16, 17, 20, 0.03);
+}
+
+.notion-clients .btn svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+}
+
+.notion-clients .btn:hover {
+  background: var(--surface-2);
+  border-color: var(--border-2);
+}
+
+.notion-clients .btn.primary {
+  background: rgb(157, 114, 255);
+  border-color: rgb(157, 114, 255);
+  color: #fff;
+}
+
+.notion-clients .btn.primary svg {
+  color: #fff;
+}
+
+.notion-clients .btn.primary:hover {
+  background: rgb(157, 114, 255);
+  border-color: rgb(157, 114, 255);
+}
+
+/* ============ SPLIT VIEW ============ */
+.notion-clients .split {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* --- Liste --- */
+.notion-clients .list-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  position: sticky;
+  top: 66px;
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+}
+
+.notion-clients .list-top {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notion-clients .view-switch {
+  display: flex;
+  width: 100%;
+}
+
+.notion-clients .view-switch .btn {
+  flex: 1;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  box-shadow: none;
+}
+
+.notion-clients .view-switch .btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.notion-clients .view-switch .btn:last-child {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: -1px;
+}
+
+.notion-clients .view-switch .count {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 16px;
+  text-align: center;
+}
+
+.notion-clients .view-switch .btn.primary .count {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.notion-clients .search {
+  position: relative;
+}
+
+.notion-clients .search input {
+  height: 30px;
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 0 10px 0 30px;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.notion-clients .search input::placeholder {
+  color: var(--text-3);
+}
+
+.notion-clients .search input:focus {
+  border-color: #c9c9f0;
+  box-shadow: 0 0 0 3px rgba(91, 91, 214, 0.1);
+}
+
+.notion-clients .search svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.notion-clients .list-scroll {
+  overflow-y: auto;
+  flex: 1;
+  padding-bottom: 6px;
+}
+
+.notion-clients .list-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.notion-clients .list-group-head .line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.notion-clients .list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  margin: 0 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-2);
+  border: 1px solid transparent;
+}
+
+.notion-clients .list-item:hover {
+  background: var(--surface-2);
+}
+
+.notion-clients .list-item.active {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.notion-clients .list-item.active .li-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.notion-clients .li-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notion-clients .li-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-left: auto;
+  flex: 0 0 6px;
+}
+
+.notion-clients .li-dot.ok {
+  background: var(--ok-dot);
+}
+.notion-clients .li-dot.warn {
+  background: var(--warn-dot);
+}
+.notion-clients .li-dot.ko {
+  background: var(--ko-dot);
+}
+
+.notion-clients .li-count {
+  font-size: 10.5px;
+  color: var(--text-3);
+  flex: 0 0 auto;
+}
+
+/* --- Ordre manuel + Ã©pinglage --- */
+.notion-clients .li-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  margin-left: 2px;
+}
+
+.notion-clients .li-action {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-3);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+
+.notion-clients .li-action .icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.notion-clients .list-item:hover .li-action,
+.notion-clients .list-item:focus-within .li-action,
+.notion-clients .li-action.is-pinned {
+  opacity: 1;
+}
+
+.notion-clients .li-action:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.notion-clients .li-action:disabled {
+  opacity: 0;
+  cursor: default;
+}
+
+.notion-clients .list-item:hover .li-action:disabled,
+.notion-clients .list-item:focus-within .li-action:disabled {
+  opacity: 0.3;
+}
+
+.notion-clients .li-pin.is-pinned {
+  color: #ffa353;
+}
+
+.notion-clients .li-drag {
+  cursor: grab;
+}
+
+.notion-clients .li-drag:active {
+  cursor: grabbing;
+}
+
+.notion-clients .list-item.is-dragging {
+  opacity: 0.4;
+}
+
+.notion-clients .list-item.is-drop-target {
+  border-color: #c9c9f0;
+  background: var(--accent-soft);
+}
+
+.notion-clients .list-item.is-pinned .li-name {
+  font-weight: 550;
+}
+
+@media (hover: none) {
+  .notion-clients .li-action {
+    opacity: 1;
+  }
+}
+
+/* --- DÃ©tail --- */
+.notion-clients .detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  min-height: 480px;
+  overflow: hidden;
+}
+
+.notion-clients .detail-head {
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notion-clients .detail-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.notion-clients .detail-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.notion-clients .detail-title h2 {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.notion-clients .section-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  background: var(--surface-3);
+  color: var(--text-2);
+  border-radius: 5px;
+  padding: 1px 7px;
+}
+
+.notion-clients .detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.notion-clients .detail-meta b {
+  color: var(--text-2);
+  font-weight: 550;
+}
+
+.notion-clients .archived-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 24px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.notion-clients .archived-banner .icon {
+  margin-top: 1px;
+  color: var(--text-3);
+}
+
+.notion-clients .archived-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notion-clients .archived-banner b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.notion-clients .props {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+.notion-clients .prop-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px 10px;
+}
+
+.notion-clients .prop-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.notion-clients .prop-head svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+
+.notion-clients .prop-head span {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.notion-clients .prop-head .status {
+  margin-left: auto;
+}
+
+.notion-clients .prop-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #f0f0ee;
+  font-size: 12.5px;
+  min-height: 30px;
+}
+
+.notion-clients .prop-row:last-child {
+  border-bottom: 0;
+}
+
+.notion-clients .prop-row .k {
+  color: var(--text-3);
+  flex: 0 0 auto;
+}
+
+.notion-clients .prop-row .v {
+  font-weight: 550;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.notion-clients .exp-big {
+  font-variant-numeric: tabular-nums;
+}
+
+.notion-clients .renew {
+  margin: 0 24px 22px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.notion-clients .renew-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.notion-clients .renew-head b {
+  font-weight: 600;
+}
+
+.notion-clients .renew-bar {
+  height: 6px;
+  border-radius: 6px;
+  background: #e9e9e6;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.notion-clients .renew-bar svg {
+  display: block;
+  width: 100%;
+  height: 6px;
+}
+
+.notion-clients .renew-bar .renew-fill.ok {
+  fill: var(--ok-dot);
+}
+.notion-clients .renew-bar .renew-fill.warn {
+  fill: var(--warn-dot);
+}
+.notion-clients .renew-bar .renew-fill.ko {
+  fill: var(--ko-dot);
+}
+
+.notion-clients .renew-note {
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 7px;
+}
+
+
+/* --- Renewal card --- */
+.notion-clients .renew-card {
+  margin: 0 24px 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.notion-clients .renew-info {
+  padding: 14px 16px;
+}
+
+.notion-clients .renew-info .renew {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* DashLite-style action */
+.notion-clients .renew-action {
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.notion-clients .sp-plan-link {
+  padding: 14px 16px;
+}
+
+.notion-clients .sp-plan-link .link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notion-clients .sp-plan-link .link span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.notion-clients .sp-plan-link .link i {
+  font-size: 16px;
+  color: var(--text-3);
+}
+
+.notion-clients .sp-plan-link .link:hover {
+  color: var(--primary);
+}
+
+.notion-clients .sp-plan-link .link:hover i {
+  color: var(--primary);
+}
+
+.notion-clients .detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.notion-clients .detail-foot .hint {
+  font-size: 11.5px;
+  color: var(--text-3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notion-clients .detail-foot .hint svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* --- composants --- */
+.notion-clients .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 550;
+  padding: 1px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  line-height: 17px;
+}
+
+.notion-clients .status .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.notion-clients .status.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+.notion-clients .status.ok .dot {
+  background: var(--ok-dot);
+}
+.notion-clients .status.warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.notion-clients .status.warn .dot {
+  background: var(--warn-dot);
+}
+.notion-clients .status.ko {
+  color: var(--ko);
+  background: var(--ko-bg);
+}
+.notion-clients .status.ko .dot {
+  background: var(--ko-dot);
+}
+
+.notion-clients .cred {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 5px;
+  padding: 1px 2px 1px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.notion-clients .cred .val {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+  line-height: 16px;
+}
+
+.notion-clients .cred.masked .val {
+  letter-spacing: 1.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .cred .eye {
+  width: 18px;
+  height: 16px;
+  border: 0;
+  background: transparent;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.notion-clients .cred .eye svg {
+  width: 11px;
+  height: 11px;
+}
+
+.notion-clients .cred .eye:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+/* ============ Ã‰TATS ============ */
+.notion-clients .state {
+  display: none;
+}
+
+.notion-clients .state.show {
+  display: block;
+}
+
+.notion-clients .state-empty,
+.notion-clients .state-error {
+  padding: 56px 20px;
+  text-align: center;
+}
+
+.notion-clients .state-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+.notion-clients .state-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.notion-clients .state-error .state-icon {
+  background: var(--ko-bg);
+  border-color: #f3cfcc;
+  color: var(--ko);
+}
+
+.notion-clients .state h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.notion-clients .state p {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-top: 4px;
+}
+
+.notion-clients .state .btn {
+  margin-top: 14px;
+}
+
+.notion-clients .sk {
+  height: 11px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f1f1ef 25%, #f8f8f6 37%, #f1f1ef 63%);
+  background-size: 400% 100%;
+  animation: notion-shimmer 1.4s ease infinite;
+}
+
+@keyframes notion-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.notion-clients .sk-item {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+  align-items: center;
+}
+
+.notion-clients .sk-70 {
+  width: 70%;
+}
+.notion-clients .sk-55 {
+  width: 55%;
+}
+.notion-clients .sk-80 {
+  width: 80%;
+}
+.notion-clients .sk-62 {
+  width: 62%;
+}
+.notion-clients .sk-74 {
+  width: 74%;
+}
+.notion-clients .sk-48 {
+  width: 48%;
+}
+
+.notion-clients .is-hidden {
+  display: none;
+}
+
+.notion-clients .demo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 26px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .demo button {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notion-clients .demo button:hover {
+  color: var(--text);
+}
+/* ==========================
+   SantÃ© du portefeuille
+   ========================== */
+
+.notion-clients .cs-health {
+  display: grid;
+  grid-template-columns: 220px 1fr 280px;
+  gap: 0;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.notion-clients .cs-health > div {
+  padding: 18px 20px;
+}
+
+.notion-clients .cs-health > div:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+
+.notion-clients .cs-h-label,
+.notion-clients .cs-next-label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.notion-clients .cs-h-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.notion-clients .cs-h-value span:first-child {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.notion-clients .cs-h-value span:last-child {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.notion-clients .cs-h-sub {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.notion-clients .cs-h-sub b {
+  color: var(--text);
+}
+
+.notion-clients .cs-h-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .cs-h-scope .is-current {
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* bloc central */
+
+.notion-clients .cs-meter {
+  display: flex;
+  flex-direction: column;
+}
+
+.notion-clients .cs-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-3);
+  margin-bottom: 12px;
+}
+
+.notion-clients .cs-meter-head b {
+  color: var(--text);
+}
+
+.notion-clients .progress {
+  background: #f0f1f3;
+  overflow: hidden;
+}
+
+.notion-clients .progress-bar {
+  transition: width 0.3s ease;
+}
+
+.notion-clients .bg-success {
+  background: var(--ok-dot);
+}
+
+.notion-clients .bg-warning {
+  background: var(--warn-dot);
+}
+
+.notion-clients .bg-danger {
+  background: var(--ko-dot);
+}
+
+.notion-clients .cs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.notion-clients .cs-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.notion-clients .cs-legend-item b {
+  color: var(--text);
+}
+
+.notion-clients .dot-sm {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.notion-clients .bg-success.dot-sm {
+  background: var(--ok-dot);
+}
+
+.notion-clients .bg-warning.dot-sm {
+  background: var(--warn-dot);
+}
+
+.notion-clients .bg-danger.dot-sm {
+  background: var(--ko-dot);
+}
+
+/* Ã©chÃ©ance */
+
+.notion-clients .cs-health-next {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.notion-clients .cs-next-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.notion-clients .cs-next-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.notion-clients .cs-next-link:hover {
+  text-decoration: underline;
+}
+
+.notion-clients .cs-next-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.notion-clients .cs-next-meta {
+  margin-top: 6px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+/* ============ RESPONSIVE ============ */
+@media (max-width: 1100px) {
+  .notion-clients .cs-health {
+    grid-template-columns: 1fr;
+  }
+
+  .notion-clients .cs-health > div:not(:last-child) {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (max-width: 1000px) {
+  .notion-clients .split {
+    grid-template-columns: 1fr;
+  }
+  .notion-clients .list-panel {
+    position: static;
+    max-height: 380px;
+  }
+  .notion-clients .props {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .notion-clients .page {
+    padding: 0 0 60px;
+  }
+}
+
+
+
+.notion-clients .renewal-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.notion-clients .renewal-modal {
+  position: relative;
+  z-index: 10000;
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+/* Modals : aucune barre de dÃ©filement visible. Le dÃ©filement Ã  la molette
+   reste possible si le contenu dÃ©passe (petits Ã©crans). */
+.notion-clients .renewal-modal,
+.notion-clients .renewal-modal-body,
+.modal {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.notion-clients .renewal-modal::-webkit-scrollbar,
+.notion-clients .renewal-modal-body::-webkit-scrollbar,
+.modal::-webkit-scrollbar {
+  display: none;
+}
+
+/* Actions collantes : Annuler / Confirmer restent visibles quand le
+   contenu dÃ©passe (la barre de dÃ©filement Ã©tant masquÃ©e). */
+.notion-clients .renewal-modal-actions,
+.modal .row > .col-12:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #fff;
+  padding-top: 10px;
+}
+
+.notion-clients .renewal-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notion-clients .renewal-modal-header h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.notion-clients .renewal-modal-header p {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.notion-clients .renewal-modal-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notion-clients .renewal-modal-service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.notion-clients .renewal-modal-service-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.notion-clients .renewal-modal-service-info > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notion-clients .renewal-modal-service-info strong {
+  font-size: 13px;
+}
+
+.notion-clients .renewal-modal-service-info > span {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.notion-clients .renewal-edit {
+  margin-top: 8px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.notion-clients .renewal-edit h4 {
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.notion-clients .renewal-edit label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.notion-clients .renewal-edit input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.notion-clients .renewal-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Dropdown du panneau dÃ©tail */
+
+.notion-clients .detail-actions {
+  position: relative;
+}
+
+.notion-clients .detail-dropdown {
+  display: block;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 100;
+  min-width: 180px;
+}
+
+
+/* ============================================================
+   Informations commerciales
+   ============================================================ */
+
+.notion-clients .commercial-card {
+  margin: 0 24px 20px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.notion-clients .commercial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.notion-clients .commercial-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.notion-clients .commercial-title .icon {
+  font-size: 16px;
+  color: var(--text-2);
+}
+
+.notion-clients .commercial-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.notion-clients .commercial-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.notion-clients .commercial-label {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.notion-clients .commercial-amount {
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.notion-clients .commercial-amount small {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.notion-clients .commercial-date {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Période du contrat : une seule ligne pleine largeur, séparée du reste. */
+.notion-clients .commercial-item.commercial-period {
+  grid-column: 1 / -1;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 576px) {
+  .notion-clients .commercial-content {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+/* ============================================================
+   Renouvellement (dialogue, historique, confirmation)
+   ============================================================ */
+
+.notion-clients .prop-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.notion-clients .renewal-modal-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.notion-clients .renewal-modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.notion-clients .renewal-modal-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.notion-clients .renewal-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.notion-clients .renewal-modal-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.notion-clients .renewal-modal-close:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.notion-clients .renewal-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notion-clients .renewal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.notion-clients .renewal-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.notion-clients .renewal-summary-row dt {
+  color: var(--text-2);
+}
+
+.notion-clients .renewal-summary-row dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  text-align: right;
+}
+
+.notion-clients .renewal-summary-row dd > span:first-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.notion-clients .renewal-summary-days {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.notion-clients .renewal-summary-row.is-new {
+  padding-top: 9px;
+  border-top: 1px dashed var(--border-2);
+}
+
+.notion-clients .renewal-summary-row.is-new strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.notion-clients .renewal-summary-row.is-base {
+  font-size: 11.5px;
+}
+
+.notion-clients .renewal-durations {
+  border: 0;
+}
+
+.notion-clients .renewal-durations legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.notion-clients .renewal-duration-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.notion-clients .renewal-duration {
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.notion-clients .renewal-duration:hover {
+  background: var(--surface-2);
+  border-color: var(--border-2);
+}
+
+.notion-clients .renewal-duration.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.notion-clients .renewal-duration:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.notion-clients .renewal-hint {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .renewal-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--ko-bg);
+  color: var(--ko);
+  font-size: 12px;
+}
+
+.notion-clients .renewal-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.notion-clients .renewal-modal-actions .btn {
+  height: 34px;
+  padding: 0 14px;
+}
+
+.notion-clients .renewal-modal-actions .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.notion-clients .renew-history {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.notion-clients .renew-history-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.notion-clients .renew-history-text b {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.notion-clients .renew-history-text span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.notion-clients .renew-history-dates {
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.notion-clients .renewal-feedback {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 24px 14px;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.notion-clients .renewal-feedback.success {
+  border-color: rgba(34, 160, 107, 0.25);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.notion-clients .renewal-feedback.error {
+  border-color: rgba(229, 72, 77, 0.25);
+  background: var(--ko-bg);
+  color: var(--ko);
+}
+
+.notion-clients .renewal-feedback button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.notion-clients .renewal-feedback button:hover {
+  opacity: 1;
+}
+
+/* ============================================================
+   Avertissement d'archivage
+   (la modale est portÃ©e dans <body>, styles non scopÃ©s)
+   ============================================================ */
+
+.archive-warning {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(232, 163, 61, 0.35);
+  border-radius: 8px;
+  background: #fdf3e2;
+  color: #9a5b00;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.archive-warning p {
+  margin: 0;
+}
+
+.archive-warning ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 9px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive-warning li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.archive-warning-label {
+  font-weight: 600;
+}
+
+.archive-warning-date {
+  color: #7a4600;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-warning-tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.archive-warning-tag.ok {
+  color: #177a4b;
+  background: #e9f6ef;
+}
+
+.archive-warning-tag.warn {
+  color: #9a5b00;
+  background: #f7e2bf;
+}
+
+.archive-warning-foot {
+  opacity: 0.9;
+}
+
+/* ============================================================
+   Paiement (carte dans le dÃ©tail, dialogue)
+   ============================================================ */
+
+.notion-clients .payment-card {
+  margin: 0 24px 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.notion-clients .payment-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notion-clients .payment-head h3 {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.notion-clients .payment-head p {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 16px 0;
+}
+
+.notion-clients .payment-years button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-3);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.notion-clients .payment-years button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.notion-clients .payment-years button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.notion-clients .payment-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.notion-clients .payment-status.not-sent {
+  color: var(--text-2);
+  background: var(--surface-3);
+}
+
+.notion-clients .payment-status.sent {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.notion-clients .payment-status.paid {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.notion-clients .payment-rows {
+  padding: 4px 16px 8px;
+}
+
+.notion-clients .payment-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #f0f0ee;
+  font-size: 12.5px;
+}
+
+.notion-clients .payment-row:last-child {
+  border-bottom: 0;
+}
+
+.notion-clients .payment-row dt {
+  flex: 0 0 auto;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-row dd {
+  min-width: 0;
+  text-align: right;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.notion-clients .payment-notes {
+  white-space: pre-wrap;
+  font-weight: 450;
+  color: var(--text-2);
+}
+
+.notion-clients .payment-attachment {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.notion-clients .payment-attachment .icon {
+  color: var(--text-3);
+}
+
+.notion-clients .payment-attachment span {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notion-clients .payment-attachment small {
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.notion-clients .payment-history {
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.notion-clients .payment-history-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.notion-clients .payment-history-head b {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-history-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.notion-clients .payment-history ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.notion-clients .payment-history li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.notion-clients .payment-history-date {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.notion-clients .payment-history-user {
+  color: var(--text-3);
+}
+
+.notion-clients .payment-history-attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.notion-clients .payment-history-attachment .icon {
+  color: var(--text-3);
+}
+
+.notion-clients .payment-history-note {
+  flex: 1 1 100%;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.notion-clients .payment-history-more {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.notion-clients .payment-actions .btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.notion-clients .payment-waiting,
+.notion-clients .payment-footnote {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-footnote {
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* --- Dialogue de demande de paiement --- */
+
+.notion-clients .payment-modal {
+  max-width: 520px;
+}
+
+.notion-clients .payment-modal-icon .icon {
+  font-size: 18px;
+}
+
+.notion-clients .payment-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.notion-clients .payment-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notion-clients .payment-field label,
+.notion-clients .payment-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.notion-clients .payment-optional {
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-field input[type="date"],
+.notion-clients .payment-field input[type="text"],
+.notion-clients .payment-field textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.notion-clients .payment-amount-row {
+  display: flex;
+  gap: 8px;
+}
+
+.notion-clients .payment-amount-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.notion-clients .payment-amount-row select {
+  width: 92px;
+  padding: 9px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.notion-clients .payment-amount-currency {
+  display: inline-flex;
+  align-items: center;
+  width: 92px;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.notion-clients .payment-field textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+
+.notion-clients .payment-field input[type="date"]:focus,
+.notion-clients .payment-field input[type="text"]:focus,
+.notion-clients .payment-amount-row select:focus,
+.notion-clients .payment-field textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.notion-clients .payment-field input[aria-invalid="true"] {
+  border-color: var(--ko);
+}
+
+.notion-clients .payment-field-hint {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* ============================================================
+   DISPONIBILITÃ‰ â€” supervision (registre : statuspage sobre)
+   PortÃ©e : .monitoring-page. Aucun sÃ©lecteur hors de ce scope.
+   ============================================================ */
+
+.monitoring-page {
+  --mon-surface: #ffffff;
+  --mon-border: #dbdfea;
+  --mon-text: #364a63;
+  --mon-soft: #8094ae;
+  --mon-accent: #5b5bd6;
+  --mon-accent-soft: #efeffd;
+  --mon-ok: #177a4b;
+  --mon-ok-bg: #e9f6ef;
+  --mon-ok-dot: #22a06b;
+  --mon-warn: #9a5b00;
+  --mon-warn-bg: #fff4d6;
+  --mon-warn-dot: #d99400;
+  --mon-danger: #b42318;
+  --mon-danger-bg: #fce9e7;
+  --mon-danger-dot: #d92d20;
+  --mon-muted: #eef0f4;
+  --mon-muted-fg: #6b6f76;
+  --mon-radius: 10px;
+  --mon-radius-sm: 7px;
+
+  color: var(--mon-text);
+  padding-bottom: 24px;
+}
+
+.monitoring-page *,
+.monitoring-page *::before,
+.monitoring-page *::after {
+  box-sizing: border-box;
+}
+
+/* --- Notifications (mÃªme modÃ¨le que ClientsPage) --- */
+
+.monitoring-page .renewal-feedback {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--mon-radius-sm);
+  font-size: 12.5px;
+}
+
+.monitoring-page .renewal-feedback.success {
+  border-color: rgba(34, 160, 107, 0.28);
+  background: var(--mon-ok-bg);
+  color: var(--mon-ok);
+}
+
+.monitoring-page .renewal-feedback.error {
+  border-color: rgba(180, 35, 24, 0.25);
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+}
+
+.monitoring-page .renewal-feedback button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.monitoring-page .renewal-feedback button:hover {
+  opacity: 1;
+}
+
+/* --- Outils d'en-tÃªte --- */
+
+.monitoring-page .mon-mode {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--mon-border);
+  border-radius: 999px;
+  background: var(--mon-surface);
+  color: var(--mon-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.monitoring-page .mon-spin {
+  display: inline-flex;
+  transition: transform 0.3s ease;
+}
+
+.monitoring-page .mon-spin.is-on {
+  animation: mon-spin 0.9s linear infinite;
+}
+
+@keyframes mon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================================
+   Bandeau de santÃ©
+   ============================================================ */
+
+.monitoring-page .mon-banner {
+  margin-bottom: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--mon-border);
+  border-left: 4px solid var(--mon-ok-dot);
+  border-radius: var(--mon-radius);
+  background: var(--mon-surface);
+}
+
+.monitoring-page .mon-banner.attention {
+  border-left-color: var(--mon-danger-dot);
+}
+
+.monitoring-page .mon-banner.empty {
+  border-left-color: var(--mon-border);
+}
+
+.monitoring-page .mon-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.monitoring-page .mon-banner-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.monitoring-page .mon-banner-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 12px;
+  background: var(--mon-ok-bg);
+  color: var(--mon-ok);
+  font-size: 20px;
+}
+
+.monitoring-page .mon-banner.attention .mon-banner-icon {
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+}
+
+.monitoring-page .mon-banner.empty .mon-banner-icon {
+  background: var(--mon-muted);
+  color: var(--mon-muted-fg);
+}
+
+.monitoring-page .mon-banner-copy {
+  min-width: 0;
+}
+
+.monitoring-page .mon-banner-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 4px;
+  color: var(--mon-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.monitoring-page .mon-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mon-ok-bg);
+  color: var(--mon-ok);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+}
+
+.monitoring-page .mon-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.monitoring-page .mon-live.is-busy {
+  background: var(--mon-accent-soft);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-banner-title {
+  margin: 0;
+  color: var(--mon-text);
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.monitoring-page .mon-banner-sub {
+  margin: 5px 0 0;
+  color: var(--mon-soft);
+  font-size: 13px;
+}
+
+.monitoring-page .mon-banner-sub b {
+  color: var(--mon-text);
+  font-weight: 650;
+}
+
+/* --- Anneau SVG --- */
+
+.monitoring-page .mon-banner-ring {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  flex: 0 0 92px;
+}
+
+.monitoring-page .mon-banner-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(0deg);
+}
+
+.monitoring-page .mon-ring-track {
+  fill: none;
+  stroke: var(--mon-muted);
+  stroke-width: 8;
+}
+
+.monitoring-page .mon-ring-value {
+  fill: none;
+  stroke: var(--mon-ok-dot);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.monitoring-page .mon-ring-value.is-warn {
+  stroke: var(--mon-warn-dot);
+}
+
+.monitoring-page .mon-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: var(--mon-text);
+}
+
+.monitoring-page .mon-ring-label b {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-ring-label small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mon-soft);
+}
+
+/* --- Barre segmentÃ©e --- */
+
+.monitoring-page .mon-segbar {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mon-muted);
+}
+
+.monitoring-page .mon-seg {
+  display: block;
+  height: 100%;
+  transition: width 0.6s ease;
+}
+
+.monitoring-page .mon-seg.online {
+  background: var(--mon-ok-dot);
+}
+.monitoring-page .mon-seg.offline {
+  background: var(--mon-danger-dot);
+}
+.monitoring-page .mon-seg.httpError {
+  background: var(--mon-warn-dot);
+}
+.monitoring-page .mon-seg.unchecked {
+  background: #c9cfda;
+}
+
+.monitoring-page .mon-banner-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 12px;
+}
+
+.monitoring-page .mon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monitoring-page .mon-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mon-soft);
+  font-size: 12px;
+}
+
+.monitoring-page .mon-legend li i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c9cfda;
+}
+
+.monitoring-page .mon-legend li.online i {
+  background: var(--mon-ok-dot);
+}
+.monitoring-page .mon-legend li.offline i {
+  background: var(--mon-danger-dot);
+}
+.monitoring-page .mon-legend li.httpError i {
+  background: var(--mon-warn-dot);
+}
+.monitoring-page .mon-legend li.disabled i {
+  background: transparent;
+  border: 1.5px solid #c9cfda;
+}
+
+.monitoring-page .mon-legend li b {
+  color: var(--mon-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-banner-meta {
+  margin: 0;
+  color: var(--mon-soft);
+  font-size: 12px;
+}
+
+.monitoring-page .mon-banner-meta b {
+  color: var(--mon-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   Panneau Â« Ã€ traiter Â»
+   ============================================================ */
+
+.monitoring-page .mon-incidents {
+  margin-bottom: 16px;
+  border: 1px solid rgba(180, 35, 24, 0.28);
+  border-radius: var(--mon-radius);
+  background: var(--mon-surface);
+  overflow: hidden;
+}
+
+.monitoring-page .mon-incidents-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--mon-danger-bg);
+}
+
+.monitoring-page .mon-incidents-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--mon-danger);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.monitoring-page .mon-incidents-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mon-danger-dot);
+  color: #fff;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-incidents-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monitoring-page .mon-incident {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 18px;
+}
+
+.monitoring-page .mon-incident + .mon-incident {
+  border-top: 1px solid var(--mon-border);
+}
+
+.monitoring-page .mon-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--mon-muted-fg);
+}
+
+.monitoring-page .mon-dot.online {
+  background: var(--mon-ok-dot);
+}
+.monitoring-page .mon-dot.offline {
+  background: var(--mon-danger-dot);
+}
+.monitoring-page .mon-dot.http_error {
+  background: var(--mon-warn-dot);
+}
+.monitoring-page .mon-dot.unchecked,
+.monitoring-page .mon-dot.disabled {
+  background: #c9cfda;
+}
+
+.monitoring-page .mon-incident-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.monitoring-page .mon-incident-main b {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.monitoring-page .mon-incident-main span {
+  color: var(--mon-soft);
+  font-size: 11.5px;
+}
+
+.monitoring-page .mon-incident-cause {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.monitoring-page .mon-incident-since {
+  color: var(--mon-soft);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-incident-open {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid var(--mon-border);
+  border-radius: 8px;
+  background: var(--mon-surface);
+  color: var(--mon-soft);
+}
+
+.monitoring-page .mon-incident-open:hover {
+  border-color: var(--mon-accent);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-incident-open svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ============================================================
+   Carte liste + barre d'outils
+   ============================================================ */
+
+.monitoring-page .mon-list {
+  border-radius: var(--mon-radius);
+}
+
+.monitoring-page .mon-list-inner {
+  padding: 16px 18px 8px;
+}
+
+.monitoring-page .mon-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.monitoring-page .mon-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.monitoring-page .mon-toolbar-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --- Recherche --- */
+
+.monitoring-page .mon-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 300px;
+  max-width: 420px;
+}
+
+.monitoring-page .mon-search > svg {
+  position: absolute;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--mon-soft);
+  pointer-events: none;
+}
+
+.monitoring-page .mon-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 62px 0 34px;
+  border: 1px solid var(--mon-border);
+  border-radius: 9px;
+  background: var(--mon-surface);
+  color: var(--mon-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.monitoring-page .mon-search input::placeholder {
+  color: var(--mon-soft);
+}
+
+.monitoring-page .mon-search input:focus {
+  border-color: var(--mon-accent);
+  box-shadow: 0 0 0 3px var(--mon-accent-soft);
+}
+
+.monitoring-page .mon-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.monitoring-page .mon-search-kbd {
+  position: absolute;
+  right: 10px;
+  min-width: 20px;
+  padding: 2px 6px;
+  border: 1px solid var(--mon-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--mon-muted);
+  color: var(--mon-soft);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.monitoring-page .mon-search-clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mon-soft);
+  cursor: pointer;
+}
+
+.monitoring-page .mon-search-clear:hover {
+  background: var(--mon-muted);
+  color: var(--mon-text);
+}
+
+.monitoring-page .mon-search-clear svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* --- SÃ©lecteur de tri --- */
+
+.monitoring-page .mon-select select {
+  height: 38px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--mon-border);
+  border-radius: 9px;
+  background: var(--mon-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238094ae' stroke-width='2'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E")
+    no-repeat right 9px center / 14px;
+  color: var(--mon-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  appearance: none;
+  cursor: pointer;
+}
+
+.monitoring-page .mon-select select:focus {
+  outline: none;
+  border-color: var(--mon-accent);
+  box-shadow: 0 0 0 3px var(--mon-accent-soft);
+}
+
+/* --- Bascule tableau / cartes --- */
+
+.monitoring-page .mon-viewswitch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--mon-border);
+  border-radius: 9px;
+  background: var(--mon-surface);
+}
+
+.monitoring-page .mon-viewswitch button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mon-soft);
+  cursor: pointer;
+}
+
+.monitoring-page .mon-viewswitch button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.monitoring-page .mon-viewswitch button.is-active {
+  background: var(--mon-accent-soft);
+  color: var(--mon-accent);
+}
+
+/* --- Puces de statut --- */
+
+.monitoring-page .mon-toolbar-row-filters {
+  align-items: flex-start;
+}
+
+.monitoring-page .mon-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.monitoring-page .mon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--mon-border);
+  border-radius: 999px;
+  background: var(--mon-surface);
+  color: var(--mon-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease,
+    background 0.15s ease;
+}
+
+.monitoring-page .mon-chip:hover {
+  border-color: var(--mon-accent);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-chip.is-active {
+  border-color: var(--mon-accent);
+  background: var(--mon-accent-soft);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-chip-count {
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--mon-muted);
+  color: var(--mon-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-chip.is-active .mon-chip-count {
+  background: #fff;
+  color: var(--mon-accent);
+}
+
+/* --- Interrupteurs --- */
+
+.monitoring-page .mon-switches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.monitoring-page .mon-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--mon-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.monitoring-page .mon-switch b {
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--mon-muted);
+  color: var(--mon-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-switch.is-on {
+  color: var(--mon-text);
+}
+
+.monitoring-page .mon-switch.is-on b {
+  background: var(--mon-accent-soft);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-switch-track {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex: 0 0 32px;
+  border-radius: 999px;
+  background: #ccd2dc;
+  transition: background 0.18s ease;
+}
+
+.monitoring-page .mon-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.18s ease;
+}
+
+.monitoring-page .mon-switch.is-on .mon-switch-track {
+  background: var(--mon-accent);
+}
+
+.monitoring-page .mon-switch.is-on .mon-switch-thumb {
+  transform: translateX(14px);
+}
+
+.monitoring-page .mon-switch:focus-visible .mon-switch-track {
+  outline: 2px solid var(--mon-accent);
+  outline-offset: 2px;
+}
+
+/* --- Liens et compteur --- */
+
+.monitoring-page .mon-link {
+  border: 0;
+  background: transparent;
+  color: var(--mon-accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.monitoring-page .mon-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.monitoring-page .mon-toolbar-count {
+  margin: 0;
+  color: var(--mon-soft);
+  font-size: 12px;
+}
+
+/* ============================================================
+   Badge de statut
+   ============================================================ */
+
+.monitoring-page .mon-status-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.monitoring-page .mon-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.monitoring-page .mon-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.monitoring-page .mon-status.online {
+  background: var(--mon-ok-bg);
+  color: var(--mon-ok);
+}
+
+.monitoring-page .mon-status.offline {
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+}
+
+.monitoring-page .mon-status.http_error {
+  background: var(--mon-warn-bg);
+  color: var(--mon-warn);
+}
+
+.monitoring-page .mon-status.unchecked,
+.monitoring-page .mon-status.disabled {
+  background: var(--mon-muted);
+  color: var(--mon-muted-fg);
+}
+
+.monitoring-page .mon-status-cause {
+  color: var(--mon-soft);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* ============================================================
+   Tableau
+   ============================================================ */
+
+.monitoring-page .mon-table-wrap {
+  width: 100%;
+  /* overflow-x: auto; */
+}
+
+.monitoring-page .mon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.monitoring-page .mon-table thead th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--mon-border);
+  color: var(--mon-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.monitoring-page .mon-table thead th:first-child {
+  padding-left: 18px;
+}
+
+.monitoring-page .mon-table thead th:last-child {
+  width: 132px;
+  padding-right: 18px;
+}
+
+.monitoring-page .mon-row {
+  --mon-tone: #e3e7ee;
+  transition: background-color 0.2s ease;
+}
+
+.monitoring-page .mon-row.online {
+  --mon-tone: var(--mon-ok-dot);
+}
+.monitoring-page .mon-row.offline {
+  --mon-tone: var(--mon-danger-dot);
+}
+.monitoring-page .mon-row.http_error {
+  --mon-tone: var(--mon-warn-dot);
+}
+.monitoring-page .mon-row.unchecked,
+.monitoring-page .mon-row.disabled {
+  --mon-tone: #c9cfda;
+}
+
+.monitoring-page .mon-row > td {
+  padding: 12px;
+  border-bottom: 1px solid var(--mon-border);
+  vertical-align: middle;
+  background: transparent;
+}
+
+.monitoring-page .mon-row > td:first-child {
+  padding-left: 18px;
+  box-shadow: inset 3px 0 0 var(--mon-tone);
+}
+
+.monitoring-page .mon-row > td:last-child {
+  padding-right: 18px;
+}
+
+.monitoring-page .mon-row:last-child > td {
+  border-bottom: 0;
+}
+
+.monitoring-page .mon-row:hover > td {
+  background: #f8f9fc;
+}
+
+.monitoring-page .mon-row.disabled > td {
+  opacity: 0.62;
+}
+
+/* --- Client --- */
+
+.monitoring-page .mon-cell-client {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitoring-page .mon-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  background: var(--mon-accent-soft);
+  color: var(--mon-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.monitoring-page .mon-avatar.tone-app {
+  background: #e6f6fb;
+  color: #0b7ea3;
+}
+
+.monitoring-page .mon-avatar.tone-odoo {
+  background: #eef0ff;
+  color: #4a4ac4;
+}
+
+.monitoring-page .mon-avatar.lg {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.monitoring-page .mon-client {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.monitoring-page .mon-client b {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.monitoring-page .mon-client small {
+  color: var(--mon-soft);
+  font-size: 11px;
+}
+
+/* --- Service --- */
+
+.monitoring-page .mon-cell-service {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.monitoring-page .mon-service-label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.monitoring-page .mon-kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--mon-muted);
+  color: var(--mon-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.monitoring-page .mon-kind.api {
+  background: #eef0ff;
+  color: #4a4ac4;
+}
+
+.monitoring-page .mon-kind.application {
+  background: #e6f6fb;
+  color: #0b7ea3;
+}
+
+.monitoring-page .mon-kind.website {
+  background: var(--mon-accent-soft);
+  color: var(--mon-accent);
+}
+
+/* --- URL --- */
+
+.monitoring-page .mon-cell-url a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+  color: var(--mon-text);
+  text-decoration: none;
+}
+
+.monitoring-page .mon-cell-url a:hover {
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-url-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--mon-soft);
+}
+
+.monitoring-page .mon-url-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.monitoring-page .mon-cell-url a:hover .mon-url-icon {
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-url-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--mon-soft);
+}
+
+.monitoring-page .mon-cell-url a:hover .mon-url-text {
+  color: var(--mon-accent);
+}
+
+/* --- DerniÃ¨re vÃ©rification --- */
+
+.monitoring-page .mon-cell-time time {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.monitoring-page .mon-cell-time b {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-cell-time small {
+  color: var(--mon-soft);
+  font-size: 11px;
+}
+
+.monitoring-page .mon-never {
+  color: var(--mon-soft);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* --- Actions --- */
+
+.monitoring-page .mon-cell-actions {
+  text-align: right;
+}
+
+.monitoring-page .mon-actions {
+  display: inline-flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.monitoring-page .mon-row:hover .mon-actions,
+.monitoring-page .mon-row:focus-within .mon-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .monitoring-page .mon-actions {
+    opacity: 1;
+  }
+}
+
+.monitoring-page .mon-actions button,
+.monitoring-page .mon-card-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--mon-border);
+  border-radius: 7px;
+  background: var(--mon-surface);
+  color: var(--mon-soft);
+  cursor: pointer;
+}
+
+.monitoring-page .mon-actions button svg,
+.monitoring-page .mon-card-actions button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.monitoring-page .mon-actions button:hover,
+.monitoring-page .mon-card-actions button:hover {
+  border-color: var(--mon-accent);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-actions button.is-off,
+.monitoring-page .mon-card-actions button.is-off {
+  border-color: var(--mon-border);
+  background: var(--mon-muted);
+  color: var(--mon-muted-fg);
+}
+
+.monitoring-page .mon-actions button.is-danger:hover,
+.monitoring-page .mon-card-actions button.is-danger:hover {
+  border-color: var(--mon-danger-dot);
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+}
+
+/* --- Flash des lignes qui changent d'Ã©tat --- */
+
+@keyframes mon-flash-good {
+  0% {
+    background-color: var(--mon-ok-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes mon-flash-bad {
+  0% {
+    background-color: var(--mon-danger-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.monitoring-page .mon-row.is-flash-good > td {
+  animation: mon-flash-good 1.5s ease-out;
+}
+
+.monitoring-page .mon-row.is-flash-bad > td {
+  animation: mon-flash-bad 1.5s ease-out;
+}
+
+/* ============================================================
+   Vue cartes
+   ============================================================ */
+
+.monitoring-page .mon-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.monitoring-page .mon-client-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--mon-border);
+  border-radius: var(--mon-radius);
+  background: var(--mon-surface);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.monitoring-page .mon-client-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -18px rgba(54, 74, 99, 0.6);
+}
+
+.monitoring-page .mon-client-card.has-problem {
+  border-color: rgba(180, 35, 24, 0.35);
+}
+
+.monitoring-page .mon-client-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--mon-border);
+}
+
+.monitoring-page .mon-client-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.monitoring-page .mon-client-title h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.monitoring-page .mon-client-title p {
+  margin: 2px 0 0;
+  color: var(--mon-soft);
+  font-size: 11.5px;
+}
+
+.monitoring-page .mon-client-title p b {
+  color: var(--mon-danger);
+}
+
+.monitoring-page .mon-mini-ring {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+}
+
+.monitoring-page .mon-mini-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.monitoring-page .mon-mini-track {
+  fill: none;
+  stroke: var(--mon-muted);
+  stroke-width: 5;
+}
+
+.monitoring-page .mon-mini-value {
+  fill: none;
+  stroke: var(--mon-ok-dot);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.monitoring-page .mon-mini-ring.is-warn .mon-mini-value {
+  stroke: var(--mon-warn-dot);
+}
+
+.monitoring-page .mon-mini-ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--mon-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-client-services {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.monitoring-page .mon-service-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+}
+
+.monitoring-page .mon-service-row + .mon-service-row {
+  border-top: 1px solid var(--mon-border);
+}
+
+.monitoring-page .mon-service-row .mon-dot {
+  margin-top: 5px;
+}
+
+.monitoring-page .mon-service-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.monitoring-page .mon-service-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.monitoring-page .mon-service-top b {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.monitoring-page .mon-service-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--mon-soft);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.monitoring-page .mon-service-url svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+}
+
+.monitoring-page .mon-service-url span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitoring-page .mon-service-url:hover {
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-service-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.monitoring-page .mon-service-detail {
+  color: var(--mon-soft);
+  font-size: 11.5px;
+}
+
+.monitoring-page .mon-service-time {
+  margin-left: auto;
+  color: var(--mon-soft);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.monitoring-page .mon-card-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.monitoring-page .mon-service-row:hover .mon-card-actions,
+.monitoring-page .mon-service-row:focus-within .mon-card-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .monitoring-page .mon-card-actions {
+    opacity: 1;
+  }
+}
+
+.monitoring-page .mon-client-foot {
+  margin-top: auto;
+  padding: 9px 16px;
+  border-top: 1px solid var(--mon-border);
+  background: #fafbfc;
+  color: var(--mon-soft);
+  font-size: 11.5px;
+}
+
+/* ============================================================
+   Ã‰tats : chargement, erreur, vide
+   ============================================================ */
+
+.monitoring-page .mon-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 56px 24px;
+  border: 1px dashed var(--mon-border);
+  border-radius: var(--mon-radius);
+  background: var(--mon-surface);
+  text-align: center;
+}
+
+.monitoring-page .mon-state-inline {
+  border: 0;
+  border-radius: 0;
+  padding: 44px 24px;
+}
+
+.monitoring-page .mon-state-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--mon-muted);
+  color: var(--mon-soft);
+}
+
+.monitoring-page .mon-state-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.monitoring-page .mon-state-error .mon-state-icon {
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+}
+
+.monitoring-page .mon-state h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.monitoring-page .mon-state p {
+  max-width: 460px;
+  margin: 0;
+  color: var(--mon-soft);
+  font-size: 13px;
+}
+
+.monitoring-page .mon-state .mon-btn {
+  margin-top: 12px;
+}
+
+/* --- Squelettes --- */
+
+.monitoring-page .mon-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.monitoring-page .mon-skeleton-banner,
+.monitoring-page .mon-skeleton-card span,
+.monitoring-page .mon-skeleton-row span {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #eef0f4 25%, #f7f8fa 37%, #eef0f4 63%);
+  background-size: 400% 100%;
+  animation: mon-shimmer 1.4s ease infinite;
+}
+
+.monitoring-page .mon-skeleton-banner {
+  height: 148px;
+  border-radius: var(--mon-radius);
+}
+
+.monitoring-page .mon-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--mon-border);
+  border-radius: var(--mon-radius);
+  background: var(--mon-surface);
+}
+
+.monitoring-page .mon-skeleton-card span {
+  height: 14px;
+}
+
+.monitoring-page .mon-skeleton-card span:nth-child(1) {
+  width: 38%;
+}
+.monitoring-page .mon-skeleton-card span:nth-child(2) {
+  width: 92%;
+}
+.monitoring-page .mon-skeleton-card span:nth-child(3) {
+  width: 78%;
+}
+.monitoring-page .mon-skeleton-card span:nth-child(4) {
+  width: 64%;
+}
+
+@keyframes mon-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* ============================================================
+   Dialogues
+   ============================================================ */
+
+.monitoring-page .mon-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+  animation: mon-fade-in 0.15s ease-out;
+}
+
+@keyframes mon-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.monitoring-page .mon-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--mon-surface);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  animation: mon-dialog-in 0.18s ease-out;
+}
+
+.monitoring-page .mon-dialog-sm {
+  max-width: 480px;
+}
+
+@keyframes mon-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.monitoring-page .mon-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--mon-border);
+}
+
+.monitoring-page .mon-dialog-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.monitoring-page .mon-dialog-head p {
+  margin: 4px 0 0;
+  color: var(--mon-soft);
+  font-size: 12.5px;
+}
+
+.monitoring-page .mon-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mon-soft);
+  cursor: pointer;
+}
+
+.monitoring-page .mon-dialog-close:hover {
+  border-color: var(--mon-border);
+  background: var(--mon-muted);
+  color: var(--mon-text);
+}
+
+.monitoring-page .mon-dialog-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.monitoring-page .mon-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.monitoring-page .mon-form-error {
+  padding: 10px 12px;
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  border-radius: var(--mon-radius-sm);
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+  font-size: 12.5px;
+}
+
+.monitoring-page .mon-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.monitoring-page .mon-field label,
+.monitoring-page .mon-field-label {
+  color: var(--mon-text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.monitoring-page .mon-field input,
+.monitoring-page .mon-field select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mon-border);
+  border-radius: 9px;
+  background: var(--mon-surface);
+  color: var(--mon-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.monitoring-page .mon-field select {
+  padding-right: 32px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238094ae' stroke-width='2'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px;
+  cursor: pointer;
+}
+
+.monitoring-page .mon-field input:focus,
+.monitoring-page .mon-field select:focus {
+  outline: none;
+  border-color: var(--mon-accent);
+  box-shadow: 0 0 0 3px var(--mon-accent-soft);
+}
+
+.monitoring-page .mon-field input::placeholder {
+  color: #a6aebd;
+}
+
+.monitoring-page .mon-field-hint {
+  color: var(--mon-soft);
+  font-size: 11.5px;
+}
+
+.monitoring-page .mon-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+.monitoring-page .mon-field-row .mon-switch {
+  height: 40px;
+}
+
+.monitoring-page .mon-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--mon-border);
+  background: #fafbfc;
+  border-radius: 0 0 14px 14px;
+}
+
+.monitoring-page .mon-dialog-foot-split {
+  justify-content: space-between;
+}
+
+.monitoring-page .mon-dialog-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --- Boutons --- */
+
+.monitoring-page .mon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.monitoring-page .mon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.monitoring-page .mon-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.monitoring-page .mon-btn.primary {
+  background: var(--mon-accent);
+  color: #fff;
+}
+
+.monitoring-page .mon-btn.primary:hover:not(:disabled) {
+  background: #4a4ac4;
+}
+
+.monitoring-page .mon-btn.ghost {
+  border-color: var(--mon-border);
+  background: var(--mon-surface);
+  color: var(--mon-text);
+}
+
+.monitoring-page .mon-btn.ghost:hover:not(:disabled) {
+  border-color: var(--mon-accent);
+  color: var(--mon-accent);
+}
+
+.monitoring-page .mon-btn.danger {
+  background: var(--mon-danger-dot);
+  color: #fff;
+}
+
+.monitoring-page .mon-btn.danger:hover:not(:disabled) {
+  background: var(--mon-danger);
+}
+
+/* --- Confirmation de suppression --- */
+
+.monitoring-page .mon-delete-target {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--mon-border);
+  border-radius: var(--mon-radius-sm);
+  background: #fafbfc;
+}
+
+.monitoring-page .mon-delete-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  background: var(--mon-danger-bg);
+  color: var(--mon-danger);
+}
+
+.monitoring-page .mon-delete-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.monitoring-page .mon-delete-target > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.monitoring-page .mon-delete-target b {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.monitoring-page .mon-delete-target span {
+  color: var(--mon-soft);
+  font-size: 12px;
+}
+
+.monitoring-page .mon-delete-target a {
+  overflow: hidden;
+  color: var(--mon-accent);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monitoring-page .mon-delete-text {
+  margin: 0;
+  color: var(--mon-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+
+@media (max-width: 1199.98px) {
+  .monitoring-page .mon-banner-top {
+    gap: 16px;
+  }
+
+  .monitoring-page .mon-url-text {
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .monitoring-page {
+    padding-bottom: 16px;
+  }
+
+  .monitoring-page .mon-banner {
+    padding: 16px;
+  }
+
+  .monitoring-page .mon-banner-top {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .monitoring-page .mon-banner-ring {
+    width: 74px;
+    height: 74px;
+    flex-basis: 74px;
+  }
+
+  .monitoring-page .mon-ring-label b {
+    font-size: 18px;
+  }
+
+  .monitoring-page .mon-banner-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .monitoring-page .mon-list-inner {
+    padding: 14px;
+  }
+
+  .monitoring-page .mon-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .monitoring-page .mon-toolbar-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .monitoring-page .mon-incident {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 14px;
+  }
+
+  .monitoring-page .mon-incident-main {
+    flex: 1 1 100%;
+  }
+
+  .monitoring-page .mon-incident-open {
+    margin-left: auto;
+  }
+
+  /* Sous 768 px, le tableau devient une pile de lignes lisibles. */
+  .monitoring-page .mon-table thead {
+    display: none;
+  }
+
+  .monitoring-page .mon-table,
+  .monitoring-page .mon-table tbody,
+  .monitoring-page .mon-table tr,
+  .monitoring-page .mon-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .monitoring-page .mon-row {
+    border-bottom: 1px solid var(--mon-border);
+    padding: 6px 0;
+  }
+
+  .monitoring-page .mon-row > td {
+    border-bottom: 0;
+    padding: 5px 16px;
+  }
+
+  .monitoring-page .mon-row > td:first-child {
+    padding-top: 12px;
+    box-shadow: inset 3px 0 0 var(--mon-tone);
+  }
+
+  .monitoring-page .mon-row > td:last-child {
+    padding-bottom: 12px;
+    text-align: left;
+  }
+
+  .monitoring-page .mon-cell-actions {
+    text-align: left;
+  }
+
+  .monitoring-page .mon-actions {
+    opacity: 1;
+  }
+
+  .monitoring-page .mon-cell-url a {
+    max-width: 100%;
+  }
+
+  .monitoring-page .mon-url-text {
+    max-width: calc(100vw - 90px);
+  }
+
+  .monitoring-page .mon-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .monitoring-page .mon-dialog-foot,
+  .monitoring-page .mon-dialog-foot-split {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    border-radius: 0;
+  }
+
+  .monitoring-page .mon-dialog-foot-right {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .monitoring-page .mon-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .monitoring-page .mon-banner-icon {
+    display: none;
+  }
+
+  .monitoring-page .mon-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   AccessibilitÃ© : mouvement rÃ©duit
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .monitoring-page *,
+  .monitoring-page *::before,
+  .monitoring-page *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+.notion-clients .payment-field-error {
+  font-size: 11.5px;
+  color: var(--ko);
+}
+
+.notion-clients .payment-counter {
+  text-align: right;
+}
+
+.notion-clients .payment-file-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-2);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.notion-clients .payment-file-pick:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.notion-clients .payment-file-pick input {
+  display: none;
+}
+
+.notion-clients .payment-file-selected {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  font-size: 12px;
+}
+
+.notion-clients .payment-file-selected .icon {
+  color: var(--text-3);
+  font-size: 18px;
+}
+
+.notion-clients .payment-file-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.notion-clients .payment-file-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.notion-clients .payment-file-info span {
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-file-remove {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.notion-clients .payment-file-remove:hover {
+  color: var(--ko);
+}
+
+.notion-clients .payment-file-hint {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* Facture cliquable (carte et historique) */
+.notion-clients .payment-attachment-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.notion-clients .payment-attachment-button:hover span {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notion-clients .payment-history-attachment.payment-attachment-button {
+  text-align: left;
+}
+
+/* Historique des paiements (toutes annÃ©es) */
+.notion-clients .payment-ledger {
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.notion-clients .payment-ledger ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.notion-clients .payment-ledger li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12px;
+}
+
+.notion-clients .payment-ledger li.is-current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.notion-clients .payment-ledger-year {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.notion-clients .payment-ledger-year:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notion-clients .payment-ledger-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.notion-clients .payment-ledger-date {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.notion-clients .payment-ledger-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.notion-clients .payment-ledger-file:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notion-clients .payment-ledger-file .icon {
+  font-size: 13px;
+}
+
+.notion-clients .payment-ledger .payment-history-note {
+  flex: 1 1 100%;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* Filtres Â« AnnÃ©e Â» et Â« Statut Â» dans la liste des clients */
+.notion-clients .list-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.notion-clients .list-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.notion-clients .list-filter span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+}
+
+.notion-clients .list-filter select {
+  height: 26px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+}
+
+.notion-clients .list-filter select:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+}
+
+.notion-clients .list-filters-reset {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.notion-clients .list-filters-reset:hover {
+  text-decoration: underline;
+}
+
+/* Badge de statut de paiement dans la liste */
+.notion-clients .list-item .payment-status {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 15px;
+  padding: 0 6px;
+}
+
+.notion-clients .list-item .payment-status ~ .li-count {
+  margin-left: 0;
+}
+
+.notion-clients .list-item .payment-status ~ .li-dot {
+  margin-left: 0;
+}
+
+/* RÃ©capitulatif du dialogue Â« Marquer comme payÃ© Â» */
+.notion-clients .payment-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.notion-clients .payment-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.notion-clients .payment-summary span {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.notion-clients .payment-summary strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Visionneuse de facture */
+.notion-clients .attachment-viewer {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+}
+
+.notion-clients .attachment-viewer-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 320px;
+  padding: 16px 20px;
+  background: var(--surface-2);
+}
+
+.notion-clients .attachment-viewer-body iframe {
+  width: 100%;
+  height: 65vh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.notion-clients .attachment-viewer-body img {
+  max-width: 100%;
+  max-height: 65vh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.notion-clients .attachment-viewer-state {
+  font-size: 12.5px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.notion-clients .attachment-viewer .renewal-modal-actions a {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .notion-clients .payment-card {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+
+  .notion-clients .payment-attachment span {
+    max-width: 140px;
+  }
+
+  .notion-clients .payment-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .notion-clients .attachment-viewer-body iframe {
+    height: 55vh;
+  }
+}
+
+/* Menu d'actions du détail (Modifier / Archiver / Restaurer). */
+.notion-clients .detail-dropdown ul {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.notion-clients .detail-dropdown li button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.notion-clients .detail-dropdown li button:hover {
+  background: var(--surface-2);
+}

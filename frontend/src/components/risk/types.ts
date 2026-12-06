@@ -13,6 +13,8 @@ export interface RiskSummary {
   ca_perdu: number;
   clients_fermes: number;
   ca_ferme: number;
+  clients_candidats_fermeture: number;
+  ca_candidat_fermeture: number;
   source_activite: string;
   date_reference: string;
 }

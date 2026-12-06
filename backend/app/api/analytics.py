@@ -26,7 +26,14 @@ from app.services.segmentation import (
     with_segment,
 )
 from app.services.weekly_activity import weekly_activity
-from app.services.contrats import lister_contrats, echeances_a_relancer, clients_sans_contrat
+from app.services.contrats import (
+    lister_contrats,
+    echeances_a_relancer,
+    clients_sans_contrat,
+    creer_contrat,
+    modifier_contrat,
+    archiver_contrat,
+)
 from app.config import DATABASE_URL, N8N_API_KEY, N8N_BASE_URL, WRITE_API_KEY
 from client_score import (
     get_client_scores,
@@ -41,6 +48,7 @@ from client_score import (
     get_client_360,
     get_reactivation_list,
     get_dormant_clients,
+    SILENCE_FERMETURE_JOURS,
 )
 from client_score import build_client_scores
 from predict_churn import predict_clients
@@ -360,7 +368,7 @@ def top_opportunities(limit: int = 5):
 
     La table `client_reactivation_priority` est une archive figée : elle
     listait encore MINUSMA, fermée depuis 2023, en tête des appels à passer.
-    On lit la vue temps réel, qui applique la règle de fermeture.
+    On lit la vue temps réel, qui exclut les fermetures confirmées.
     """
 
     return client_reactivation_realtime()[:limit]
@@ -531,12 +539,26 @@ def executive_insight():
     jours = df["jours_depuis_pub"]
 
     if total:
-        actifs = int((jours <= 90).sum())
-        relancer = int(((jours > 90) & (jours <= 365)).sum())
+        actifs = int(((jours <= 90) & (~df["est_ferme"])).sum())
+        relancer = int(
+            (
+                (jours > 90)
+                & (jours < SILENCE_FERMETURE_JOURS)
+                & (~df["est_ferme"])
+                & (~df["activite_ailleurs"])
+            ).sum()
+        )
+        candidats = int(df["fermeture_candidate"].sum())
         fermes = int(df["est_ferme"].sum())
-        ailleurs = int(((jours > 365) & (~df["est_ferme"])).sum())
+        ailleurs = int(
+            (
+                df["activite_ailleurs"]
+                & (~df["est_ferme"])
+                & (jours > 90)
+            ).sum()
+        )
     else:
-        actifs = relancer = fermes = ailleurs = 0
+        actifs = relancer = candidats = fermes = ailleurs = 0
 
     publications = counts["offres_emploi"] + counts["appels_offre"]
     part_ao = (
@@ -549,8 +571,10 @@ def executive_insight():
 
     portefeuille = (
         f"Portefeuille : {total} organisations suivies, dont {actifs} actives "
-        f"(moins de 90 jours), {relancer} à relancer (91 à 365 jours) et "
-        f"{fermes} fermées (aucune publication depuis 12 mois)."
+        f"(moins de 90 jours), {relancer} à relancer (91 à 364 jours), "
+        f"{candidats} à vérifier (silence de 12 mois ou plus, fermeture non "
+        f"confirmée) et {fermes} fermée{'s' if fermes > 1 else ''} "
+        f"(perte documentée ou preuve humaine)."
     )
     if ailleurs:
         portefeuille += (
@@ -587,7 +611,9 @@ def executive_insight():
             "organisations": total,
             "actifs": actifs,
             "a_relancer": relancer,
+            "candidats_fermeture": candidats,
             "fermes": fermes,
+            "actifs_ailleurs": ailleurs,
             "publications": int(publications),
             "appels_offres": int(counts["appels_offre"]),
             "offres_emploi": int(counts["offres_emploi"]),
@@ -864,7 +890,8 @@ def weekly_report():
 
     Les opportunités venaient de `client_reactivation_priority`, une table
     d'archive qui plaçait MINUSMA — fermée depuis 2023 — en tête des relances.
-    La liste temps réel applique la règle de fermeture.
+    La liste temps réel exclut les fermetures confirmées ; les comptes
+    seulement silencieux restent relançables et passent par la vérification.
     """
 
     sante = portfolio_health()
@@ -1025,6 +1052,58 @@ def contrats_sans_contrat():
     return clients_sans_contrat()
 
 
+class ContratInput(BaseModel):
+    """Champs éditables d'un contrat.
+
+    `nom_contrat` et `organisation` ne sont requis qu'à la création : un PATCH
+    partiel peut n'envoyer qu'un seul champ. La validation métier est faite
+    dans le service (`creer_contrat` / `modifier_contrat`).
+    """
+
+    nom_contrat: Optional[str] = None
+    organisation: Optional[str] = None
+    type: str = "abonnement"
+    objet: str = "sponsoring"
+    confidentiel: bool = False
+    date_debut: Optional[str] = None
+    date_fin: Optional[str] = None
+    statut: str = "actif"
+    note: Optional[str] = None
+
+
+class ContratArchiveInput(BaseModel):
+    archive: bool = True
+
+
+@router.post("/contrats")
+def contrats_creer(payload: ContratInput):
+    """Crée un contrat. Le volume et la valeur sont recalculés côté serveur."""
+    try:
+        return creer_contrat(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.patch("/contrats/{contrat_id}")
+def contrats_modifier(contrat_id: int, payload: ContratInput):
+    """Met à jour un contrat, puis recalcule volume, taux et valeur."""
+    try:
+        return modifier_contrat(contrat_id, payload.model_dump(exclude_unset=True))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/contrats/{contrat_id}/archive")
+def contrats_archiver(contrat_id: int, payload: ContratArchiveInput):
+    """Archive (ou restaure) un contrat, sans supprimer ses données."""
+    try:
+        return archiver_contrat(contrat_id, payload.archive)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
 @router.get("/dashboard")
 def dashboard():
     """KPI globaux, sur le fil unifié.
@@ -1065,9 +1144,10 @@ def dashboard():
 def portfolio_health():
     """Santé d'activité du portefeuille suivi.
 
-    Une seule source de vérité : le scoring (`build_client_scores`), qui porte
-    la règle de fermeture. Lire la vue brute comptait 493 « dormants » dont
-    MINUSMA, fermée depuis 2023, en tête des relances.
+    Une seule source de vérité : le scoring (`build_client_scores`), qui
+    distingue une fermeture confirmée d'un simple candidat à vérifier. Lire la
+    vue brute comptait 493 « dormants » dont MINUSMA, fermée depuis 2023, en
+    tête des relances.
     """
 
     df = build_client_scores("realtime")
@@ -1078,6 +1158,7 @@ def portfolio_health():
             "activite": {
                 "actifs": 0,
                 "a_relancer": 0,
+                "candidats_fermeture": 0,
                 "fermes": 0,
                 "actifs_ailleurs": 0,
             },
@@ -1088,12 +1169,25 @@ def portfolio_health():
 
     jours = df["jours_depuis_pub"]
 
-    actifs = df[jours <= 90]
-    a_relancer = df[(jours > 90) & (jours <= 365)]
+    # Fermeture = preuve confirmée uniquement. Un compte silencieux depuis
+    # 12 mois reste ouvert : il devient candidat à vérifier.
     fermes = df[df["est_ferme"]]
+    candidats = df[df["fermeture_candidate"]]
+    actifs = df[(jours <= 90) & (~df["est_ferme"])]
+    a_relancer = df[
+        (jours > 90)
+        & (jours < SILENCE_FERMETURE_JOURS)
+        & (~df["est_ferme"])
+        & (~df["fermeture_candidate"])
+        & (~df["activite_ailleurs"])
+    ]
     # Silencieux ici, mais une annonce récente a été retrouvée ailleurs : ni
     # actif sur Malibaara, ni fermé. On le dit au lieu de le ranger de force.
-    actifs_ailleurs = df[(jours > 365) & (~df["est_ferme"])]
+    actifs_ailleurs = df[
+        df["activite_ailleurs"]
+        & (~df["est_ferme"])
+        & (jours > 90)
+    ]
 
     ouverts = df[(~df["est_ferme"]) & (~df["est_perdu"]) & (jours >= 90)]
     ouverts = ouverts.sort_values(
@@ -1117,6 +1211,7 @@ def portfolio_health():
         "activite": {
             "actifs": int(len(actifs)),
             "a_relancer": int(len(a_relancer)),
+            "candidats_fermeture": int(len(candidats)),
             "fermes": int(len(fermes)),
             "actifs_ailleurs": int(len(actifs_ailleurs)),
         },
@@ -1137,7 +1232,7 @@ def verification_queue(
     sample: Optional[int] = None,
     seed: int = 20261112,
 ):
-    """File des comptes fermés par la règle 12 mois, à vérifier.
+    """File des comptes candidats à vérifier (silence ≥ 12 mois).
 
     `sample` tire un échantillon reproductible (même `seed`, même tirage) pour
     mesurer l'erreur de la règle sans se limiter aux plus gros comptes.

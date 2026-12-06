@@ -1,1 +1,54 @@
 @import "tailwindcss";
+
+/*
+ * Thème « DashLite » — tokens extraits du template Softnio (dashlite-v3.4.0).
+ *
+ * On ne reprend que les VALEURS (couleurs, teintes) et la logique des badges
+ * « dim » (fond teinté à 13 %), pas le code Bootstrap/jQuery. Les noms sont
+ * volontairement nouveaux pour ne pas écraser la palette Tailwind par défaut
+ * (`blue`, `slate`, `red`... restent disponibles).
+ *
+ * Activation de la typo DashLite (facultatif) : ajouter dans index.html
+ *   <link rel="preconnect" href="https://fonts.googleapis.com" />
+ *   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+ * puis utiliser `font-nunito` sur le body. Sans le lien, la police retombe
+ * sur system-ui, sans casser la mise en page.
+ */
+
+@theme {
+  /* Accent (primaire) — indigo-violet #6576ff et son échelle. */
+  --color-accent: #6576ff;
+  --color-accent-dark: #2c3782;
+  --color-accent-100: #eff1ff;
+  --color-accent-200: #e3e7fe;
+  --color-accent-300: #c4cefe;
+  --color-accent-400: #9cabff;
+  --color-accent-500: #798bff;
+  --color-accent-dim: #ebedff;
+
+  /* Texte et surfaces — l'échelle « base » de DashLite. */
+  --color-base: #364a63;
+  --color-base-dark: #1c2b46;
+  --color-base-400: #8094ae;
+  --color-base-500: #526484;
+  --color-surface: #f5f6fa;
+  --color-ink: #1f2b3a;
+  --color-darker: #101924;
+
+  /* Statuts — couleurs pleines. */
+  --color-success: #1ee0ac;
+  --color-warning: #f4bd0e;
+  --color-danger: #e85347;
+  --color-info: #09c2de;
+
+  /* Statuts « dim » — fond = mix(couleur, blanc, 13 %). */
+  --color-success-dim: #e2fbf4;
+  --color-warning-dim: #fef6e0;
+  --color-danger-dim: #fce9e7;
+  --color-info-dim: #dff7fb;
+
+  /* Polices — display (titres/chiffres) et corps. */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-nunito: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-roboto: "Roboto", ui-sans-serif, system-ui, sans-serif;
+}

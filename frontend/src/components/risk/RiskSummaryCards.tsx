@@ -33,9 +33,9 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
     return null;
   }
 
-  // Deux fermetures cohabitent : celle déduite du silence (règle 12 mois) et
-  // celle confirmée humainement. La carte les sépare — une preuve n'est pas
-  // une déduction.
+  // Le silence et la preuve sont séparés : un compte silencieux depuis 12 mois
+  // est un candidat à vérifier, pas une fermeture. La carte affiche les
+  // candidats et rappelle les fermetures réellement confirmées.
   const cards: {
     title: string;
     value: string | number;
@@ -71,11 +71,11 @@ export default function RiskSummaryCards({ summary }: RiskSummaryCardsProps) {
       color: "amber" as const,
     },
     {
-      title: "Sans activité 12 mois",
-      value: summary.clients_fermes,
-      detail: `${formatCompactFcfa(summary.ca_ferme)} historiques · à vérifier`,
-      hint: "Comptes sans publication depuis 12 mois et sans activité trouvée ailleurs. C'est une déduction de silence, pas une preuve de fermeture : ils sortent des relances, mais restent à vérifier.",
-      extra: `${summary.clients_perdus} fermeture${summary.clients_perdus > 1 ? "s" : ""} confirmée${summary.clients_perdus > 1 ? "s" : ""} par une preuve humaine · ${formatCompactFcfa(summary.ca_perdu)}`,
+      title: "À vérifier (12 mois)",
+      value: summary.clients_candidats_fermeture,
+      detail: `${formatCompactFcfa(summary.ca_candidat_fermeture)} historiques · encore ouverts`,
+      hint: "Comptes sans publication depuis 12 mois et sans activité trouvée ailleurs. C'est un signal de silence, pas une fermeture : ils restent ouverts et relançables jusqu'à une confirmation humaine.",
+      extra: `${summary.clients_fermes} fermeture${summary.clients_fermes > 1 ? "s" : ""} confirmée${summary.clients_fermes > 1 ? "s" : ""} · ${formatCompactFcfa(summary.ca_ferme)}`,
       link: "/veille",
       icon: ShieldOff,
       color: "slate" as const,

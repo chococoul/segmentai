@@ -14,7 +14,22 @@ import {
 } from "recharts";
 import DataTable from "react-data-table-component";
 import { motion } from "framer-motion";
+import {
+  Ban,
+  ClipboardList,
+  FileText,
+  HeartPulse,
+  Mail,
+  Phone,
+  Sparkles,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import InfoTooltip from "../../components/ui/InfoTooltip";
+import Avatar from "../../components/ui/Avatar";
+import Badge from "../../components/ui/Badge";
+import type { BadgeTone } from "../../components/ui/Badge";
+import Card from "../../components/ui/Card";
 import { useCompactLayout } from "../../lib/useCompactLayout";
 import { apiUrl } from "../../lib/api";
 import { churnBarColor, churnColor } from "../../lib/seuils";
@@ -49,7 +64,12 @@ interface ClientScoring {
   est_dormant: boolean;
   est_perdu: boolean;
   est_ferme: boolean;
+  fermeture_candidate: boolean;
+  activite_ailleurs: boolean;
   fermeture: string;
+  rythme_jours: number | null;
+  silence_norme: number;
+  rythme_depasse: boolean;
   raisons: string[];
 }
 
@@ -141,19 +161,26 @@ interface ActivityHistory {
 
 const AUTEUR_DEFAUT = "Sayon";
 
-const PRIORITE_STYLE: Record<string, string> = {
-  Critique: "bg-red-100 text-red-700",
-  Haute: "bg-orange-100 text-orange-700",
-  Normale: "bg-blue-100 text-blue-700",
-  Faible: "bg-green-100 text-green-700",
+const PRIORITE_TONE: Record<string, BadgeTone> = {
+  Critique: "danger",
+  Haute: "warning",
+  Normale: "info",
+  Faible: "neutral",
 };
 
-const SEGMENT_STYLE: Record<string, string> = {
-  VIP: "bg-purple-100 text-purple-700",
-  Fidèle: "bg-green-100 text-green-700",
-  "À risque": "bg-orange-100 text-orange-700",
-  "À reconquérir": "bg-red-100 text-red-700",
+const SEGMENT_TONE: Record<string, BadgeTone> = {
+  VIP: "accent",
+  "Fidèle": "success",
+  "À risque": "warning",
+  "À reconquérir": "danger",
 };
+
+function resultTone(result: string): BadgeTone {
+  if (result === "En attente") return "warning";
+  if (result === "Réponse positive") return "success";
+  if (result === "À relancer") return "info";
+  return "danger";
+}
 
 function formatDateFr(value?: string | null): string {
   if (!value) return "—";
@@ -177,12 +204,6 @@ function formatDateTimeFr(value?: string | null): string {
   if (Number.isNaN(date.getTime())) return value;
 
   return date.toLocaleString("fr-FR");
-}
-
-function resultStyle(result: string): string {
-  if (result === "En attente") return "bg-yellow-100 text-yellow-700";
-  if (result === "Réponse positive") return "bg-green-100 text-green-700";
-  return "bg-red-100 text-red-700";
 }
 
 // ============================================================================
@@ -352,7 +373,7 @@ export default function ClientDetails() {
 
           <Link
             to="/reactivation-clients"
-            className="inline-block mt-6 bg-blue-600 text-white px-5 py-3 rounded-xl"
+            className="inline-block mt-6 bg-accent text-white px-5 py-3 rounded-xl transition hover:bg-accent-dark"
           >
             Retour à la liste
           </Link>
@@ -378,7 +399,7 @@ export default function ClientDetails() {
               setLoading(true);
               loadClient().then(() => setLoading(false));
             }}
-            className="mt-6 bg-blue-600 text-white px-5 py-3 rounded-xl"
+            className="mt-6 bg-accent text-white px-5 py-3 rounded-xl transition hover:bg-accent-dark"
           >
             Réessayer
           </button>
@@ -411,15 +432,7 @@ export default function ClientDetails() {
     {
       name: "Type",
       cell: (row: RecentActivity) => (
-        <span
-          className={
-            row.type === "Job"
-              ? "bg-blue-100 text-blue-700 px-3 py-1 rounded-full"
-              : "bg-orange-100 text-orange-700 px-3 py-1 rounded-full"
-          }
-        >
-          {row.type}
-        </span>
+        <Badge tone={row.type === "Job" ? "info" : "warning"}>{row.type}</Badge>
       ),
       center: true,
     },
@@ -439,11 +452,7 @@ export default function ClientDetails() {
     {
       name: "Résultat",
       cell: (row: ReactivationHistory) => (
-        <span
-          className={`${resultStyle(row.result)} px-2 py-1 rounded-full`}
-        >
-          {row.result}
-        </span>
+        <Badge tone={resultTone(row.result)}>{row.result}</Badge>
       ),
     },
     {
@@ -474,9 +483,7 @@ export default function ClientDetails() {
     {
       name: "Statut",
       cell: (row: ClientCampaign) => (
-        <span className="bg-slate-100 text-slate-700 px-2 py-1 rounded-full">
-          {row.status || "—"}
-        </span>
+        <Badge tone="neutral">{row.status || "—"}</Badge>
       ),
     },
     {
@@ -500,66 +507,67 @@ export default function ClientDetails() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold sm:text-4xl">
-              {identite.organisation}
-            </h1>
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <Avatar name={identite.organisation} size="lg" />
+              <div>
+                <h1 className="text-3xl font-bold text-ink sm:text-4xl">
+                  {identite.organisation}
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                  Fiche client stratégique
+                </p>
+                {identite.variantes.length > 1 && (
+                  <p className="mt-1 text-xs text-slate-400">
+                    Variantes regroupées : {identite.variantes.join(" · ")}
+                  </p>
+                )}
+              </div>
+            </div>
 
-            <p className="text-slate-500 mt-2">Fiche client stratégique</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {!scoring.est_ferme && (
+                <Badge tone={PRIORITE_TONE[scoring.priority] ?? "neutral"} dot>
+                  Priorité · {scoring.priority}
+                </Badge>
+              )}
 
-            {identite.variantes.length > 1 && (
-              <p className="text-xs text-slate-400 mt-1">
-                Variantes regroupées : {identite.variantes.join(" · ")}
-              </p>
-            )}
+              {!scoring.est_ferme && (
+                <Badge tone={SEGMENT_TONE[scoring.segment] ?? "neutral"} dot>
+                  Segment RFM · {scoring.segment}
+                </Badge>
+              )}
+
+              {scoring.est_dormant && (
+                <Badge tone="warning">Grand compte dormant</Badge>
+              )}
+
+              {scoring.fermeture_candidate && (
+                <Badge tone="info">À vérifier</Badge>
+              )}
+
+              {scoring.activite_ailleurs && (
+                <Badge tone="info">Publie ailleurs</Badge>
+              )}
+
+              {scoring.est_perdu ? (
+                <Badge tone="neutral">Compte perdu</Badge>
+              ) : (
+                scoring.est_ferme && (
+                  <Badge tone="neutral" variant="solid">
+                    Fermé
+                  </Badge>
+                )
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {!scoring.est_ferme && (
-              <span
-                className={`${PRIORITE_STYLE[scoring.priority] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
-                title="Urgence commerciale, dérivée du risque de churn et de la valeur du compte"
-              >
-                <span className="font-normal opacity-70">Priorité · </span>
-                {scoring.priority}
-              </span>
-            )}
-
-            {!scoring.est_ferme && (
-              <span
-                className={`${SEGMENT_STYLE[scoring.segment] ?? "bg-slate-100 text-slate-700"} px-3 py-1 rounded-full text-sm font-semibold`}
-                title="Segment RFM : valeur historique du compte (Récence, Fréquence, Montant)"
-              >
-                <span className="font-normal opacity-70">Segment RFM · </span>
-                {scoring.segment}
-              </span>
-            )}
-
-            {scoring.est_dormant && (
-              <span className="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-sm font-semibold">
-                Grand compte dormant
-              </span>
-            )}
-
-            {scoring.est_perdu ? (
-              <span className="bg-slate-200 text-slate-700 px-3 py-1 rounded-full text-sm font-semibold">
-                Compte perdu
-              </span>
-            ) : (
-              scoring.est_ferme && (
-                <span className="bg-slate-800 text-white px-3 py-1 rounded-full text-sm font-semibold">
-                  Fermé
-                </span>
-              )
-            )}
-
-            <span className="text-xs text-slate-400">
-              Source {identite.source} · fraîcheur du{" "}
-              {formatDateFr(identite.fraicheur)}
-            </span>
-          </div>
-        </div>
+          <p className="mt-4 text-xs text-slate-400">
+            Source {identite.source} · fraîcheur du{" "}
+            {formatDateFr(identite.fraicheur)}
+          </p>
+        </Card>
 
         {scoring.est_ferme && crm.pertes.length === 0 && (
           <div className="bg-slate-100 border border-slate-300 rounded-2xl p-4 text-slate-700">
@@ -568,6 +576,29 @@ export default function ClientDetails() {
             <p className="text-sm mt-1">
               {scoring.fermeture}. Aucune relance n'est programmée pour ce
               compte ; la fiche reste consultable pour référence.
+            </p>
+          </div>
+        )}
+
+        {scoring.fermeture_candidate && !scoring.est_ferme && (
+          <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-800">
+            <p className="font-semibold">Compte à vérifier</p>
+
+            <p className="mt-1 text-sm">
+              {scoring.fermeture}. Le compte reste ouvert et relançable : une
+              confirmation humaine est nécessaire avant toute fermeture.
+            </p>
+          </div>
+        )}
+
+        {scoring.activite_ailleurs && !scoring.est_ferme && (
+          <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-cyan-800">
+            <p className="font-semibold">Publie ailleurs</p>
+
+            <p className="mt-1 text-sm">
+              Une activité récente a été retrouvée ailleurs : le compte n'est
+              pas fermé et sort de la file de vérification. C'est une
+              opportunité de reconquête.
             </p>
           </div>
         )}
@@ -639,11 +670,12 @@ export default function ClientDetails() {
         {/* Santé du compte : segment, churn, raison codes */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="bg-white rounded-2xl p-6 shadow-sm lg:col-span-2">
-            <h2 className="text-xl font-semibold mb-4">
-              🩺 Santé du compte
+            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+              <HeartPulse size={20} aria-hidden="true" className="text-danger" />
+              Santé du compte
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-slate-50 rounded-xl p-4">
                 <p className="text-sm text-slate-500">Segment RFM</p>
                 <p className="text-2xl font-bold mt-1">
@@ -693,6 +725,27 @@ export default function ClientDetails() {
                   Urgence commerciale, pas un segment
                 </p>
               </div>
+
+              <div className="bg-slate-50 rounded-xl p-4">
+                <p className="text-sm text-slate-500">Rythme de publication</p>
+                <p className="text-2xl font-bold mt-1">
+                  {scoring.rythme_jours !== null
+                    ? `${scoring.rythme_jours} j`
+                    : "—"}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">
+                  Cycle habituel entre deux publications
+                </p>
+                <p className="text-sm text-slate-600 mt-2">
+                  Silence actuel :{" "}
+                  <b>{scoring.silence_norme.toFixed(1)}×</b> le cycle
+                </p>
+                {scoring.rythme_depasse && (
+                  <p className="mt-1 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                    Rythme dépassé
+                  </p>
+                )}
+              </div>
             </div>
 
             <h3 className="text-sm font-semibold text-slate-500 mt-6 mb-2">
@@ -713,7 +766,10 @@ export default function ClientDetails() {
           </div>
 
           <div className="bg-white rounded-2xl p-6 shadow-sm">
-            <h2 className="text-xl font-semibold mb-4">💰 Valeur</h2>
+            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+              <Wallet size={20} aria-hidden="true" className="text-accent" />
+              Valeur
+            </h2>
 
             <div className="space-y-4">
               <div>
@@ -803,13 +859,12 @@ export default function ClientDetails() {
         {/* Analyse IA */}
         <div className="bg-white rounded-2xl p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-xl font-semibold">
-              🤖 Analyse — opportunité de réactivation
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              <Sparkles size={20} aria-hidden="true" className="text-accent" />
+              Analyse — opportunité de réactivation
             </h2>
 
-            <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm">
-              Confiance {insight.confiance}
-            </span>
+            <Badge tone="info">Confiance {insight.confiance}</Badge>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -838,21 +893,26 @@ export default function ClientDetails() {
 
         {/* Action recommandée */}
         <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">Action Recommandée</h2>
+          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+            <Sparkles size={20} aria-hidden="true" className="text-accent" />
+            Action recommandée
+          </h2>
 
           <motion.div
             whileHover={{ y: -2, scale: 1.03 }}
             whileTap={{ scale: 0.98 }}
-            className="inline-flex items-center px-5 py-3 rounded-full bg-red-100 text-red-700 font-medium shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-danger-dim text-red-700 font-medium shadow-sm"
           >
-            📞 {scoring.action}
+            <Phone size={16} aria-hidden="true" />
+            <span>{scoring.action}</span>
           </motion.div>
         </div>
 
         {/* Historique d'activité */}
         <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <h2 className="text-xl font-semibold mb-6">
-            📈 Historique d'activité
+          <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
+            <TrendingUp size={20} aria-hidden="true" className="text-accent" />
+            Historique d'activité
           </h2>
 
           {history.length === 0 ? (
@@ -866,8 +926,8 @@ export default function ClientDetails() {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="jobs" fill="#2563eb" name="Jobs" />
-                <Bar dataKey="tenders" fill="#f97316" name="AO" />
+                <Bar dataKey="jobs" fill="#6576ff" name="Jobs" />
+                <Bar dataKey="tenders" fill="#f4bd0e" name="AO" />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -875,7 +935,10 @@ export default function ClientDetails() {
 
         {/* Activités récentes */}
         <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <h2 className="text-xl font-semibold mb-6">📝 Activités Récentes</h2>
+          <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
+            <FileText size={20} aria-hidden="true" className="text-accent" />
+            Activités Récentes
+          </h2>
 
           <p className="text-sm text-slate-500 mb-4">
             {activities.length} activités détectées
@@ -896,15 +959,9 @@ export default function ClientDetails() {
                       {row.titre}
                     </p>
 
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                        row.type === "Job"
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-orange-100 text-orange-700"
-                      }`}
-                    >
+                    <Badge tone={row.type === "Job" ? "info" : "warning"}>
                       {row.type}
-                    </span>
+                    </Badge>
                   </div>
 
                   <p className="mt-1 text-xs text-slate-500">
@@ -941,7 +998,7 @@ export default function ClientDetails() {
           <div className="bg-white rounded-xl p-4">
             <button
               onClick={() => setShowActionModal(true)}
-              className="bg-red-600 text-white px-4 py-2 rounded-xl"
+              className="bg-danger text-white px-4 py-2 rounded-xl transition hover:opacity-90"
             >
               Marquer comme traité
             </button>
@@ -962,13 +1019,9 @@ export default function ClientDetails() {
                           {formatDateTimeFr(row.action_date)} · {row.channel}
                         </p>
 
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${resultStyle(
-                            row.result,
-                          )}`}
-                        >
+                        <Badge tone={resultTone(row.result)}>
                           {row.result}
-                        </span>
+                        </Badge>
                       </div>
 
                       {row.notes && (
@@ -1015,7 +1068,7 @@ export default function ClientDetails() {
                 whileHover={{ y: -2, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ duration: 0.15 }}
-                className="bg-blue-600 text-white px-5 py-3 rounded-full shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-accent text-white px-5 py-3 rounded-full shadow-sm transition hover:bg-accent-dark disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {noteSaving ? "Enregistrement…" : "Ajouter une note"}
               </motion.button>
@@ -1049,7 +1102,10 @@ export default function ClientDetails() {
 
         {/* Campagnes */}
         <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">📧 Campagnes</h2>
+          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+            <Mail size={20} aria-hidden="true" className="text-accent" />
+            Campagnes
+          </h2>
 
           <p className="text-sm text-slate-500 mb-4">
             {crm.campagnes.length} campagne
@@ -1070,9 +1126,7 @@ export default function ClientDetails() {
                       {row.campaign_name}
                     </p>
 
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                      {row.status || "—"}
-                    </span>
+                    <Badge tone="neutral">{row.status || "—"}</Badge>
                   </div>
 
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
@@ -1099,7 +1153,10 @@ export default function ClientDetails() {
 
         {/* Pertes */}
         <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">🚫 Pertes déclarées</h2>
+          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+            <Ban size={20} aria-hidden="true" className="text-danger" />
+            Pertes déclarées
+          </h2>
 
           {crm.pertes.length === 0 ? (
             <p className="text-sm text-slate-500">
@@ -1128,7 +1185,10 @@ export default function ClientDetails() {
       {showActionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6">
-            <h2 className="text-xl font-bold mb-4">📋 Nouvelle Action</h2>
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+              <ClipboardList size={20} aria-hidden="true" />
+              Nouvelle Action
+            </h2>
 
             <div className="space-y-4">
               <div>
@@ -1188,7 +1248,7 @@ export default function ClientDetails() {
               <button
                 onClick={saveAction}
                 disabled={actionSaving}
-                className="px-4 py-2 rounded-xl bg-red-600 text-white disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-danger text-white transition hover:opacity-90 disabled:opacity-50"
               >
                 {actionSaving ? "Enregistrement…" : "Enregistrer"}
               </button>

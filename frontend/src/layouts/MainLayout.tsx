@@ -11,6 +11,7 @@ import {
   Settings,
   X,
   CalendarClock,
+  ListChecks,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -21,7 +22,8 @@ const navigation: {
   icon: LucideIcon;
   end?: boolean;
 }[] = [
-  { to: "/", label: "Tableau de bord", icon: LayoutDashboard, end: true },
+  { to: "/", label: "Aujourd'hui", icon: ListChecks, end: true },
+  { to: "/pilotage", label: "Pilotage", icon: LayoutDashboard },
   { to: "/contrats", label: "Contrats", icon: CalendarClock },
   { to: "/customers", label: "Clients", icon: Users },
   { to: "/publications", label: "Publications", icon: FileText },
@@ -59,7 +61,7 @@ export default function MainLayout({
   return (
     <div className="min-h-screen bg-slate-100">
       {/* Barre mobile : le menu latéral de 288 px ne tient pas sur téléphone. */}
-      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-slate-900 px-4 py-3 text-white lg:hidden">
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-ink px-4 py-3 text-white lg:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
           <img
             src="/assets/images/logo1.png"
@@ -96,7 +98,7 @@ export default function MainLayout({
 
         <aside
           id="app-nav"
-          className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col overflow-y-auto bg-slate-900 p-6 text-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen ${
+          className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col overflow-y-auto bg-ink p-6 text-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen ${
             open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
           }`}
         >
@@ -139,7 +141,7 @@ export default function MainLayout({
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
-                      ? "bg-blue-600 font-medium text-white"
+                      ? "bg-accent font-medium text-white"
                       : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`
                 }

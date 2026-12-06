@@ -6,6 +6,8 @@ import {
 } from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard";
+import Aujourdhui from "./pages/Aujourdhui";
+import MaquettePilotage from "./pages/MaquettePilotage";
 import Customers from "./pages/Customers";
 import Contrats from "./pages/Contrats";
 import Automations from "./pages/Automations";
@@ -20,7 +22,11 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Aujourdhui />} />
+        <Route path="/aujourdhui" element={<Navigate to="/" replace />} />
+        <Route path="/pilotage" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Navigate to="/pilotage" replace />} />
+        <Route path="/maquette-pilotage" element={<MaquettePilotage />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/contrats" element={<Contrats />} />
         <Route path="/publications" element={<Publications />} />

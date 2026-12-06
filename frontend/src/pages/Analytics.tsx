@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Legend,
 } from "recharts";
 import axios from "axios";
 import { useEffect, useState } from "react";
@@ -17,11 +18,15 @@ import { useCompactLayout } from "../lib/useCompactLayout";
 interface Secteur {
   secteur: string;
   total: number;
+  offres_emploi: number;
+  appels_offre: number;
 }
 
 interface Ville {
   ville: string;
   total: number;
+  offres_emploi: number;
+  appels_offre: number;
 }
 
 /**
@@ -35,7 +40,7 @@ function RankedList({
   max,
   color,
 }: {
-  rows: { name: string; total: number }[];
+  rows: { name: string; total: number; detail?: string }[];
   label: string;
   max: number;
   color: string;
@@ -56,6 +61,9 @@ function RankedList({
               {row.total}
             </span>
           </div>
+          {row.detail && (
+            <p className="text-xs text-slate-400">{row.detail}</p>
+          )}
           <div
             className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
             role="img"
@@ -159,6 +167,7 @@ export default function Analytics() {
               rows={secteurs.map((row) => ({
                 name: row.secteur,
                 total: row.total,
+                detail: `${row.offres_emploi} offres · ${row.appels_offre} appels`,
               }))}
               label="Secteur"
               max={maxSecteur}
@@ -172,7 +181,20 @@ export default function Analytics() {
                   <XAxis dataKey="secteur" tick={{ fontSize: 11 }} />
                   <YAxis />
                   <Tooltip />
-                  <Bar dataKey="total" fill="#2563eb" radius={[8, 8, 0, 0]} />
+                  <Legend />
+                  <Bar
+                    dataKey="offres_emploi"
+                    name="Offres d'emploi"
+                    stackId="a"
+                    fill="#2563eb"
+                  />
+                  <Bar
+                    dataKey="appels_offre"
+                    name="Appels d'offres"
+                    stackId="a"
+                    fill="#93c5fd"
+                    radius={[8, 8, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -189,6 +211,7 @@ export default function Analytics() {
               rows={villes.map((row) => ({
                 name: row.ville || "Ville inconnue",
                 total: row.total,
+                detail: `${row.offres_emploi} offres · ${row.appels_offre} appels`,
               }))}
               label="Ville"
               max={maxVille}
@@ -202,7 +225,20 @@ export default function Analytics() {
                   <XAxis dataKey="ville" tick={{ fontSize: 11 }} />
                   <YAxis />
                   <Tooltip />
-                  <Bar dataKey="total" fill="#10b981" radius={[8, 8, 0, 0]} />
+                  <Legend />
+                  <Bar
+                    dataKey="offres_emploi"
+                    name="Offres d'emploi"
+                    stackId="a"
+                    fill="#10b981"
+                  />
+                  <Bar
+                    dataKey="appels_offre"
+                    name="Appels d'offres"
+                    stackId="a"
+                    fill="#6ee7b7"
+                    radius={[8, 8, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -188,10 +188,10 @@ def lister_contrats() -> list[dict]:
         rows = conn.execute(
             text(
                 """
-                SELECT nom_contrat, organisation, type, objet, confidentiel,
+                SELECT id, nom_contrat, organisation, type, objet, confidentiel,
                        date_debut, date_fin, jobs_3ans, tenders_3ans,
                        jobs_12m, tenders_12m, taux_consommation,
-                       valeur_estimee, source_valeur, statut, note
+                       valeur_estimee, source_valeur, statut, note, archive
                 FROM contrats
                 ORDER BY valeur_estimee DESC
                 """
@@ -203,6 +203,8 @@ def lister_contrats() -> list[dict]:
 
     for row in rows:
         item = dict(row)
+        item["id"] = int(item["id"])
+        item["archive"] = bool(item["archive"])
         fin_date = item["date_fin"]
         item["valeur_estimee"] = int(item["valeur_estimee"])
         item["date_debut"] = (
@@ -239,6 +241,236 @@ def echeances_a_relancer(seuil_jours: int = 90) -> list[dict]:
     result.sort(key=lambda c: c["jours_restants"])
 
     return result
+
+
+# ---------------------------------------------------------------------------
+# Écritures (créer / modifier / archiver)
+# ---------------------------------------------------------------------------
+
+def _forfait_annuel() -> int:
+    """Moyenne annualisée des contrats non confidentiels.
+
+    Sert à estimer la valeur d'un contrat confidentiel, dont le volume est
+    masqué derrière des libellés anonymes.
+    """
+
+    with engine.connect() as conn:
+        valeur = conn.execute(
+            text(
+                """
+                SELECT avg(valeur_estimee / (1.0 * (date_fin - date_debut) / 365.25))
+                FROM contrats
+                WHERE NOT confidentiel
+                  AND date_debut IS NOT NULL
+                  AND date_fin IS NOT NULL
+                  AND archive = false
+                """
+            )
+        ).scalar()
+
+    return int(valeur) if valeur else 0
+
+
+def _volume_et_valeur(
+    organisation: str, confidentiel: bool, debut: str | None, fin: str | None
+) -> dict:
+    """Re-calcule volume, taux de consommation et valeur estimée d'un contrat."""
+
+    jobs, tenders = _volume_3ans(organisation)
+    jobs_12m, tenders_12m = _volume_12_mois(organisation)
+
+    if confidentiel:
+        jobs = tenders = jobs_12m = tenders_12m = 0
+        valeur = (
+            int(_forfait_annuel() * _duree_annees(debut, fin))
+            if debut and fin
+            else 0
+        )
+        return {
+            "jobs_3ans": 0,
+            "tenders_3ans": 0,
+            "jobs_12m": 0,
+            "tenders_12m": 0,
+            "taux_consommation": None,
+            "valeur_estimee": valeur,
+            "source_valeur": "estimee_forfait",
+        }
+
+    reference = (jobs + tenders) / 3
+    taux = (
+        int(round(100 * (jobs_12m + tenders_12m) / reference))
+        if reference > 0
+        else None
+    )
+
+    return {
+        "jobs_3ans": jobs,
+        "tenders_3ans": tenders,
+        "jobs_12m": jobs_12m,
+        "tenders_12m": tenders_12m,
+        "taux_consommation": taux,
+        "valeur_estimee": jobs * PRIX_OFFRE_TTC + tenders * PRIX_AO_TTC,
+        "source_valeur": "estimee",
+    }
+
+
+def _contrat_par_id(contrat_id: int) -> dict | None:
+    """Contrat sérialisé (même forme que `lister_contrats`), ou None."""
+
+    for contrat in lister_contrats():
+        if contrat["id"] == contrat_id:
+            return contrat
+    return None
+
+
+def creer_contrat(data: dict) -> dict:
+    """Crée un contrat et retourne sa version sérialisée."""
+
+    nom = (data.get("nom_contrat") or "").strip()
+    organisation = (data.get("organisation") or "").strip()
+
+    if not nom or not organisation:
+        raise ValueError("nom_contrat et organisation sont obligatoires.")
+
+    confidentiel = bool(data.get("confidentiel", False))
+    debut = data.get("date_debut") or None
+    fin = data.get("date_fin") or None
+    est = _volume_et_valeur(organisation, confidentiel, debut, fin)
+
+    with engine.begin() as conn:
+        nouveau_id = conn.execute(
+            text(
+                """
+                INSERT INTO contrats
+                    (nom_contrat, organisation, type, objet, confidentiel,
+                     date_debut, date_fin, jobs_3ans, tenders_3ans,
+                     jobs_12m, tenders_12m, taux_consommation,
+                     valeur_estimee, source_valeur, statut, note)
+                VALUES
+                    (:nom, :org, :type, :objet, :conf, :debut, :fin,
+                     :jobs, :tenders, :jobs12, :tenders12, :taux,
+                     :valeur, :source, :statut, :note)
+                RETURNING id
+                """
+            ),
+            {
+                "nom": nom,
+                "org": organisation,
+                "type": data.get("type", "abonnement"),
+                "objet": data.get("objet", "sponsoring"),
+                "conf": confidentiel,
+                "debut": debut,
+                "fin": fin,
+                "jobs": est["jobs_3ans"],
+                "tenders": est["tenders_3ans"],
+                "jobs12": est["jobs_12m"],
+                "tenders12": est["tenders_12m"],
+                "taux": est["taux_consommation"],
+                "valeur": est["valeur_estimee"],
+                "source": est["source_valeur"],
+                "statut": data.get("statut", "actif"),
+                "note": data.get("note"),
+            },
+        ).scalar_one()
+
+    return _contrat_par_id(int(nouveau_id))
+
+
+def modifier_contrat(contrat_id: int, data: dict) -> dict:
+    """Met à jour partiellement un contrat, puis re-calcule volume/valeur.
+
+    Seuls les champs présents dans `data` sont modifiés. Un PATCH ne doit pas
+    réinitialiser les autres colonnes (statut, note, dates, nom…) : les valeurs
+    absentes sont reprises de l'existant. Le `nom_contrat` est désormais
+    éditable, comme dans le formulaire frontend.
+    """
+
+    actuel = _contrat_par_id(contrat_id)
+
+    if actuel is None:
+        raise LookupError(f"Contrat {contrat_id} introuvable.")
+
+    def _valeur(cle, defaut=None):
+        """Valeur fournie si la clé est présente, sinon valeur actuelle."""
+        if cle in data:
+            return data[cle]
+        return actuel.get(cle, defaut)
+
+    nom = (_valeur("nom_contrat") or "").strip()
+    organisation = (_valeur("organisation") or "").strip()
+
+    if not nom or not organisation:
+        raise ValueError("nom_contrat et organisation sont obligatoires.")
+
+    confidentiel = bool(_valeur("confidentiel", False))
+    debut = _valeur("date_debut") or None
+    fin = _valeur("date_fin") or None
+    est = _volume_et_valeur(organisation, confidentiel, debut, fin)
+
+    with engine.begin() as conn:
+        mis_a_jour = conn.execute(
+            text(
+                """
+                UPDATE contrats
+                SET nom_contrat = :nom,
+                    organisation = :org,
+                    type = :type,
+                    objet = :objet,
+                    confidentiel = :conf,
+                    date_debut = :debut,
+                    date_fin = :fin,
+                    jobs_3ans = :jobs,
+                    tenders_3ans = :tenders,
+                    jobs_12m = :jobs12,
+                    tenders_12m = :tenders12,
+                    taux_consommation = :taux,
+                    valeur_estimee = :valeur,
+                    source_valeur = :source,
+                    statut = :statut,
+                    note = :note
+                WHERE id = :id
+                """
+            ),
+            {
+                "id": contrat_id,
+                "nom": nom,
+                "org": organisation,
+                "type": _valeur("type", "abonnement"),
+                "objet": _valeur("objet", "sponsoring"),
+                "conf": confidentiel,
+                "debut": debut,
+                "fin": fin,
+                "jobs": est["jobs_3ans"],
+                "tenders": est["tenders_3ans"],
+                "jobs12": est["jobs_12m"],
+                "tenders12": est["tenders_12m"],
+                "taux": est["taux_consommation"],
+                "valeur": est["valeur_estimee"],
+                "source": est["source_valeur"],
+                "statut": _valeur("statut", "actif"),
+                "note": _valeur("note"),
+            },
+        ).rowcount
+
+    if not mis_a_jour:
+        raise LookupError(f"Contrat {contrat_id} introuvable.")
+
+    return _contrat_par_id(contrat_id)
+
+
+def archiver_contrat(contrat_id: int, archive: bool) -> dict:
+    """Archive (ou restaure) un contrat. Les données restent consultables."""
+
+    with engine.begin() as conn:
+        mis_a_jour = conn.execute(
+            text("UPDATE contrats SET archive = :archive WHERE id = :id"),
+            {"id": contrat_id, "archive": archive},
+        ).rowcount
+
+    if not mis_a_jour:
+        raise LookupError(f"Contrat {contrat_id} introuvable.")
+
+    return _contrat_par_id(contrat_id)
 
 
 def clients_sans_contrat(activite_mois: int = 12) -> list[dict]:
@@ -335,6 +567,9 @@ def importer_contrats() -> dict[str, int]:
         ))
         conn.execute(text(
             "ALTER TABLE contrats ADD COLUMN IF NOT EXISTS taux_consommation integer"
+        ))
+        conn.execute(text(
+            "ALTER TABLE contrats ADD COLUMN IF NOT EXISTS archive boolean NOT NULL DEFAULT false"
         ))
 
     lignes = estimer_contrats()

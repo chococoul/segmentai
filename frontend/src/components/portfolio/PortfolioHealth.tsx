@@ -6,6 +6,7 @@ export interface PortfolioHealthData {
   activite: {
     actifs: number;
     a_relancer: number;
+    candidats_fermeture: number;
     fermes: number;
     actifs_ailleurs: number;
   };
@@ -20,11 +21,17 @@ export interface PortfolioHealthData {
   } | null;
 }
 
-type ActivityKey = "actifs" | "a_relancer" | "actifs_ailleurs" | "fermes";
+type ActivityKey =
+  | "actifs"
+  | "a_relancer"
+  | "candidats_fermeture"
+  | "actifs_ailleurs"
+  | "fermes";
 
 const STATUS_ORDER: ActivityKey[] = [
   "actifs",
   "a_relancer",
+  "candidats_fermeture",
   "actifs_ailleurs",
   "fermes",
 ];
@@ -32,33 +39,38 @@ const STATUS_ORDER: ActivityKey[] = [
 const STATUS_LABEL: Record<ActivityKey, string> = {
   actifs: "Actifs",
   a_relancer: "À relancer",
+  candidats_fermeture: "À vérifier",
   actifs_ailleurs: "Actifs ailleurs",
-  fermes: "Sans activité 12 mois",
+  fermes: "Fermés confirmés",
 };
 
 const STATUS_HINT: Record<ActivityKey, string> = {
   actifs: "publication il y a moins de 90 jours",
-  a_relancer: "silence de 91 à 365 jours",
+  a_relancer: "silence de 91 à 364 jours",
+  candidats_fermeture:
+    "silence de 12 mois ou plus, fermeture non confirmée : à vérifier",
   actifs_ailleurs: "silence ici, mais une annonce récente ailleurs",
-  fermes: "aucune publication depuis 12 mois",
+  fermes: "fermeture confirmée par une perte ou une preuve humaine",
 };
 
 const STATUS_BAR: Record<ActivityKey, string> = {
   actifs: "bg-emerald-500",
   a_relancer: "bg-amber-400",
+  candidats_fermeture: "bg-violet-400",
   actifs_ailleurs: "bg-sky-400",
-  fermes: "bg-slate-400",
+  fermes: "bg-slate-500",
 };
 
 const STATUS_DOT: Record<ActivityKey, string> = {
   actifs: "bg-emerald-500",
   a_relancer: "bg-amber-400",
+  candidats_fermeture: "bg-violet-400",
   actifs_ailleurs: "bg-sky-400",
-  fermes: "bg-slate-400",
+  fermes: "bg-slate-500",
 };
 
-/** Seuil de fermeture, aligné sur `client_score.SILENCE_FERMETURE_JOURS`. */
-const CLOSED_DAYS = 365;
+/** Seuil de silence, aligné sur `client_score.SILENCE_FERMETURE_JOURS`. */
+const VERIFY_DAYS = 365;
 
 function pct(value: number, total: number): number {
   return total > 0 ? (value / total) * 100 : 0;
@@ -95,9 +107,16 @@ export default function PortfolioHealth({
 }: {
   health: PortfolioHealthData;
 }) {
-  const { actifs, a_relancer, actifs_ailleurs, fermes } = health.activite;
+  const {
+    actifs,
+    a_relancer,
+    candidats_fermeture,
+    actifs_ailleurs,
+    fermes,
+  } = health.activite;
 
-  const total = actifs + a_relancer + actifs_ailleurs + fermes;
+  const total =
+    actifs + a_relancer + candidats_fermeture + actifs_ailleurs + fermes;
   const ouvert = total - fermes;
   const next = health.prochaine_relance;
 
@@ -118,7 +137,7 @@ export default function PortfolioHealth({
 
           <p className="text-sm text-slate-600">
             <b className="text-slate-900">{ouvert}</b> encore ouvertes ·{" "}
-            <b className="text-slate-900">{fermes}</b> fermées
+            <b className="text-slate-900">{fermes}</b> fermées confirmées
           </p>
 
           <p className="text-sm text-slate-600">
@@ -143,18 +162,18 @@ export default function PortfolioHealth({
         <Column label="Répartition par récence">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <span className="text-sm text-slate-600">
-              <b className="text-slate-900">{fermes}</b> comptes sans activité
-              depuis plus d'un an
+              <b className="text-slate-900">{candidats_fermeture}</b> comptes à
+              vérifier (12 mois de silence ou plus)
             </span>
             <span className="text-sm font-semibold text-slate-600">
-              {total > 0 ? Math.round(pct(fermes, total)) : 0} %
+              {total > 0 ? Math.round(pct(candidats_fermeture, total)) : 0} %
             </span>
           </div>
 
           <div
             className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
             role="img"
-            aria-label={`Actifs ${actifs}, à relancer ${a_relancer}, actifs ailleurs ${actifs_ailleurs}, sans activité 12 mois ${fermes}`}
+            aria-label={`Actifs ${actifs}, à relancer ${a_relancer}, à vérifier ${candidats_fermeture}, actifs ailleurs ${actifs_ailleurs}, fermés confirmés ${fermes}`}
           >
             {STATUS_ORDER.map((key) => (
               <div
@@ -182,8 +201,9 @@ export default function PortfolioHealth({
           </ul>
 
           <p className="text-xs text-slate-400">
-            Un compte sans publication depuis 12 mois et sans activité trouvée
-            ailleurs est fermé : il ne figure plus dans les relances.
+            Un compte silencieux depuis 12 mois reste ouvert : il entre dans la
+            file de vérification. Seule une fermeture confirmée sort des
+            relances.
           </p>
         </Column>
 
@@ -198,7 +218,7 @@ export default function PortfolioHealth({
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      next.jours_inactivite > CLOSED_DAYS
+                      next.jours_inactivite > VERIFY_DAYS
                         ? "bg-rose-100 text-rose-700"
                         : "bg-amber-100 text-amber-700"
                     }`}

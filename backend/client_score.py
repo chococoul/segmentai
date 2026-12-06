@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 import pandas as pd
 from sqlalchemy import text
 from app.database import engine
@@ -18,11 +21,17 @@ INACTIVITE_PLAFOND_JOURS = 180
 DORMANT_RFM_MIN = 9
 DORMANT_INACTIVITE_MIN = 90
 
-# Règle de fermeture demandée par le client : un compte sans publication depuis
-# 12 mois, et sans trace d'activité ailleurs, est considéré comme fermé. C'est
-# une règle de gestion — d'où le motif affiché à côté du statut — pas un acte
-# juridique. Une preuve d'activité ailleurs annule la fermeture.
+# Signal de silence : un compte sans publication depuis 12 mois, et sans trace
+# d'activité ailleurs, devient un CANDIDAT À VÉRIFIER. Il n'est jamais fermé
+# automatiquement : une société peut rester deux ou trois ans sans recruter puis
+# revenir. Seule une confirmation humaine (`organisation_verification`,
+# `review='confirme'` et `result='ferme'`) ferme le compte.
 SILENCE_FERMETURE_JOURS = 365
+
+# Fenêtre de recherche d'une preuve d'activité ailleurs. Volontairement séparée
+# du seuil de silence : une annonce de plus de 12 mois ne prouve pas une
+# activité actuelle, même si le silence, lui, reste un signal à vérifier.
+ACTIVITE_AILLEURS_JOURS = 365
 
 # Seuils adaptatifs : le silence n'a pas le même sens pour un compte qui publie
 # chaque semaine et pour un compte qui publie chaque trimestre. On compare donc
@@ -246,8 +255,9 @@ def _load_closed_keys():
 def _load_activity_evidence_keys():
     """Organisations vues publiant ailleurs récemment.
 
-    Une seule annonce retrouvée ailleurs suffit à annuler la fermeture : sans
-    cette preuve, `SILENCE_FERMETURE_JOURS` conclurait « fermé » à tort.
+    Une preuve d'activité ailleurs écarte le compte de la file de vérification :
+    il n'est pas silencieux partout, seulement sur Malibaara. La fenêtre de
+    preuve (`ACTIVITE_AILLEURS_JOURS`) est indépendante du seuil de silence.
     """
 
     try:
@@ -263,7 +273,7 @@ def _load_activity_evidence_keys():
             engine,
             params={
                 "resultats": list(RESULTATS_ACTIVITE_AILLEURS),
-                "jours": SILENCE_FERMETURE_JOURS,
+                "jours": ACTIVITE_AILLEURS_JOURS,
             },
         )
     except Exception:
@@ -273,15 +283,15 @@ def _load_activity_evidence_keys():
 
 
 def _closure_reason(row):
-    """Motif lisible de la fermeture, vide si le compte est ouvert."""
+    """Motif lisible de la fermeture ou du signal de vérification."""
 
     if bool(row["est_ferme_confirme"]):
         return "Fermeture confirmée (perte documentée ou preuve validée)"
 
-    if bool(row["est_ferme_auto"]):
+    if bool(row.get("fermeture_candidate", False)):
         return (
-            "Aucune publication depuis 12 mois, "
-            "aucune activité trouvée ailleurs"
+            "Aucune publication depuis 12 mois, aucune activité trouvée "
+            "ailleurs — fermeture à confirmer"
         )
 
     return ""
@@ -341,19 +351,14 @@ def _score_frame(clients, source="realtime"):
     )
     clients["rythme_depasse"] = clients["silence_norme"] > RYTHME_SEUIL
 
-    # Fermeture : preuve confirmée, ou règle 12 mois sans activité ailleurs.
+    # Fermeture : uniquement une preuve confirmée (perte documentée ou preuve
+    # humaine `ferme`). Le silence de 12 mois ne ferme plus rien : il produit un
+    # candidat à vérifier, calculé plus bas une fois `est_perdu` connu.
     clients["est_ferme_confirme"] = clients["cle"].isin(_load_closed_keys())
     clients["activite_ailleurs"] = clients["cle"].isin(
         _load_activity_evidence_keys()
     )
-    clients["est_ferme_auto"] = (
-        (clients["jours_depuis_pub"] >= SILENCE_FERMETURE_JOURS)
-        & (~clients["activite_ailleurs"])
-        & (~clients["est_ferme_confirme"])
-    )
-    clients["est_ferme"] = (
-        clients["est_ferme_confirme"] | clients["est_ferme_auto"]
-    )
+    clients["est_ferme"] = clients["est_ferme_confirme"]
 
     # =====================
     # RECENCY
@@ -464,6 +469,16 @@ def _score_frame(clients, source="realtime"):
         .isin(_load_loss_keys())
     )
 
+    # Candidat à vérifier : silence ≥ 12 mois, aucune activité trouvée ailleurs,
+    # pas de fermeture confirmée et pas de perte déclarée. Le compte reste
+    # OUVERT et relançable ; il entre seulement dans la file de vérification.
+    clients["fermeture_candidate"] = (
+        (clients["jours_depuis_pub"] >= SILENCE_FERMETURE_JOURS)
+        & (~clients["activite_ailleurs"])
+        & (~clients["est_ferme_confirme"])
+        & (~clients["est_perdu"])
+    )
+
     # Grand compte dormant : forte valeur (RFM >= 9) ET silence >= 90 jours.
     # C'est le segment que le scoring RFM seul ne remonte pas. Un compte fermé
     # n'est pas une cible de relance, même s'il a beaucoup publié par le passé.
@@ -521,6 +536,44 @@ def build_client_scores(source="realtime"):
     return _score_frame(load_client_interactions(source), source)
 
 
+def _json_safe(records):
+    """Remplace les NaN/NaT pandas par ``None`` pour un JSON propre.
+
+    Plusieurs colonnes du moteur (`rythme_jours`, `silence_norme`, dates
+    absentes) peuvent contenir un NaN : sans ce nettoyage, la sérialisation
+    FastAPI produit des valeurs non standard. On normalise ici, au plus près
+    du moteur, pour que toutes les listes exposent le même contrat.
+    """
+
+    for rec in records:
+        for key, value in list(rec.items()):
+            if isinstance(value, float) and pd.isna(value):
+                rec[key] = None
+
+    return records
+
+
+def _normalise_rythme(records):
+    """Arrondit le rythme/silence et force `rythme_depasse` en booléen.
+
+    Le rythme est inconnu pour les comptes à une seule publication : on renvoie
+    ``None`` plutôt qu'un NaN, qui ferait échouer la sérialisation JSON.
+    """
+
+    for rec in records:
+        rythme = rec.get("rythme_jours")
+        rec["rythme_jours"] = (
+            None if pd.isna(rythme) else int(round(float(rythme)))
+        )
+        silence = rec.get("silence_norme")
+        rec["silence_norme"] = (
+            None if pd.isna(silence) else round(float(silence), 1)
+        )
+        rec["rythme_depasse"] = bool(rec.get("rythme_depasse", False))
+
+    return records
+
+
 def get_recommendations(source="realtime"):
 
     df = build_client_scores(source)
@@ -557,8 +610,9 @@ def get_reactivation_list(source="realtime"):
     Remplace les anciennes vues SQL `client_reactivation_priority` et
     `client_reactivation_realtime` : la priorité et l'action viennent du même
     moteur que la fiche client et le tableau de bord. Ne cible que les comptes
-    encore ouverts, silencieux depuis plus de 90 jours (les comptes fermés à
-    12 mois sont exclus par `est_ferme`).
+    encore ouverts, silencieux depuis plus de 90 jours (les comptes fermés
+    confirmés sont exclus par `est_ferme`). Les comptes seulement candidats à
+    une vérification restent relançables.
     """
 
     df = build_client_scores(source)
@@ -603,6 +657,10 @@ def get_reactivation_list(source="realtime"):
                 "segment",
                 "priority",
                 "action",
+                "ca_estime",
+                "ca_estime_split",
+                "est_dormant",
+                "activite_ailleurs",
                 "rythme_jours",
                 "silence_norme",
                 "rythme_depasse",
@@ -620,14 +678,7 @@ def get_reactivation_list(source="realtime"):
 
     # Le rythme est inconnu pour les comptes à une seule publication : on le
     # renvoie null plutôt qu'un NaN, qui ferait échouer la sérialisation JSON.
-    for rec in records:
-        rythme = rec.get("rythme_jours")
-        rec["rythme_jours"] = None if pd.isna(rythme) else int(rythme)
-        silence = rec.get("silence_norme")
-        rec["silence_norme"] = None if pd.isna(silence) else round(float(silence), 1)
-        rec["rythme_depasse"] = bool(rec.get("rythme_depasse", False))
-
-    return records
+    return _json_safe(_normalise_rythme(records))
 
 
 def get_dormant_clients(source="realtime"):
@@ -653,7 +704,13 @@ def get_dormant_clients(source="realtime"):
         ascending=[False, False],
     )
 
-    return (
+    for colonne in ("premiere_activite", "derniere_activite"):
+        dormants[colonne] = (
+            pd.to_datetime(dormants[colonne])
+            .dt.strftime("%Y-%m-%d")
+        )
+
+    records = (
         dormants[
             [
                 "organisation",
@@ -664,40 +721,68 @@ def get_dormant_clients(source="realtime"):
                 "derniere_activite",
                 "jours_depuis_pub",
                 "rfm_score",
+                "predicted_churn",
                 "segment",
                 "priority",
                 "action",
+                "ca_estime",
                 "ca_estime_split",
+                "est_dormant",
+                "rythme_jours",
+                "silence_norme",
+                "rythme_depasse",
             ]
         ]
         .rename(columns={"priority": "priorite"})
         .to_dict(orient="records")
     )
 
+    return _json_safe(_normalise_rythme(records))
+
 
 def get_client_scores(source="realtime"):
 
-    df = build_client_scores(source)
+    df = build_client_scores(source).copy()
 
     if df.empty:
         return []
 
-    return (
+    for colonne in ("premiere_activite", "derniere_activite"):
+        df[colonne] = (
+            pd.to_datetime(df[colonne])
+            .dt.strftime("%Y-%m-%d")
+        )
+
+    records = (
         df[
             [
                 "organisation",
+                "total_jobs",
+                "total_tenders",
                 "total_interactions",
+                "premiere_activite",
+                "derniere_activite",
                 "jours_depuis_pub",
+                "recency_score",
+                "frequency_score",
+                "monetary_score",
                 "rfm_score",
+                "predicted_churn",
                 "segment",
                 "priority",
                 "action",
+                "ca_estime",
                 "ca_estime_split",
                 "est_dormant",
                 "est_perdu",
                 "est_ferme",
+                "fermeture_candidate",
+                "activite_ailleurs",
                 "fermeture",
-                "source_activite"
+                "rythme_jours",
+                "silence_norme",
+                "rythme_depasse",
+                "source_activite",
             ]
         ]
         .sort_values(
@@ -706,6 +791,8 @@ def get_client_scores(source="realtime"):
         )
         .to_dict(orient="records")
     )
+
+    return _json_safe(_normalise_rythme(records))
 
 
 def _open_clients(df):
@@ -858,11 +945,12 @@ def get_dormant_key_accounts(source="realtime", limit=20):
 
 
 def get_verification_queue(limit=50, offset=0, sample=None, seed=20261112):
-    """Comptes fermés par la règle 12 mois, à vérifier par un humain.
+    """Comptes candidats à une vérification humaine (silence ≥ 12 mois).
 
-    La file n'invente aucun état : elle lit `est_ferme_auto` et sort dès qu'une
-    preuve humaine confirme une activité ou une fermeture. Un compte vérifié
-    « rien trouvé » reste dans la file, avec la date de la tentative.
+    La file n'invente aucun état : elle lit `fermeture_candidate`, qui ne
+    contient que des comptes encore ouverts. Un compte en sort dès qu'une
+    preuve humaine confirme une activité, une fermeture ou une perte. Un compte
+    vérifié « rien trouvé » reste dans la file, avec la date de la tentative.
     """
 
     df = build_client_scores()
@@ -880,7 +968,7 @@ def get_verification_queue(limit=50, offset=0, sample=None, seed=20261112):
             "seed": seed,
         }
 
-    queue = df[df["est_ferme_auto"]].copy()
+    queue = df[df["fermeture_candidate"]].copy()
 
     try:
         attempts = pd.read_sql(
@@ -1001,6 +1089,8 @@ def get_risk_summary(source="realtime"):
             "ca_perdu": 0,
             "clients_fermes": 0,
             "ca_ferme": 0,
+            "clients_candidats_fermeture": 0,
+            "ca_candidat_fermeture": 0,
             "source_activite": source,
             "date_reference": str(_date_reference().date()),
         }
@@ -1018,10 +1108,15 @@ def get_risk_summary(source="realtime"):
     )
     dormant = df[df["est_dormant"]]
     ca_dormant = float(dormant["ca_estime_split"].sum())
-    perdus = df[df["est_ferme_confirme"]]
+    perdus = df[df["est_perdu"]]
     ca_perdu = float(perdus["ca_estime_split"].sum())
-    fermes = df[df["est_ferme_auto"]]
+    # Fermetures confirmées (perte documentée ou preuve humaine `ferme`).
+    fermes = df[df["est_ferme"]]
     ca_ferme = float(fermes["ca_estime_split"].sum())
+    # Comptes encore ouverts, mais silencieux depuis 12 mois : la décision de
+    # fermeture revient à un humain, pas au moteur.
+    candidats = df[df["fermeture_candidate"]]
+    ca_candidat = float(candidats["ca_estime_split"].sum())
 
     def pct(value, total):
         if total <= 0:
@@ -1049,6 +1144,8 @@ def get_risk_summary(source="realtime"):
         "ca_perdu": int(round(ca_perdu)),
         "clients_fermes": int(len(fermes)),
         "ca_ferme": int(round(ca_ferme)),
+        "clients_candidats_fermeture": int(len(candidats)),
+        "ca_candidat_fermeture": int(round(ca_candidat)),
         "source_activite": source,
         "date_reference": str(_date_reference().date()),
     }
@@ -1213,6 +1310,12 @@ def _reason_codes(row):
     if bool(row["est_ferme"]):
         raisons.append(f"Compte fermé : {row['fermeture']}")
 
+    if bool(row.get("fermeture_candidate", False)):
+        raisons.append(
+            "Candidat à vérification : silence ≥ 12 mois et aucune activité "
+            "trouvée ailleurs — la fermeture reste à confirmer"
+        )
+
     return raisons
 
 
@@ -1220,7 +1323,7 @@ def _build_insight(row):
 
     if bool(row["est_ferme"]):
         constat = (
-            f"{row['organisation']} est considéré comme fermé. "
+            f"{row['organisation']} est fermé. "
             f"Motif : {str(row['fermeture']).lower()}."
         )
         cause = (
@@ -1231,7 +1334,7 @@ def _build_insight(row):
             "Ne pas relancer ; conserver la fiche pour référence, "
             "ou vérifier une reprise d'activité."
         )
-        confiance = "Élevée" if bool(row["est_ferme_confirme"]) else "Moyenne"
+        confiance = "Élevée"
 
     elif bool(row["est_perdu"]):
         constat = (
@@ -1241,6 +1344,22 @@ def _build_insight(row):
         cause = "Une perte a été documentée dans l'historique CRM."
         recommandation = "Ne pas relancer ; conserver la fiche pour référence."
         confiance = "Élevée"
+
+    elif bool(row.get("fermeture_candidate", False)):
+        constat = (
+            f"{row['organisation']} est sans publication depuis "
+            f"{int(row['jours_depuis_pub'])} jours. Le compte pourrait avoir "
+            f"fermé, mais aucune preuve ne le confirme."
+        )
+        cause = (
+            "Silence de plus de 12 mois sur Malibaara et aucune activité "
+            "retrouvée ailleurs. C'est un signal, pas une fermeture."
+        )
+        recommandation = (
+            "Vérifier le compte avant de conclure (appel, site, registre). "
+            "Il reste ouvert et relançable tant qu'un humain n'a pas tranché."
+        )
+        confiance = "Faible"
 
     elif bool(row["est_dormant"]):
         constat = (
@@ -1342,6 +1461,32 @@ def _load_client_crm(cle):
     return resultat
 
 
+def _mots_cles_organisation(nom):
+    """Mots significatifs d'un nom d'organisation (sans accents ni suffixes).
+
+    Sert uniquement à rapprocher une URL d'une ligne du moteur quand les
+    graphies diffèrent (« Fekola SA » vs « Mine Fekola »). On retire les
+    suffixes juridiques et les mots vides pour ne garder que le noyau du nom.
+    """
+
+    decompose = unicodedata.normalize("NFKD", str(nom))
+    sans_accents = "".join(
+        char for char in decompose if not unicodedata.combining(char)
+    )
+    mots = re.split(r"[^a-z0-9]+", sans_accents.lower())
+    suffixes = {"sa", "sarl", "sas", "suarl", "ltd", "limited", "cie", "et"}
+    return {mot for mot in mots if len(mot) > 2 and mot not in suffixes}
+
+
+def _noms_compatibles(demande, candidat):
+    """Vrai si les deux jeux de mots sont emboîtés (l'un contient l'autre)."""
+
+    if not demande or not candidat:
+        return False
+
+    return demande <= candidat or candidat <= demande
+
+
 def get_client_360(organisation):
     """Fiche client agrégée : identité, scoring, valeur, relation et CRM.
 
@@ -1360,6 +1505,23 @@ def get_client_360(organisation):
 
     if lignes.empty:
         lignes = df[df["cle"].str.contains(cle, regex=False)]
+
+    # Repli tolérant : la liste des comptes (volume) et le moteur (valeur)
+    # peuvent écrire le même client différemment (« Fekola SA » / « Mine
+    # Fekola »). On ne résout que si un seul nom correspond, pour ne jamais
+    # fusionner deux entités distinctes.
+    if lignes.empty:
+        demande = _mots_cles_organisation(organisation)
+        if demande:
+            compatibles = df[
+                df["organisation"].map(
+                    lambda nom: _noms_compatibles(
+                        demande, _mots_cles_organisation(nom)
+                    )
+                )
+            ]
+            if compatibles["organisation"].nunique() == 1:
+                lignes = compatibles
 
     if lignes.empty:
         return None
@@ -1465,6 +1627,8 @@ def get_client_360(organisation):
             "est_dormant": bool(score["est_dormant"]),
             "est_perdu": bool(score["est_perdu"]),
             "est_ferme": bool(score["est_ferme"]),
+            "fermeture_candidate": bool(score["fermeture_candidate"]),
+            "activite_ailleurs": bool(score["activite_ailleurs"]),
             "fermeture": score["fermeture"],
             "rythme_jours": (
                 int(round(float(score["rythme_jours"])))
@@ -1494,14 +1658,17 @@ def get_client_360(organisation):
             "proprietaire": None,
             # Statut commercial lisible, dérivé des mêmes règles que la
             # priorité et les raisons. Un compte silencieux n'est pas « actif » :
-            # il est dormant (forte valeur), à relancer (rythme rompu ou
-            # inactivité prolongée), perdu ou fermé. L'ordre traduit la
-            # hiérarchie : fermé > perdu > dormant > à relancer > actif.
+            # il est à vérifier (silence ≥ 12 mois, fermeture non confirmée),
+            # dormant (forte valeur), à relancer (rythme rompu ou inactivité
+            # prolongée), perdu ou fermé. L'ordre traduit la hiérarchie :
+            # fermé > perdu > à vérifier > dormant > à relancer > actif.
             "statut": (
                 "Fermé"
                 if bool(score["est_ferme"])
                 else "Perdu"
                 if bool(score["est_perdu"])
+                else "À vérifier"
+                if bool(score["fermeture_candidate"])
                 else "Dormant"
                 if bool(score["est_dormant"])
                 else "À relancer"
