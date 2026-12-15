@@ -23,6 +23,7 @@ from datetime import date
 from sqlalchemy import text
 
 from app.database import engine
+from app.services.organisation_alias import confirmed_aliases
 from app.services.organisation_identity import (
     canonical_name,
     normalize_key,
@@ -177,9 +178,10 @@ def organisation_rows() -> list[dict]:
     que c'est elle que `with_segment()` consomme pour le segment commercial.
     """
     organisations: dict[str, dict] = {}
+    aliases = confirmed_aliases(engine)
 
     for row in unified_publications(limit=None):
-        name = canonical_name(row["nom_entreprise"])
+        name = canonical_name(row["nom_entreprise"], aliases)
         key = normalize_key(name)
         if key is None:
             continue

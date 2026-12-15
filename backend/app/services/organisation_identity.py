@@ -116,10 +116,34 @@ def is_confidential_employer(value: str | None) -> bool:
     return key.startswith(CONFIDENTIAL_PREFIXES)
 
 
-def canonical_name(value: str | None) -> str | None:
-    """Nom d'affichage d'une organisation, alias confirmés appliqués."""
+def canonical_name(
+    value: str | None,
+    aliases: dict[str, str] | None = None,
+) -> str | None:
+    """Nom d'affichage d'une organisation, alias confirmés appliqués.
+
+    `aliases` permet d'injecter les alias humains persistés (`organisation_alias`)
+    sans changer la table `CONFIRMED_ALIASES`. Les alias injectés priment.
+    """
     key = normalize_key(value)
     if key is None:
         return None
 
-    return CONFIRMED_ALIASES.get(key, " ".join(str(value).split()))
+    merged = dict(CONFIRMED_ALIASES)
+    if aliases:
+        merged.update(aliases)
+
+    return merged.get(key, " ".join(str(value).split()))
+
+
+def canonical_key(
+    value: str | None,
+    aliases: dict[str, str] | None = None,
+) -> str | None:
+    """Clé rapprochement canonique : nom canonique normalisé."""
+
+    name = canonical_name(value, aliases)
+    if name is None:
+        return None
+
+    return normalize_key(name)

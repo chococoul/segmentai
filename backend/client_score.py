@@ -4,6 +4,13 @@ import unicodedata
 import pandas as pd
 from sqlalchemy import text
 from app.database import engine
+from app.services.organisation_alias import confirmed_aliases
+from app.services.organisation_identity import (
+    CONFIRMED_ALIASES,
+    canonical_key,
+    canonical_name,
+    normalize_key,
+)
 
 PRIX_OFFRE_TTC = 64900
 PRIX_AO_TTC = 112100
@@ -96,7 +103,7 @@ def load_client_interactions(source="realtime"):
     )
 
 
-def _load_rythme_client():
+def _load_rythme_client(aliases=None):
     """Médiane des écarts entre publications successives, par organisation.
 
     Source : `client_activities` (une ligne par publication). Une organisation
@@ -116,11 +123,13 @@ def _load_rythme_client():
         return pd.Series(dtype=float)
 
     df["date_activite"] = pd.to_datetime(df["date_activite"])
-    df["cle"] = df["organisation"].astype(str).str.strip().str.lower()
+    df["cle"] = df["organisation"].map(
+        lambda v: canonical_key(str(v), aliases)
+    )
 
     tri = (
         df[["cle", "date_activite"]]
-        .dropna(subset=["date_activite"])
+        .dropna(subset=["cle", "date_activite"])
         .sort_values(["cle", "date_activite"])
         .drop_duplicates(subset=["cle", "date_activite"])
     )
@@ -215,7 +224,7 @@ def _date_reference():
     return pd.Timestamp.today().normalize()
 
 
-def _load_loss_keys():
+def _load_loss_keys(aliases=None):
     """Clés normalisées des organisations déclarées perdues."""
 
     try:
@@ -229,13 +238,17 @@ def _load_loss_keys():
     except Exception:
         return set()
 
-    return set(losses["cle"].dropna())
+    return {
+        canonical_key(v, aliases)
+        for v in losses["cle"].dropna()
+        if canonical_key(v, aliases)
+    }
 
 
-def _load_closed_keys():
+def _load_closed_keys(aliases=None):
     """Fermetures confirmées : perte documentée ou preuve `ferme` validée."""
 
-    keys = set(_load_loss_keys())
+    keys = set(_load_loss_keys(aliases))
 
     try:
         rows = pd.read_sql(
@@ -249,10 +262,16 @@ def _load_closed_keys():
     except Exception:
         return keys
 
-    return keys | set(rows["cle"].dropna())
+    extra = {
+        canonical_key(v, aliases)
+        for v in rows["cle"].dropna()
+        if canonical_key(v, aliases)
+    }
+
+    return keys | extra
 
 
-def _load_activity_evidence_keys():
+def _load_activity_evidence_keys(aliases=None):
     """Organisations vues publiant ailleurs récemment.
 
     Une preuve d'activité ailleurs écarte le compte de la file de vérification :
@@ -279,7 +298,11 @@ def _load_activity_evidence_keys():
     except Exception:
         return set()
 
-    return set(rows["cle"].dropna())
+    return {
+        canonical_key(v, aliases)
+        for v in rows["cle"].dropna()
+        if canonical_key(v, aliases)
+    }
 
 
 def _closure_reason(row):
@@ -328,20 +351,17 @@ def _score_frame(clients, source="realtime"):
         .astype(int)
     )
 
-    # Clé de rapprochement tolérante (casse et espaces) : elle sert au scoring,
-    # aux preuves de veille et à la fiche client.
-    clients["cle"] = (
-        clients["organisation"]
-        .astype(str)
-        .str.strip()
-        .str.lower()
+    # Clé de rapprochement tolérante : casse/espaces + alias humains persistés.
+    aliases = confirmed_aliases(engine)
+    clients["cle"] = clients["organisation"].map(
+        lambda n: canonical_key(str(n), aliases)
     )
 
     # Rythme propre à chaque organisation : la médiane des écarts entre deux
     # publications. Le silence est ensuite exprimé en multiples de ce rythme.
     # Un compte qui publie chaque semaine et se tait 60 jours est en rupture ;
     # un compte trimestriel à 60 jours est simplement dans son cycle.
-    rythme = _load_rythme_client()
+    rythme = _load_rythme_client(aliases)
     clients["rythme_jours"] = clients["cle"].map(rythme).astype(float)
     clients["silence_norme"] = (
         clients["jours_depuis_pub"]
@@ -354,9 +374,9 @@ def _score_frame(clients, source="realtime"):
     # Fermeture : uniquement une preuve confirmée (perte documentée ou preuve
     # humaine `ferme`). Le silence de 12 mois ne ferme plus rien : il produit un
     # candidat à vérifier, calculé plus bas une fois `est_perdu` connu.
-    clients["est_ferme_confirme"] = clients["cle"].isin(_load_closed_keys())
+    clients["est_ferme_confirme"] = clients["cle"].isin(_load_closed_keys(aliases))
     clients["activite_ailleurs"] = clients["cle"].isin(
-        _load_activity_evidence_keys()
+        _load_activity_evidence_keys(aliases)
     )
     clients["est_ferme"] = clients["est_ferme_confirme"]
 
@@ -463,10 +483,7 @@ def _score_frame(clients, source="realtime"):
 
     # Organisation déclarée perdue : on la sort des cibles de relance.
     clients["est_perdu"] = (
-        clients["organisation"]
-        .str.lower()
-        .str.strip()
-        .isin(_load_loss_keys())
+        clients["cle"].isin(_load_loss_keys(aliases))
     )
 
     # Candidat à vérifier : silence ≥ 12 mois, aucune activité trouvée ailleurs,
@@ -989,6 +1006,11 @@ def get_verification_queue(limit=50, offset=0, sample=None, seed=20261112):
         attempts = pd.DataFrame()
 
     if not attempts.empty:
+        aliases = confirmed_aliases(engine)
+        attempts["cle"] = attempts["cle"].map(
+            lambda v: canonical_key(str(v), aliases)
+        )
+        attempts = attempts.dropna(subset=["cle"])
         counts = (
             attempts.groupby("cle").size().rename("tentatives")
         )
@@ -1181,14 +1203,21 @@ def get_structural_losses(source="realtime"):
     if pertes.empty:
         return []
 
+    aliases = confirmed_aliases(engine)
+    pertes["cle"] = pertes["organisation"].map(
+        lambda v: canonical_key(str(v), aliases)
+    )
+
     # Une organisation peut être à la fois dans l'historique de perte et dans
     # les preuves : on ne l'affiche qu'une fois, avec le motif le plus récent.
-    pertes = pertes.drop_duplicates(subset=["organisation"], keep="first")
+    pertes = pertes.dropna(subset=["cle"]).drop_duplicates(
+        subset=["cle"], keep="first"
+    )
 
     df = build_client_scores(source)
 
     valeur = pd.DataFrame({
-        "cle": df["organisation"].str.lower().str.strip(),
+        "cle": df["cle"],
         "total_interactions": df["total_interactions"],
         "ca_estime_split": df["ca_estime_split"],
     })
@@ -1201,7 +1230,6 @@ def get_structural_losses(source="realtime"):
         )
     )
 
-    pertes["cle"] = pertes["organisation"].str.lower().str.strip()
     pertes = pertes.merge(valeur, on="cle", how="left")
 
     pertes["total_interactions"] = (
@@ -1400,41 +1428,53 @@ def _build_insight(row):
     }
 
 
-def _load_client_crm(cle):
+def _load_client_crm(cle, aliases=None):
+    """CRM d'un compte canonique, en incluant les noms bruts aliasés."""
+
+    keys = {cle}
+    merged = dict(CONFIRMED_ALIASES)
+    merged.update(aliases or {})
+
+    for raw, canonique in merged.items():
+        raw_key = normalize_key(raw) or raw
+        if canonical_key(canonique, aliases) == cle:
+            keys.add(raw_key)
+
+    keys = sorted(key for key in keys if key)
 
     requetes = {
         "actions": """
             SELECT action_date, channel, result, notes
             FROM client_reactivation_history
-            WHERE lower(trim(organisation)) = :cle
+            WHERE lower(trim(organisation)) = ANY(:keys)
             ORDER BY action_date DESC
             LIMIT 50
         """,
         "notes": """
             SELECT note_date, auteur, note
             FROM client_notes
-            WHERE lower(trim(organisation)) = :cle
+            WHERE lower(trim(organisation)) = ANY(:keys)
             ORDER BY note_date DESC
             LIMIT 50
         """,
         "campagnes": """
             SELECT send_date, campaign_name, channel, status, opened, clicked, notes
             FROM client_campaigns
-            WHERE lower(trim(organisation)) = :cle
+            WHERE lower(trim(organisation)) = ANY(:keys)
             ORDER BY send_date DESC
             LIMIT 50
         """,
         "pertes": """
             SELECT loss_date, reason
             FROM client_loss_history
-            WHERE lower(trim(organisation)) = :cle
+            WHERE lower(trim(organisation)) = ANY(:keys)
 
             UNION ALL
 
             SELECT COALESCE(published_on, checked_on) AS loss_date,
                    COALESCE(notes, 'Fermeture confirmée') AS reason
             FROM organisation_verification
-            WHERE lower(trim(organisation)) = :cle
+            WHERE lower(trim(organisation)) = ANY(:keys)
               AND review = 'confirme'
               AND result = 'ferme'
 
@@ -1451,7 +1491,7 @@ def _load_client_crm(cle):
             df = pd.read_sql(
                 text(requete),
                 engine,
-                params={"cle": cle}
+                params={"keys": keys}
             )
             resultat[nom] = _records(df)
 
@@ -1499,7 +1539,8 @@ def get_client_360(organisation):
     if df.empty:
         return None
 
-    cle = str(organisation).strip().lower()
+    aliases = confirmed_aliases(engine)
+    cle = canonical_key(organisation, aliases) or str(organisation).strip().lower()
 
     lignes = df[df["cle"] == cle]
 
@@ -1549,7 +1590,7 @@ def get_client_360(organisation):
     else:
         score = lignes.iloc[0]
 
-    crm = _load_client_crm(score["cle"])
+    crm = _load_client_crm(score["cle"], aliases)
 
     actions = crm["actions"]
     derniere_action = actions[0]["action_date"] if actions else ""

@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Pin,
   Plus,
+  RotateCcw,
   Search,
   X,
 } from "lucide-react";
@@ -105,6 +106,96 @@ function formatDateFr(value: string | null): string {
   return `${jour}/${mois}/${annee}`;
 }
 
+/** D3K `toISODate`. */
+function toISODate(value: string | null): string {
+  if (!value) return "";
+  const trimmed = value.trim();
+  const iso = /^\d{4}-\d{2}-\d{2}/.exec(trimmed);
+  if (iso) return trimmed.slice(0, 10);
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getFullYear()).padStart(4, "0")}-${String(
+    date.getMonth() + 1,
+  ).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/** D3K `addMonths`, fin de mois clampé. */
+function addMonths(value: string, months: number): string {
+  const iso = toISODate(value);
+  if (!iso) return "";
+  if (!Number.isInteger(months) || months <= 0) return "";
+
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return "";
+
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  const safeDay = Math.min(day, lastDay);
+
+  return [
+    String(target.getUTCFullYear()).padStart(4, "0"),
+    String(target.getUTCMonth() + 1).padStart(2, "0"),
+    String(safeDay).padStart(2, "0"),
+  ].join("-");
+}
+
+/** D3K `daysLeft`. */
+function daysLeft(value: string | null): number | null {
+  const iso = toISODate(value);
+  if (!iso) return null;
+  const [year, month, day] = iso.split("-").map(Number);
+  const target = Date.UTC(year, month - 1, day);
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86400000);
+}
+
+/** D3K `renewalBaseDate`. */
+function renewalBaseDate(expiresAt: string | null): string {
+  const iso = toISODate(expiresAt);
+  if (!iso) throw new Error("La date d'expiration du contrat est invalide.");
+  const stillValid = (daysLeft(iso) ?? -1) >= 0;
+  if (stillValid) return iso;
+  const now = new Date();
+  return `${String(now.getFullYear()).padStart(4, "0")}-${String(
+    now.getMonth() + 1,
+  ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+/** D3K `suggestRenewalDate`. */
+function suggestRenewalDate(expiresAt: string | null, months: number): string {
+  const base = renewalBaseDate(expiresAt);
+  return base ? addMonths(base, months) : "";
+}
+
+/** D3K `formatDuration`. */
+function formatDuration(months: number): string {
+  if (months === 12) return "1 an";
+  if (months === 24) return "2 ans";
+  if (months === 36) return "3 ans";
+  if (months === 6) return "6 mois";
+  return `${months} mois`;
+}
+
+/** Contrat expiré ou bientôt expiré, non résilié/rénové, non archivé. */
+function canRenew(c: Contrat): boolean {
+  if (c.archive) return false;
+  if (c.statut === "renouvele" || c.statut === "resilie") return false;
+  if (!c.date_fin) return false;
+  const jours = c.jours_restants;
+  if (jours === null) return false;
+  return jours <= 90;
+}
+
+const RENEWAL_DURATIONS = [
+  { months: 12, label: "+1 an" },
+  { months: 6, label: "+6 mois" },
+  { months: 24, label: "+2 ans" },
+  { months: 36, label: "+3 ans" },
+] as const;
+
 const ORDER_KEY = "segmentai.contrats.order.v1";
 
 interface StoredOrder {
@@ -166,6 +257,12 @@ export default function Contrats() {
   const [dragging, setDragging] = useState<{ statut: string; index: number } | null>(null);
   const [dragOver, setDragOver] = useState<{ statut: string; index: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Renouvellement D3K (POST humain, pas automatique)
+  const [renewalOpen, setRenewalOpen] = useState(false);
+  const [renewalMonths, setRenewalMonths] = useState(12);
+  const [renewalSaving, setRenewalSaving] = useState(false);
+  const [renewalError, setRenewalError] = useState<string | null>(null);
 
   // Modal (création / édition)
   const [modal, setModal] = useState<null | { mode: "create" } | { mode: "edit"; contrat: Contrat }>(null);
@@ -350,8 +447,61 @@ export default function Contrats() {
     }
   }
 
+  async function renew(contrat: Contrat, months: number) {
+    setRenewalSaving(true);
+    setRenewalError(null);
+
+    try {
+      const res = await axios.post<{ contrat?: Contrat }>(
+        apiUrl(`/api/contrats/${contrat.id}/renouvellement`),
+        { months },
+      );
+      const updated = res.data.contrat;
+      if (updated?.nom_contrat) setSelection(updated.nom_contrat);
+      else setSelection(contrat.nom_contrat);
+      setRenewalOpen(false);
+      await reload();
+    } catch (err) {
+      setRenewalError(
+        axios.isAxiosError(err)
+          ? (err.response?.data as { detail?: string } | undefined)?.detail ??
+              "Impossible de renouveler le contrat."
+          : "Impossible de renouveler le contrat.",
+      );
+    } finally {
+      setRenewalSaving(false);
+    }
+  }
+
   const inputCls =
     "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
+
+  // D3K renewal summary.
+  const renewalCurrentDays =
+    selectionContrat?.date_fin ? daysLeft(selectionContrat.date_fin) : null;
+  const renewalExpired = (renewalCurrentDays ?? 0) < 0;
+  let renewalBase = "";
+  let renewalPreview = "";
+
+  if (selectionContrat?.date_fin) {
+    try {
+      renewalBase = renewalBaseDate(selectionContrat.date_fin);
+      renewalPreview = suggestRenewalDate(
+        selectionContrat.date_fin,
+        renewalMonths,
+      );
+    } catch {
+      renewalBase = "";
+      renewalPreview = "";
+    }
+  }
+
+  const renewalInvalid =
+    !selectionContrat?.date_fin ||
+    !renewalPreview ||
+    renewalPreview === toISODate(selectionContrat.date_fin);
+  const renewalNextDays = renewalPreview ? daysLeft(renewalPreview) : null;
+  const renewalValid = !renewalInvalid && renewalNextDays !== null;
 
   return (
     <MainLayout>
@@ -679,6 +829,22 @@ export default function Contrats() {
                       )}
                     </div>
                     <div className="detail-actions">
+                      {canRenew(selectionContrat) && (
+                        <button
+                          type="button"
+                          className="btn primary"
+                          title="Renouveler l'échéance"
+                          onClick={() => {
+                            setRenewalMonths(12);
+                            setRenewalError(null);
+                            setRenewalOpen(true);
+                          }}
+                        >
+                          <RotateCcw size={15} />
+                          Renouveler
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         className="icon-btn"
@@ -1008,6 +1174,131 @@ export default function Contrats() {
                 onClick={save}
               >
                 {saving ? "Enregistrement…" : "Enregistrer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== MODAL RENOUVELLEMENT (D3K) ===== */}
+      {renewalOpen && selectionContrat && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => !renewalSaving && setRenewalOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-lg"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-bold">
+                Renouveler {selectionContrat.nom_contrat}
+              </h2>
+              <button
+                type="button"
+                className="rounded-lg p-1 hover:bg-slate-100"
+                aria-label="Fermer"
+                disabled={renewalSaving}
+                onClick={() => setRenewalOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="mb-4 text-sm text-slate-500">
+              Renouvellement du contrat de {selectionContrat.organisation}.
+              Échéance actuelle le {formatDateFr(selectionContrat.date_fin)}.
+            </p>
+
+            <dl className="mb-4 space-y-2 rounded-xl border border-slate-200 p-4 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Échéance actuelle</dt>
+                <dd className="text-right">
+                  <span>{formatDateFr(selectionContrat.date_fin)}</span>
+                  <span className="ml-2 text-slate-400">
+                    {renewalCurrentDays === null
+                      ? "date invalide"
+                      : renewalCurrentDays < 0
+                        ? `expiré depuis ${Math.abs(renewalCurrentDays)} j`
+                        : renewalCurrentDays === 0
+                          ? "expire aujourd'hui"
+                          : `dans ${renewalCurrentDays} j`}
+                  </span>
+                </dd>
+              </div>
+
+              <div className="flex justify-between gap-3 border-t border-slate-100 pt-2">
+                <dt className="text-slate-500">Nouvelle échéance</dt>
+                <dd className="text-right font-semibold" aria-live="polite">
+                  <span>{renewalPreview ? formatDateFr(renewalPreview) : "—"}</span>
+                  {renewalNextDays !== null && (
+                    <span className="ml-2 text-slate-400">
+                      {renewalNextDays < 0
+                        ? `expiré depuis ${Math.abs(renewalNextDays)} j`
+                        : renewalNextDays === 0
+                          ? "expire aujourd'hui"
+                          : `dans ${renewalNextDays} j`}
+                    </span>
+                  )}
+                </dd>
+              </div>
+
+              <div className="flex justify-between gap-3 border-t border-slate-100 pt-2">
+                <dt className="text-slate-500">Base de calcul</dt>
+                <dd className="text-right">
+                  <span>{renewalBase ? formatDateFr(renewalBase) : "—"}</span>
+                  <span className="ml-2 text-slate-400">
+                    {renewalExpired
+                      ? "date du renouvellement (contrat expiré)"
+                      : "échéance actuelle"}
+                  </span>
+                </dd>
+              </div>
+
+              <div className="border-t border-slate-100 pt-2 text-slate-500">
+                Durée ajoutée : <b>{formatDuration(renewalMonths)}</b>
+              </div>
+            </dl>
+
+            <fieldset className="mb-4" disabled={renewalSaving}>
+              <legend className="mb-2 text-sm font-medium">Durée du renouvellement</legend>
+              <div className="flex flex-wrap gap-2">
+                {RENEWAL_DURATIONS.map((preset) => (
+                  <button
+                    key={preset.months}
+                    type="button"
+                    className={`rounded-lg border px-3 py-1.5 text-sm ${
+                      renewalMonths === preset.months
+                        ? "border-accent bg-accent text-white"
+                        : "border-slate-300 text-slate-600"
+                    }`}
+                    aria-pressed={renewalMonths === preset.months}
+                    onClick={() => setRenewalMonths(preset.months)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {renewalError && <p className="mb-3 text-sm text-red-600">{renewalError}</p>}
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
+                disabled={renewalSaving}
+                onClick={() => setRenewalOpen(false)}
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-dark disabled:opacity-50"
+                disabled={!renewalValid || renewalSaving}
+                onClick={() => renew(selectionContrat, renewalMonths)}
+              >
+                {renewalSaving ? "Enregistrement…" : "Confirmer le renouvellement"}
               </button>
             </div>
           </div>

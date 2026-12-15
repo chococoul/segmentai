@@ -22,12 +22,17 @@ liste. Tous les clients de la liste sont `abonnement` (titre « sponsoring »).
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import text
 
 from app.database import engine
 from app.services.organisation_identity import is_confidential_employer
+from app.services.contract_renewal import (
+    format_duration,
+    renewal_base_date,
+    suggest_renewal_date,
+)
 
 PRIX_OFFRE_TTC = 64900
 PRIX_AO_TTC = 112100
@@ -524,6 +529,159 @@ def clients_sans_contrat(activite_mois: int = 12) -> list[dict]:
         )
 
     return result
+
+
+def renew_contract(
+    contrat_id: int,
+    *,
+    months: int = 12,
+    renewed_by: str | None = None,
+    preuve: str | None = None,
+    note: str | None = None,
+) -> dict:
+    """Renouvellement humain : +12 mois (1 an) ou +6 mois, même logique D3K.
+
+    `renewalBaseDate` : échéance actuelle si valide, sinon date du renouvellement.
+    `new_expiration = addMonths(base, months)`.
+    `months` : 6 (6 mois) ou 12 (1 an), plus 24/36 si besoin. Rien n'est
+    facturé ; `POST` est une action humaine explicite. Journal `contrat_renewal`.
+    """
+
+    if not isinstance(months, int) or months <= 0:
+        raise ValueError("La durée du renouvellement est invalide.")
+    if months not in (6, 12, 24, 36):
+        raise ValueError("months doit être 6, 12, 24 ou 36")
+
+    contracts = lister_contrats()
+    contrat = next((c for c in contracts if int(c["id"]) == int(contrat_id)), None)
+    if contrat is None:
+        raise LookupError(f"Contrat {contrat_id} introuvable")
+
+    date_fin = contrat.get("date_fin")
+    if not date_fin:
+        raise ValueError(
+            "La date d'expiration est invalide. Corrigez-la avant de renouveler."
+        )
+
+    # `date_fin` est ISO ; `suggest_renewal_date` revalide et refuse inchangé.
+    previous_expiration = str(date_fin)[:10]
+    try:
+        previous_date = date.fromisoformat(previous_expiration)
+    except ValueError as exc:
+        raise ValueError(
+            "La date d'expiration est invalide. Corrigez-la avant de renouveler."
+        ) from exc
+
+    base = renewal_base_date(previous_date)
+    new_expiration = suggest_renewal_date(previous_date, months=months)
+    if new_expiration == previous_expiration:
+        raise ValueError("La nouvelle échéance n'a pas pu être calculée.")
+
+    renewed_at = datetime.now()
+    duree = format_duration(months)
+    note_renouvellement = (
+        f"Renouvellement +{duree} ; échéance {previous_expiration} → "
+        f"{new_expiration}"
+    )
+    if note:
+        note_renouvellement += f" ; {note}"
+    note_complete = (
+        (contrat.get("note") or "") + " | " + note_renouvellement
+    ).strip(" |")
+
+    _init_renewal_table()
+
+    updated = modifier_contrat(
+        int(contrat_id),
+        {
+            "date_fin": new_expiration,
+            "statut": "renouvele",
+            "note": note_complete,
+        },
+    )
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """
+                INSERT INTO contrat_renewal (
+                    contrat_id, organisation, nom_contrat, months,
+                    previous_expiration, new_expiration, base_de_calcul,
+                    renewed_at, renewed_by, preuve, note
+                ) VALUES (
+                    :contrat_id, :organisation, :nom_contrat, :months,
+                    :previous_expiration, :new_expiration, :base_de_calcul,
+                    :renewed_at, :renewed_by, :preuve, :note
+                )
+                """
+            ),
+            {
+                "contrat_id": int(contrat_id),
+                "organisation": contrat.get("organisation"),
+                "nom_contrat": contrat.get("nom_contrat"),
+                "months": months,
+                "previous_expiration": previous_expiration,
+                "new_expiration": new_expiration,
+                "base_de_calcul": base,
+                "renewed_at": renewed_at,
+                "renewed_by": renewed_by,
+                "preuve": preuve,
+                "note": note_renouvellement,
+            },
+        )
+
+    return {
+        "id": int(contrat_id),
+        "organisation": contrat.get("organisation"),
+        "nom_contrat": contrat.get("nom_contrat"),
+        "months": months,
+        "duree": duree,
+        "previousExpiration": previous_expiration,
+        "newExpiration": new_expiration,
+        "previous_expiration": previous_expiration,
+        "new_expiration": new_expiration,
+        "base_de_calcul": base,
+        "renewedAt": renewed_at.isoformat(),
+        "renewed_at": renewed_at.isoformat(),
+        "renewedBy": renewed_by,
+        "renewed_by": renewed_by,
+        "renewedByName": renewed_by or "Utilisateur",
+        "renewedByUsername": renewed_by or "",
+        "preuve": preuve,
+        "note": note_renouvellement,
+        "statut": "renouvele",
+        "modele": "renewalBaseDate + addMonths (D3K)",
+        "human_review": True,
+        "auto_action": False,
+        "contrat": updated,
+    }
+
+
+def _init_renewal_table() -> None:
+    """Journal de renouvellement, séparé de l'archivage."""
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS contrat_renewal (
+                    id SERIAL PRIMARY KEY,
+                    contrat_id INTEGER NOT NULL,
+                    organisation TEXT,
+                    nom_contrat TEXT,
+                    months INTEGER NOT NULL,
+                    previous_expiration DATE,
+                    new_expiration DATE,
+                    base_de_calcul DATE,
+                    renewed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    renewed_by TEXT,
+                    preuve TEXT,
+                    note TEXT,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+        )
 
 
 def importer_contrats() -> dict[str, int]:

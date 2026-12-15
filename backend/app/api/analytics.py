@@ -11,6 +11,8 @@ from app.database import engine
 from app.services.sync_service import run_sync
 from app.services import verification
 from app.services import malipages
+from app.services.organisation_duplicates import duplicate_report
+from app.services.organisation_alias import confirm_alias, reject_alias
 from app.services.publications import (
     organisation_rows,
     secteur_rows,
@@ -33,7 +35,9 @@ from app.services.contrats import (
     creer_contrat,
     modifier_contrat,
     archiver_contrat,
+    renew_contract,
 )
+from app.services.contract_renewal import renewal_assessment
 from app.config import DATABASE_URL, N8N_API_KEY, N8N_BASE_URL, WRITE_API_KEY
 from client_score import (
     get_client_scores,
@@ -1037,6 +1041,32 @@ def contrats():
     return lister_contrats()
 
 
+@router.get("/contrats/renouvellement-risque")
+def contrats_renouvellement_risque(horizon: int = 90):
+    """M3 — renouvellement survie + baseline, rien d'automatique."""
+
+    if horizon < 1 or horizon > 365:
+        raise HTTPException(status_code=422, detail="horizon doit être entre 1 et 365")
+
+    contracts = lister_contrats()
+    rows = [
+        renewal_assessment(c, horizon=horizon, training=contracts)
+        for c in contracts
+        if not c.get("archive")
+    ]
+    rows.sort(key=lambda r: (-r["probabilite_renouvellement"], r["organisation"]))
+
+    return {
+        "phase": "M3",
+        "modele": "baseline_heuristique + kaplan_meier",
+        "horizon_jours": horizon,
+        "total": len(rows),
+        "human_review": True,
+        "auto_action": False,
+        "rows": rows,
+    }
+
+
 @router.get("/contrats/echeances")
 def contrats_echeances(seuil: int = 90):
     """Contrats à notifier aux commerciaux : échéance ≤ `seuil` jours ou expirés.
@@ -1102,6 +1132,55 @@ def contrats_archiver(contrat_id: int, payload: ContratArchiveInput):
         return archiver_contrat(contrat_id, payload.archive)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/contrats/{contrat_id}/renouvellement")
+def contrat_renouvellement(contrat_id: int, horizon: int = 90):
+    """M3 — renouvellement d'un contrat : baseline + survie, humain requis."""
+
+    if horizon < 1 or horizon > 365:
+        raise HTTPException(status_code=422, detail="horizon doit être entre 1 et 365")
+
+    contracts = lister_contrats()
+    contrat = next((c for c in contracts if int(c.get("id", -1)) == contrat_id), None)
+    if contrat is None:
+        raise HTTPException(status_code=404, detail=f"Contrat {contrat_id} introuvable")
+
+    return renewal_assessment(contrat, horizon=horizon, training=contracts)
+
+
+class ContratRenewalInput(BaseModel):
+    """Renouvellement humain. `months=12` = +1 an, `months=6` = +6 mois."""
+
+    months: int = 12
+    renewed_by: Optional[str] = None
+    preuve: Optional[str] = None
+    note: Optional[str] = None
+
+
+@router.post("/contrats/{contrat_id}/renouvellement")
+def contrat_renouvellement_appliquer(
+    contrat_id: int,
+    payload: ContratRenewalInput,
+):
+    """Applique le renouvellement D3K : `renewalBaseDate` + `addMonths`.
+
+    `months=12` ajoute une année, `months=6` ajoute 6 mois. `POST` explicite =
+    action humaine. Pas de renouvellement automatique ni de facturation.
+    """
+
+    try:
+        return renew_contract(
+            contrat_id,
+            months=payload.months,
+            renewed_by=payload.renewed_by,
+            preuve=payload.preuve,
+            note=payload.note,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/dashboard")
@@ -1445,6 +1524,59 @@ def organisations():
         return []
 
     return with_segment(pd.DataFrame(rows)).to_dict(orient="records")
+
+
+@router.get("/organisation-duplicates")
+def organisation_duplicates(min_score: float = 0.82, limit: int = 200):
+    """M2 — inventaire + paires doublons non supervisées, rien n'est fusionné."""
+
+    if not 0.0 <= min_score <= 1.0:
+        raise HTTPException(status_code=422, detail="min_score doit être entre 0 et 1")
+
+    if limit < 1 or limit > 5000:
+        raise HTTPException(status_code=422, detail="limit doit être entre 1 et 5000")
+
+    return duplicate_report(engine, min_score=min_score, limit=limit)
+
+
+class OrganisationAlias(BaseModel):
+    organisation_brut: str
+    organisation_canonique: str
+    verifie_par: Optional[str] = None
+    preuve: Optional[str] = None
+    source: Optional[str] = None
+
+
+@router.post("/organisation-duplicates/confirm")
+def organisation_duplicate_confirm(payload: OrganisationAlias):
+    """Confirme humainement `brut -> canonique`. Pas de réécriture source."""
+
+    try:
+        return confirm_alias(
+            engine,
+            organisation_brut=payload.organisation_brut,
+            organisation_canonique=payload.organisation_canonique,
+            verifie_par=payload.verifie_par,
+            preuve=payload.preuve,
+            source=payload.source,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/organisation-duplicates/reject")
+def organisation_duplicate_reject(payload: OrganisationAlias):
+    """Rejette humainement une paire proposée. Pas de fusion."""
+
+    return reject_alias(
+        engine,
+        organisation_brut=payload.organisation_brut,
+        organisation_canonique=payload.organisation_canonique,
+        verifie_par=payload.verifie_par,
+        preuve=payload.preuve,
+        source=payload.source,
+    )
+
 
 @router.get("/publications")
 def publications(limit: int = 300):
