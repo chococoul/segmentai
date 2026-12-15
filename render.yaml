@@ -17,8 +17,9 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
+    # Contexte = racine du dépôt : le Dockerfile référence `backend/...`.
+    # Cela évite toute ambiguïté sur la résolution de `rootDir` par Render.
+    dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /health
     autoDeploy: true

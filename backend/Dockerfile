@@ -1,7 +1,9 @@
 # Image de production de l'API SegmentAI.
 #
-# Contexte de build : le dossier `backend/`.
-#   docker build -t segmentai-api ./backend
+# Le contexte de build est la RACINE du dépôt (voir render.yaml) : les chemins
+# sont donc préfixés par `backend/`.
+#
+#   docker build -f backend/Dockerfile -t segmentai-api .
 #   docker run --rm -p 8000:8000 -e DATABASE_URL=... segmentai-api
 
 FROM python:3.12-slim
@@ -18,10 +20,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq5 curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY backend/ .
 
 RUN chmod +x entrypoint.sh \
     && useradd --create-home --uid 1001 appuser \
