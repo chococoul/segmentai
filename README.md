@@ -78,10 +78,11 @@ A dedicated interface for monitoring inactive customers and prioritizing reactiv
 
 ![SegmentAI Reactivation Engine](screenshots/reactivation-clients.png)
 
-### Automation
+### Contract Monitoring
 
-An interface for managing or monitoring customer engagement workflows.
-![SegmentAI Automations](screenshots/automations.png)
+Contract deadlines, consumption, and renewal assessment (heuristic + Kaplan-Meier survival baseline), with human confirmation.
+
+![SegmentAI Contracts](screenshots/contrats.png)
 
 
 ## Technology Stack
