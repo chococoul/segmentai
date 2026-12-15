@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../lib/api";
+import { DEMO_MODE } from "../lib/demo";
 
 import PortfolioHealth from "../components/portfolio/PortfolioHealth";
 import type { PortfolioHealthData } from "../components/portfolio/PortfolioHealth";
@@ -226,23 +227,25 @@ export default function Dashboard() {
               <h1 className="font-display text-4xl font-bold tracking-tight">
                 Pilotage
               </h1>
-              <button
-                type="button"
-                onClick={handleSync}
-                disabled={syncing}
-                className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium transition ${
-                  syncing
-                    ? "cursor-not-allowed bg-white/10 text-slate-300"
-                    : "bg-white/10 text-white hover:bg-white/20"
-                }`}
-              >
-                <RefreshCw
-                  size={15}
-                  aria-hidden="true"
-                  className={syncing ? "animate-spin" : undefined}
-                />
-                {syncing ? "Synchronisation…" : "Synchroniser"}
-              </button>
+              {!DEMO_MODE && (
+                <button
+                  type="button"
+                  onClick={handleSync}
+                  disabled={syncing}
+                  className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium transition ${
+                    syncing
+                      ? "cursor-not-allowed bg-white/10 text-slate-300"
+                      : "bg-white/10 text-white hover:bg-white/20"
+                  }`}
+                >
+                  <RefreshCw
+                    size={15}
+                    aria-hidden="true"
+                    className={syncing ? "animate-spin" : undefined}
+                  />
+                  {syncing ? "Synchronisation…" : "Synchroniser"}
+                </button>
+              )}
             </div>
 
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-accent-200">

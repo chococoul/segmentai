@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { apiUrl } from "../../lib/api";
+import { DEMO_MODE } from "../../lib/demo";
 
 interface QueueVerification {
   date: string;
@@ -359,6 +360,14 @@ export default function VerificationQueue({
 
               {expanded && (
                 <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  {DEMO_MODE ? (
+                    <p className="text-sm text-slate-500">
+                      Saisie désactivée : cette instance publique est en lecture
+                      seule. La file reste consultable, les preuves ne peuvent
+                      pas être enregistrées.
+                    </p>
+                  ) : (
+                  <>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {(Object.keys(ISSUES) as Issue[]).map((key) => {
                       const option = ISSUES[key];
@@ -452,6 +461,8 @@ export default function VerificationQueue({
                       Enregistrer
                     </button>
                   </div>
+                  </>
+                  )}
                 </div>
               )}
             </li>

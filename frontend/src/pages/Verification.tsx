@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import MainLayout from "../layouts/MainLayout";
 import { apiUrl } from "../lib/api";
+import { DEMO_MODE } from "../lib/demo";
 import VerificationQueue from "../components/verification/VerificationQueue";
 
 type Origin = "humain" | "robot";
@@ -304,21 +305,23 @@ export default function Verification() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={detect}
-          disabled={detecting}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white ${
-            detecting ? "bg-slate-400" : "bg-slate-900 hover:bg-slate-700"
-          }`}
-        >
-          {detecting ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <RefreshCw size={16} />
-          )}
-          {detecting ? "Détection en cours…" : "Détecter maintenant"}
-        </button>
+        {!DEMO_MODE && (
+          <button
+            type="button"
+            onClick={detect}
+            disabled={detecting}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white ${
+              detecting ? "bg-slate-400" : "bg-slate-900 hover:bg-slate-700"
+            }`}
+          >
+            {detecting ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <RefreshCw size={16} />
+            )}
+            {detecting ? "Détection en cours…" : "Détecter maintenant"}
+          </button>
+        )}
       </div>
 
       {notice && (

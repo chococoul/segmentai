@@ -16,12 +16,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-/**
- * Instance de démonstration publique : les données sont synthétiques et le
- * backend refuse les écritures. L'indicateur évite au visiteur de croire à
- * un bug quand un formulaire ne s'enregistre pas.
- */
-const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "1";
+import { DEMO_MODE } from "../lib/demo";
 
 const navigation: {
   to: string;
@@ -47,6 +42,12 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+
+  // n8n n'est pas déployé sur la démonstration publique : l'écran
+  // « Automatisations » n'afficherait qu'une erreur de connexion.
+  const sections = DEMO_MODE
+    ? navigation.filter((item) => item.to !== "/automations")
+    : navigation;
 
   // Échap referme le tiroir : sans ça, un clavier reste piégé dans le menu.
   useEffect(() => {
@@ -139,7 +140,7 @@ export default function MainLayout({
           </div>
 
           <nav className="space-y-1">
-            {navigation.map(({ to, label, icon: Icon, end }) => (
+            {sections.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}

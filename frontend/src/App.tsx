@@ -6,6 +6,8 @@ import {
   Routes,
 } from "react-router-dom";
 
+import { DEMO_MODE } from "./lib/demo";
+
 // Les écrans sont chargés à la demande : le premier affichage ne télécharge
 // que la page d'accueil (les graphiques Recharts et la table virtualisée
 // représentent l'essentiel du bundle).
@@ -53,7 +55,12 @@ function App() {
           {/* Legacy path, kept so old links keep working. */}
           <Route path="/segments" element={<Navigate to="/publications" replace />} />
           <Route path="/analytic" element={<Analytics />} />
-          <Route path="/automations" element={<Automations />} />
+          {/* n8n n'existe pas sur la démonstration publique : on renvoie
+              l'accueil au lieu d'un écran d'erreur. */}
+          <Route
+            path="/automations"
+            element={DEMO_MODE ? <Navigate to="/" replace /> : <Automations />}
+          />
           <Route path="/settings" element={<Settings />} />
           <Route path="/reactivation-clients" element={<ReactivationClients />} />
           <Route path="/veille" element={<Verification />} />

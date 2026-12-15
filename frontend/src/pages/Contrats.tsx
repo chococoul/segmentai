@@ -20,6 +20,7 @@ import {
 
 import MainLayout from "../layouts/MainLayout";
 import { apiUrl } from "../lib/api";
+import { DEMO_MODE } from "../lib/demo";
 import { formatCompactFcfa, formatFcfa } from "../components/risk/formatters";
 import "./contrats.css";
 
@@ -516,10 +517,12 @@ export default function Contrats() {
               </p>
             </div>
             <div className="head-actions">
-              <button type="button" className="btn primary" onClick={openCreate}>
-                <Plus size={14} />
-                Nouveau contrat
-              </button>
+              {!DEMO_MODE && (
+                <button type="button" className="btn primary" onClick={openCreate}>
+                  <Plus size={14} />
+                  Nouveau contrat
+                </button>
+              )}
             </div>
           </div>
 
@@ -829,6 +832,8 @@ export default function Contrats() {
                       )}
                     </div>
                     <div className="detail-actions">
+                      {!DEMO_MODE && (
+                        <>
                       {canRenew(selectionContrat) && (
                         <button
                           type="button"
@@ -876,6 +881,8 @@ export default function Contrats() {
                             </li>
                           </ul>
                         </div>
+                      )}
+                        </>
                       )}
                     </div>
                   </div>
