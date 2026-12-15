@@ -14,6 +14,7 @@ import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
 import type { BadgeTone } from "../components/ui/Badge";
 import Card from "../components/ui/Card";
+import Spinner from "../components/ui/Spinner";
 import {
   formatCompactFcfa,
   formatDate,
@@ -214,7 +215,8 @@ export default function Dashboard() {
       )}
 
       {loading && !loadError && (
-        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          <Spinner size="sm" decorative />
           Chargement du pilotage…
         </div>
       )}

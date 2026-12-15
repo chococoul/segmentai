@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import { apiUrl } from "../lib/api";
 import { DEMO_MODE } from "../lib/demo";
 import VerificationQueue from "../components/verification/VerificationQueue";
@@ -469,7 +470,12 @@ export default function Verification() {
         <section className="space-y-4">
           <h2 className="text-lg font-semibold">Preuves par jour</h2>
 
-          {loading && <p className="text-slate-500">Chargement…</p>}
+          {loading && (
+            <div className="flex items-center gap-3 text-slate-500">
+              <Spinner size="sm" decorative />
+              Chargement…
+            </div>
+          )}
 
           {!loading && byDay.length === 0 && (
             <div className="bg-white rounded-xl p-6 shadow-sm text-slate-500">

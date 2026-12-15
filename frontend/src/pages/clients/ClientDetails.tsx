@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 
 import MainLayout from "../../layouts/MainLayout";
+import Spinner from "../../components/ui/Spinner";
 import {
   ResponsiveContainer,
   BarChart,
@@ -349,7 +350,7 @@ export default function ClientDetails() {
     return (
       <MainLayout>
         <div className="bg-white rounded-2xl p-10 shadow-sm flex items-center gap-4">
-          <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <Spinner />
 
           <p className="text-slate-500">
             Chargement de la fiche client…

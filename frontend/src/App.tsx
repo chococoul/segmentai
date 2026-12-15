@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import { DEMO_MODE } from "./lib/demo";
+import Spinner from "./components/ui/Spinner";
 
 // Les écrans sont chargés à la demande : le premier affichage ne télécharge
 // que la page d'accueil (les graphiques Recharts et la table virtualisée
@@ -32,7 +33,7 @@ function Chargement() {
       aria-live="polite"
     >
       <div className="flex flex-col items-center gap-3">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+        <Spinner size="lg" label="Chargement de SegmentAI…" />
         <p className="text-sm text-slate-500">Chargement de SegmentAI…</p>
       </div>
     </div>

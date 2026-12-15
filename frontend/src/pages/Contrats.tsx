@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import { apiUrl } from "../lib/api";
 import { DEMO_MODE } from "../lib/demo";
 import { formatCompactFcfa, formatFcfa } from "../components/risk/formatters";
@@ -580,7 +581,7 @@ export default function Contrats() {
               </div>
 
               <div className="list-scroll">
-                {loading && <p className="p-4 text-slate-500">Chargement…</p>}
+                {loading && <div className="flex items-center gap-3 p-4 text-slate-500"><Spinner size="sm" decorative />Chargement…</div>}
 
                 {!loading && view === "sanscontrat" && (
                   <div>

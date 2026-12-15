@@ -3,6 +3,7 @@ import axios from "axios";
 import { ExternalLink, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import { apiUrl } from "../lib/api";
 import { formatPublicationType } from "../components/risk/formatters";
 
@@ -200,7 +201,10 @@ export default function Publications() {
             {loading && (
               <tr>
                 <td colSpan={5} className="p-6 text-slate-500">
-                  Chargement…
+                  <div className="flex items-center gap-3">
+                    <Spinner size="sm" decorative />
+                    Chargement…
+                  </div>
                 </td>
               </tr>
             )}
@@ -295,7 +299,7 @@ export default function Publications() {
       </div>
 
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm lg:hidden">
-        {loading && <li className="p-6 text-slate-500">Chargement…</li>}
+        {loading && <li className="flex items-center gap-3 p-6 text-slate-500"><Spinner size="sm" decorative />Chargement…</li>}
 
         {!loading && filteredPublications.length === 0 && (
           <li className="p-6 text-slate-500">

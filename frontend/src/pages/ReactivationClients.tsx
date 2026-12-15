@@ -13,6 +13,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import { apiUrl } from "../lib/api";
 import { useCompactLayout } from "../lib/useCompactLayout";
 import { churnColor } from "../lib/seuils";
@@ -354,7 +355,10 @@ export default function ReactivationClients() {
 
       <Card flush>
         {loading ? (
-          <p className="p-6 text-sm text-slate-500">Chargement…</p>
+          <div className="flex items-center gap-3 p-6 text-sm text-slate-500">
+            <Spinner size="sm" decorative />
+            Chargement…
+          </div>
         ) : filteredClients.length === 0 ? (
           <p className="p-6 text-sm text-slate-500">
             Aucun compte ne correspond à ces filtres.

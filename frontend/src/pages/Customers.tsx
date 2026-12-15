@@ -1,4 +1,5 @@
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
@@ -271,7 +272,10 @@ export default function Customers() {
             {loading && (
               <tr>
                 <td colSpan={9} className="p-6 text-slate-500">
-                  Chargement…
+                  <div className="flex items-center gap-3">
+                    <Spinner size="sm" decorative />
+                    Chargement…
+                  </div>
                 </td>
               </tr>
             )}
@@ -366,7 +370,7 @@ export default function Customers() {
 
       {/* Même contenu en cartes sous 768 px : le tableau y est trop large. */}
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm md:hidden">
-        {loading && <li className="p-6 text-slate-500">Chargement…</li>}
+        {loading && <li className="flex items-center gap-3 p-6 text-slate-500"><Spinner size="sm" decorative />Chargement…</li>}
 
         {!loading && filteredOrganisations.length === 0 && (
           <li className="p-6 text-slate-500">

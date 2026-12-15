@@ -1,4 +1,5 @@
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { apiUrl } from "../lib/api";
@@ -82,7 +83,10 @@ export default function Settings() {
       )}
 
       {!config && !error && (
-        <p className="text-slate-500">Chargement de la configuration…</p>
+        <div className="flex items-center gap-3 text-slate-500">
+          <Spinner size="sm" decorative />
+          Chargement de la configuration…
+        </div>
       )}
 
       {config && (

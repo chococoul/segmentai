@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import MainLayout from "../layouts/MainLayout";
+import Spinner from "../components/ui/Spinner";
 import DataTable from "react-data-table-component";
 import axios from "axios";
 import { apiUrl } from "../lib/api";
@@ -159,7 +160,8 @@ export default function Automations() {
       )}
 
       {loading && !error && (
-        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-500">
+          <Spinner size="sm" decorative />
           Chargement des automatisations…
         </div>
       )}
