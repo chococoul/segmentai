@@ -250,4 +250,23 @@ CREATE TABLE IF NOT EXISTS schema_migration (
     applied_at      timestamp NOT NULL DEFAULT now()
 );
 
+-- ---------------------------------------------------------------------------
+-- Authentification (version interne)
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS users (
+    id              bigserial PRIMARY KEY,
+    email           text NOT NULL,
+    nom             text NOT NULL DEFAULT '',
+    role            text NOT NULL DEFAULT 'lecture',
+    password_hash   text NOT NULL,
+    active          boolean NOT NULL DEFAULT true,
+    created_at      timestamp NOT NULL DEFAULT now(),
+    last_login_at   timestamp,
+    CONSTRAINT users_email_unique UNIQUE (email),
+    CONSTRAINT users_role_check CHECK (role IN ('admin', 'commercial', 'lecture'))
+);
+
+CREATE INDEX IF NOT EXISTS ix_users_email ON users (email);
+
 COMMIT;

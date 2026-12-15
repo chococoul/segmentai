@@ -56,3 +56,11 @@ CORS_ORIGINS: list[str] = _split_csv(
 # Shared secret required on every mutating request (`X-API-Key` header).
 # Leave empty to refuse all writes: the API fails closed.
 WRITE_API_KEY: str = os.getenv("WRITE_API_KEY", "")
+
+# Authentification (version interne). Désactivée par défaut pour rester
+# compatible avec la démo publique en lecture seule ; une instance réelle
+# doit mettre AUTH_DISABLED=0 et définir JWT_SECRET.
+AUTH_DISABLED: bool = os.getenv("AUTH_DISABLED", "1") == "1"
+JWT_SECRET: str = os.getenv("JWT_SECRET", "")
+JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "480"))

@@ -32,3 +32,7 @@ services:
         value: ""
       - key: SEED_DEMO
         value: "1"
+      # Démo publique : pas d'authentification (données synthétiques, lecture seule).
+      # Pour une instance interne, passer AUTH_DISABLED à 0 et définir JWT_SECRET.
+      - key: AUTH_DISABLED
+        value: "1"

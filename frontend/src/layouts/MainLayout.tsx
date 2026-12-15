@@ -17,6 +17,7 @@ import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { DEMO_MODE } from "../lib/demo";
+import { clearSession, getStoredUser } from "../lib/auth";
 
 const navigation: {
   to: string;
@@ -42,6 +43,7 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const user = getStoredUser();
 
   // n8n n'est pas déployé sur la démonstration publique : l'écran
   // « Automatisations » n'afficherait qu'une erreur de connexion.
@@ -160,8 +162,29 @@ export default function MainLayout({
             ))}
           </nav>
 
-          {DEMO_MODE && (
-            <div className="mt-auto pt-8">
+          <div className="mt-auto pt-8 space-y-3">
+            {!DEMO_MODE && user && (
+              <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                <p className="text-xs font-semibold text-white truncate">
+                  {user.nom || user.email}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400 truncate">
+                  {user.email} · {user.role}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSession();
+                    window.location.href = "/login";
+                  }}
+                  className="mt-3 text-[11px] font-medium text-slate-300 hover:text-white"
+                >
+                  Se déconnecter
+                </button>
+              </div>
+            )}
+
+            {DEMO_MODE && (
               <div className="rounded-lg border border-white/10 bg-white/5 p-3">
                 <p className="text-xs font-semibold text-white">
                   Démonstration publique
@@ -171,8 +194,8 @@ export default function MainLayout({
                   seule : les modifications sont désactivées.
                 </p>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </aside>
 
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
