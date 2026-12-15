@@ -1,0 +1,29 @@
+# Contexte de build : on ne copie que ce qui sert à l'API.
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pkl
+*.joblib
+*.log
+.env
+.env.*
+!.env.example
+
+# Données locales et artefacts : jamais dans l'image publique.
+data/
+exports/
+backups/
+lab/
+n8n/
+analytics/target/
+analytics/logs/
+analytics/.user.yml
+jobs.json
+tenders.json
+tenders_details.json
+tender_links.json
+jobs.txt
+tenders.txt
+malibaara_home.png

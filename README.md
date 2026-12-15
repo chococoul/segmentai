@@ -6,6 +6,12 @@ SegmentAI is a customer analytics platform designed to help organizations unders
 
 By combining customer segmentation, behavioral analytics, predictive scoring, and actionable insights, SegmentAI aims to help businesses strengthen customer relationships, optimize sales efforts, and improve customer retention.
 
+> **Démonstration publique** — données entièrement synthétiques, instance en
+> lecture seule (les écritures sont refusées par l'API).
+> URL : `<!-- à compléter après le premier déploiement Vercel -->`
+>
+> Guide de déploiement : [`docs/deploiement-vercel-render.md`](docs/deploiement-vercel-render.md).
+
 ## Overview
 
 Customer inactivity and churn can lead to missed revenue opportunities and inefficient sales processes. SegmentAI addresses these challenges by bringing customer activity indicators, segmentation insights, and reactivation priorities into a unified analytics platform.

@@ -1,0 +1,19 @@
+# Dépendances d'exécution de l'API SegmentAI.
+#
+# Volontairement minimal : le pipeline analytique (dbt, DuckDB, Playwright,
+# Spark) n'est pas nécessaire pour servir l'application. Il vit dans
+# `requirements-pipeline.txt` et n'est installé qu'en local.
+#
+# Versions figées : elles correspondent à l'environnement validé
+# (Python 3.12, PostgreSQL 15+).
+
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+SQLAlchemy==2.0.54
+psycopg2-binary==2.9.13
+pandas==3.0.6
+numpy==2.5.3
+pydantic==2.14.4
+PyYAML==6.0.4
+requests==2.34.2
+python-multipart==0.0.32

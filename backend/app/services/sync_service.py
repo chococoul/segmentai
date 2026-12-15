@@ -24,7 +24,6 @@ import logging
 import re
 
 import pandas as pd
-from playwright.sync_api import sync_playwright
 from sqlalchemy import text
 
 from app.database import engine
@@ -421,6 +420,10 @@ def recompute_content_keys() -> dict[str, int]:
 def run_sync_jobs():
 
     jobs = []
+
+    # Import local : Playwright n'est utile qu'à la synchronisation, jamais au
+    # service HTTP. Le garder ici allège l'image de déploiement.
+    from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
 

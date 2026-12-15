@@ -1,0 +1,33 @@
+# Blueprint Render pour l'API SegmentAI.
+#
+# Le front est déployé sur Vercel ; ce fichier décrit uniquement le service
+# Python. Render lit `render.yaml` à la racine du dépôt quand on crée un
+# « Blueprint ».
+#
+# Variables à renseigner dans le tableau de bord Render :
+#   DATABASE_URL  -> chaîne Neon (postgresql://...?sslmode=require)
+#   CORS_ORIGINS  -> https://<projet>.vercel.app (séparés par des virgules)
+#
+# WRITE_API_KEY reste vide : l'instance publique est en lecture seule et
+# refuse toute écriture (comportement « fail closed » de l'application).
+
+services:
+  - type: web
+    name: segmentai-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WRITE_API_KEY
+        value: ""
+      - key: SEED_DEMO
+        value: "1"

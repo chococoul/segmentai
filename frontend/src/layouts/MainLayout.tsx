@@ -16,6 +16,13 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
+/**
+ * Instance de démonstration publique : les données sont synthétiques et le
+ * backend refuse les écritures. L'indicateur évite au visiteur de croire à
+ * un bug quand un formulaire ne s'enregistre pas.
+ */
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "1";
+
 const navigation: {
   to: string;
   label: string;
@@ -151,6 +158,20 @@ export default function MainLayout({
               </NavLink>
             ))}
           </nav>
+
+          {DEMO_MODE && (
+            <div className="mt-auto pt-8">
+              <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                <p className="text-xs font-semibold text-white">
+                  Démonstration publique
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  Données entièrement synthétiques. Instance en lecture
+                  seule : les modifications sont désactivées.
+                </p>
+              </div>
+            </div>
+          )}
         </aside>
 
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
