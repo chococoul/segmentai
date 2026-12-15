@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Malibaara Insights API",
+    title="Segment AI API",
     version="1.0.0",
     lifespan=lifespan,
     default_response_class=SafeJSONResponse,
@@ -36,7 +36,7 @@ app.add_middleware(
 @app.get("/")
 def root():
     return {
-        "message": "Malibaara Insights API",
+        "message": "Segment AI API",
         "status": "running"
     }
 
