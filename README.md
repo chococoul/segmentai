@@ -8,7 +8,11 @@ By combining customer segmentation, behavioral analytics, predictive scoring, an
 
 > **Démonstration publique** — données entièrement synthétiques, instance en
 > lecture seule (les écritures sont refusées par l'API).
-> URL : `<!-- à compléter après le premier déploiement Vercel -->`
+>
+> Front : <https://segmentai-wine.vercel.app> · API : <https://segmentai-api.onrender.com/docs>
+>
+> L'API du plan gratuit s'endort après 15 minutes d'inactivité : le premier
+> appel suivant peut prendre 30 à 60 secondes.
 >
 > Guide de déploiement : [`docs/deploiement-vercel-render.md`](docs/deploiement-vercel-render.md).
 

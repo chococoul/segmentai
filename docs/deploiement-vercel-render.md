@@ -66,11 +66,16 @@ Importer le dépôt, puis :
 
 ## 4. Vérifications
 
+Instance en ligne :
+
+- front : <https://segmentai-wine.vercel.app>
+- API : <https://segmentai-api.onrender.com/docs>
+
 ```bash
-curl https://<api>.onrender.com/health
+curl https://segmentai-api.onrender.com/health
 # {"status":"healthy"}
 
-curl https://<api>.onrender.com/api/dashboard
+curl https://segmentai-api.onrender.com/api/dashboard
 # {"organisations":19,...}
 ```
 
